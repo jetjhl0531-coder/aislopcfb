@@ -474,8 +474,8 @@ app.innerHTML=h;document.documentElement.style.setProperty('--blue',school().col
   }
   try{G=JSON.parse(localStorage.warroom2||'null')}catch(e){G=null}
   init();
-  if(G&&G.players&&G.players[0].w===undefined){G.players.forEach(x=>{x.w=R(0,3);x.m=R(55,80)});(G.caps||[]).forEach(c=>{let x=G.players.find(p=>p.n===c.n);if(x){x.cap=1;x.m=c.m}});captains();save()}
-  if(G&&!G.done&&G.rec[0].of===undefined){newSeason()}
+  if(G&&Array.isArray(G.players)&&G.players.length&&G.players[0].w===undefined){G.players.forEach(x=>{x.w=R(0,3);x.m=R(55,80)});(G.caps||[]).forEach(c=>{let x=G.players.find(p=>p.n===c.n);if(x){x.cap=1;x.m=c.m}});captains();save()}
+  if(G&&!G.done&&Array.isArray(G.rec)&&G.rec.length&&G.rec[0].of===undefined){newSeason()}
   render();
 })();
 </script></body></html>
