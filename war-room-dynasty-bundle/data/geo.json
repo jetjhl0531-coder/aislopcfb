@@ -1,0 +1,424 @@
+{
+  "states": [
+    {
+      "code": "TX",
+      "weight": 16,
+      "cities": [
+        "Houston",
+        "Dallas",
+        "Austin"
+      ]
+    },
+    {
+      "code": "FL",
+      "weight": 14,
+      "cities": [
+        "Miami",
+        "Tampa",
+        "Orlando"
+      ]
+    },
+    {
+      "code": "GA",
+      "weight": 12,
+      "cities": [
+        "Atlanta",
+        "Savannah",
+        "Valdosta"
+      ]
+    },
+    {
+      "code": "CA",
+      "weight": 9,
+      "cities": [
+        "Los Angeles",
+        "Fresno",
+        "San Diego"
+      ]
+    },
+    {
+      "code": "AL",
+      "weight": 5,
+      "cities": [
+        "Mobile",
+        "Birmingham"
+      ]
+    },
+    {
+      "code": "OH",
+      "weight": 5,
+      "cities": [
+        "Cleveland",
+        "Columbus"
+      ]
+    },
+    {
+      "code": "LA",
+      "weight": 5,
+      "cities": [
+        "New Orleans",
+        "Baton Rouge"
+      ]
+    },
+    {
+      "code": "NC",
+      "weight": 4,
+      "cities": [
+        "Charlotte",
+        "Raleigh"
+      ]
+    },
+    {
+      "code": "TN",
+      "weight": 4,
+      "cities": [
+        "Nashville",
+        "Memphis"
+      ]
+    },
+    {
+      "code": "VA",
+      "weight": 3,
+      "cities": [
+        "Richmond",
+        "Norfolk"
+      ]
+    },
+    {
+      "code": "PA",
+      "weight": 3,
+      "cities": [
+        "Philadelphia",
+        "Pittsburgh"
+      ]
+    },
+    {
+      "code": "IL",
+      "weight": 3,
+      "cities": [
+        "Chicago",
+        "Peoria"
+      ]
+    },
+    {
+      "code": "MI",
+      "weight": 3,
+      "cities": [
+        "Detroit",
+        "Lansing"
+      ]
+    },
+    {
+      "code": "MS",
+      "weight": 3,
+      "cities": [
+        "Jackson",
+        "Tupelo"
+      ]
+    },
+    {
+      "code": "SC",
+      "weight": 3,
+      "cities": [
+        "Columbia",
+        "Greenville"
+      ]
+    },
+    {
+      "code": "MD",
+      "weight": 2,
+      "cities": [
+        "Baltimore"
+      ]
+    },
+    {
+      "code": "NJ",
+      "weight": 2,
+      "cities": [
+        "Newark"
+      ]
+    },
+    {
+      "code": "IN",
+      "weight": 2,
+      "cities": [
+        "Indianapolis",
+        "Fort Wayne",
+        "Fishers"
+      ]
+    },
+    {
+      "code": "AZ",
+      "weight": 2,
+      "cities": [
+        "Phoenix"
+      ]
+    },
+    {
+      "code": "MO",
+      "weight": 2,
+      "cities": [
+        "St. Louis"
+      ]
+    },
+    {
+      "code": "OK",
+      "weight": 2,
+      "cities": [
+        "Tulsa"
+      ]
+    },
+    {
+      "code": "WA",
+      "weight": 2,
+      "cities": [
+        "Seattle"
+      ]
+    },
+    {
+      "code": "KY",
+      "weight": 1,
+      "cities": [
+        "Louisville"
+      ]
+    },
+    {
+      "code": "AR",
+      "weight": 1,
+      "cities": [
+        "Little Rock"
+      ]
+    },
+    {
+      "code": "OR",
+      "weight": 1,
+      "cities": [
+        "Portland"
+      ]
+    },
+    {
+      "code": "UT",
+      "weight": 2,
+      "cities": [
+        "Provo"
+      ]
+    },
+    {
+      "code": "NV",
+      "weight": 1,
+      "cities": [
+        "Las Vegas"
+      ]
+    },
+    {
+      "code": "CO",
+      "weight": 1,
+      "cities": [
+        "Denver"
+      ]
+    },
+    {
+      "code": "IA",
+      "weight": 1,
+      "cities": [
+        "Des Moines"
+      ]
+    },
+    {
+      "code": "KS",
+      "weight": 1,
+      "cities": [
+        "Wichita"
+      ]
+    },
+    {
+      "code": "WI",
+      "weight": 1,
+      "cities": [
+        "Madison"
+      ]
+    },
+    {
+      "code": "MN",
+      "weight": 1,
+      "cities": [
+        "Minneapolis"
+      ]
+    },
+    {
+      "code": "NE",
+      "weight": 1,
+      "cities": [
+        "Omaha"
+      ]
+    },
+    {
+      "code": "HI",
+      "weight": 1,
+      "cities": [
+        "Honolulu"
+      ]
+    },
+    {
+      "code": "NY",
+      "weight": 1,
+      "cities": [
+        "Buffalo"
+      ]
+    },
+    {
+      "code": "MA",
+      "weight": 1,
+      "cities": [
+        "Boston"
+      ]
+    },
+    {
+      "code": "WV",
+      "weight": 1,
+      "cities": [
+        "Charleston"
+      ]
+    }
+  ],
+  "homeBySchool": {
+    "Alabama": "AL",
+    "Auburn": "AL",
+    "Jacksonville State": "AL",
+    "South Alabama": "AL",
+    "Troy": "AL",
+    "UAB": "AL",
+    "Arkansas": "AR",
+    "Arkansas State": "AR",
+    "Arizona": "AZ",
+    "Arizona State": "AZ",
+    "California": "CA",
+    "Fresno State": "CA",
+    "Sacramento State": "CA",
+    "San Diego State": "CA",
+    "San Jose State": "CA",
+    "Stanford": "CA",
+    "UCLA": "CA",
+    "USC": "CA",
+    "Air Force": "CO",
+    "Colorado": "CO",
+    "Colorado State": "CO",
+    "UConn": "CT",
+    "Delaware": "DE",
+    "Florida": "FL",
+    "Florida Atlantic": "FL",
+    "Florida International": "FL",
+    "Florida State": "FL",
+    "Miami": "FL",
+    "South Florida": "FL",
+    "UCF": "FL",
+    "Georgia": "GA",
+    "Georgia Southern": "GA",
+    "Georgia State": "GA",
+    "Georgia Tech": "GA",
+    "Kennesaw State": "GA",
+    "Hawaii": "HI",
+    "Iowa": "IA",
+    "Iowa State": "IA",
+    "Boise State": "ID",
+    "Illinois": "IL",
+    "Northern Illinois": "IL",
+    "Northwestern": "IL",
+    "Ball State": "IN",
+    "Indiana": "IN",
+    "Notre Dame": "IN",
+    "Purdue": "IN",
+    "Kansas": "KS",
+    "Kansas State": "KS",
+    "Kentucky": "KY",
+    "Louisville": "KY",
+    "Western Kentucky": "KY",
+    "LSU": "LA",
+    "Louisiana": "LA",
+    "Louisiana Monroe": "LA",
+    "Louisiana Tech": "LA",
+    "Tulane": "LA",
+    "Boston College": "MA",
+    "UMass": "MA",
+    "Maryland": "MD",
+    "Navy": "MD",
+    "Central Michigan": "MI",
+    "Eastern Michigan": "MI",
+    "Michigan": "MI",
+    "Michigan State": "MI",
+    "Western Michigan": "MI",
+    "Minnesota": "MN",
+    "Missouri": "MO",
+    "Missouri State": "MO",
+    "Mississippi State": "MS",
+    "Ole Miss": "MS",
+    "Southern Miss": "MS",
+    "Appalachian State": "NC",
+    "Charlotte": "NC",
+    "Duke": "NC",
+    "East Carolina": "NC",
+    "North Carolina": "NC",
+    "NC State": "NC",
+    "Wake Forest": "NC",
+    "North Dakota State": "ND",
+    "Nebraska": "NE",
+    "Rutgers": "NJ",
+    "New Mexico": "NM",
+    "New Mexico State": "NM",
+    "Nevada": "NV",
+    "UNLV": "NV",
+    "Army": "NY",
+    "Buffalo": "NY",
+    "Syracuse": "NY",
+    "Akron": "OH",
+    "Bowling Green": "OH",
+    "Cincinnati": "OH",
+    "Kent State": "OH",
+    "Miami (OH)": "OH",
+    "Ohio": "OH",
+    "Ohio State": "OH",
+    "Toledo": "OH",
+    "Oklahoma": "OK",
+    "Oklahoma State": "OK",
+    "Tulsa": "OK",
+    "Oregon": "OR",
+    "Oregon State": "OR",
+    "Penn State": "PA",
+    "Pittsburgh": "PA",
+    "Temple": "PA",
+    "Clemson": "SC",
+    "Coastal Carolina": "SC",
+    "South Carolina": "SC",
+    "Memphis": "TN",
+    "Middle Tennessee": "TN",
+    "Tennessee": "TN",
+    "Vanderbilt": "TN",
+    "Baylor": "TX",
+    "Houston": "TX",
+    "North Texas": "TX",
+    "Rice": "TX",
+    "Sam Houston": "TX",
+    "SMU": "TX",
+    "TCU": "TX",
+    "Texas": "TX",
+    "Texas A&M": "TX",
+    "Texas State": "TX",
+    "Texas Tech": "TX",
+    "UTEP": "TX",
+    "UTSA": "TX",
+    "BYU": "UT",
+    "Utah": "UT",
+    "Utah State": "UT",
+    "James Madison": "VA",
+    "Liberty": "VA",
+    "Old Dominion": "VA",
+    "Virginia": "VA",
+    "Virginia Tech": "VA",
+    "Washington": "WA",
+    "Washington State": "WA",
+    "Marshall": "WV",
+    "West Virginia": "WV",
+    "Wisconsin": "WI",
+    "Wyoming": "WY"
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "wants": [
+    "NIL money",
+    "winning",
+    "early playing time",
+    "a bond with the coach"
+  ],
+  "pitches": [
+    "NIL plan",
+    "Title contention",
+    "Early snaps",
+    "Coach bond"
+  ],
+  "hsSuffixes": [
+    "Central",
+    "North",
+    "East",
+    "West",
+    "Heritage",
+    "Memorial"
+  ],
+  "body": {
+    "QB": [
+      74,
+      212
+    ],
+    "RB": [
+      71,
+      204
+    ],
+    "WR": [
+      73,
+      190
+    ],
+    "OL": [
+      77,
+      305
+    ],
+    "DL": [
+      76,
+      275
+    ],
+    "LB": [
+      74,
+      228
+    ],
+    "DB": [
+      72,
+      190
+    ]
+  },
+  "skills": {
+    "QB": [
+      "arm strength",
+      "accuracy",
+      "pocket feel",
+      "mobility"
+    ],
+    "RB": [
+      "vision",
+      "burst",
+      "contact balance",
+      "pass catching"
+    ],
+    "WR": [
+      "route running",
+      "hands",
+      "deep speed",
+      "release"
+    ],
+    "OL": [
+      "footwork",
+      "anchor",
+      "hand use",
+      "run blocking"
+    ],
+    "DL": [
+      "first step",
+      "power",
+      "pass rush moves",
+      "run defense"
+    ],
+    "LB": [
+      "instincts",
+      "range",
+      "tackling",
+      "coverage"
+    ],
+    "DB": [
+      "man coverage",
+      "ball skills",
+      "closing speed",
+      "tackling"
+    ]
+  }
+}
