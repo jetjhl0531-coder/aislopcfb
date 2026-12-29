@@ -1,27 +1,185 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>War Room: College Football GM</title>
-<meta name="claude:search" content="A college football dynasty game where you are the general manager. You recruit prospects, spend NIL money, manage your head coach, captains, boosters and athletic director, and play seasons. Styled like a recruiting whiteboard.">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#e9eeec;--card:#fff;--ink:#132433;--dim:#566874;--line:#b9c6c4;--red:#b3261e;--blue:#1d55a5;--go:#17754a;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1b22;--card:#182832;--ink:#e8f0ee;--dim:#9db0b8;--line:#35505c;--red:#ff8176;--blue:#86b6ff;--go:#62d49c}}
-:root[data-theme=dark]{--bg:#0f1b22;--card:#182832;--ink:#e8f0ee;--dim:#9db0b8;--line:#35505c;--red:#ff8176;--blue:#86b6ff;--go:#62d49c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
-main{max-width:960px;margin:auto;padding:14px}
-h1,h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;margin:14px 0 8px;line-height:1.1}h1{font-size:34px}
-button{font:600 14px Barlow,sans-serif;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer;margin:2px}
-button:hover{border-color:var(--blue)}button:disabled{opacity:.4;cursor:default}.main,.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
-.c{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--blue);padding:10px;border-radius:3px}
-.c.won{border-top-color:var(--go)}.c.lost{border-top-color:var(--red);opacity:.6}
-.d{color:var(--dim)}.bar{height:7px;background:var(--line);margin:3px 0 6px}.bar i{box-shadow:inset 0 0 0 1px #8889;display:block;height:100%;background:var(--blue)}.bar.r i{background:var(--red)}
-input{width:100%;padding:8px;margin-bottom:10px;font:inherit;background:var(--card);color:var(--ink);border:2px solid var(--line)}[hidden]{display:none!important}select{font:inherit;padding:4px;background:var(--card);color:var(--ink)}td,th{padding:3px 10px;text-align:left;border-bottom:1px solid var(--line)}.row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
-</style></head><body><main id="app"></main>
-<input id="saveFile" type="file" accept=".json,application/json" hidden onchange="importSave(this)">
-<script>
-const SCHOOLS=`Alabama|Kalen DeBoer|90|9e1b32
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>War Room: College Football GM</title>
+    <meta
+      name="claude:search"
+      content="A college football dynasty game where you are the general manager. You recruit prospects, spend NIL money, manage your head coach, captains, boosters and athletic director, and play seasons. Styled like a recruiting whiteboard."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #e9eeec;
+        --card: #fff;
+        --ink: #132433;
+        --dim: #566874;
+        --line: #b9c6c4;
+        --red: #b3261e;
+        --blue: #1d55a5;
+        --go: #17754a;
+        color-scheme: light dark;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #0f1b22;
+          --card: #182832;
+          --ink: #e8f0ee;
+          --dim: #9db0b8;
+          --line: #35505c;
+          --red: #ff8176;
+          --blue: #86b6ff;
+          --go: #62d49c;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #0f1b22;
+        --card: #182832;
+        --ink: #e8f0ee;
+        --dim: #9db0b8;
+        --line: #35505c;
+        --red: #ff8176;
+        --blue: #86b6ff;
+        --go: #62d49c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.45 Barlow,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: auto;
+        padding: 14px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Barlow Condensed', Impact, sans-serif;
+        margin: 14px 0 8px;
+        line-height: 1.1;
+      }
+      h1 {
+        font-size: 34px;
+      }
+      button {
+        font:
+          600 14px Barlow,
+          sans-serif;
+        background: var(--card);
+        color: var(--ink);
+        border: 2px solid var(--line);
+        border-radius: 4px;
+        padding: 6px 10px;
+        cursor: pointer;
+        margin: 2px;
+      }
+      button:hover {
+        border-color: var(--blue);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .main,
+      .on {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 10px;
+      }
+      .c {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-top: 5px solid var(--blue);
+        padding: 10px;
+        border-radius: 3px;
+      }
+      .c.won {
+        border-top-color: var(--go);
+      }
+      .c.lost {
+        border-top-color: var(--red);
+        opacity: 0.6;
+      }
+      .d {
+        color: var(--dim);
+      }
+      .bar {
+        height: 7px;
+        background: var(--line);
+        margin: 3px 0 6px;
+      }
+      .bar i {
+        box-shadow: inset 0 0 0 1px #8889;
+        display: block;
+        height: 100%;
+        background: var(--blue);
+      }
+      .bar.r i {
+        background: var(--red);
+      }
+      input {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 10px;
+        font: inherit;
+        background: var(--card);
+        color: var(--ink);
+        border: 2px solid var(--line);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      select {
+        font: inherit;
+        padding: 4px;
+        background: var(--card);
+        color: var(--ink);
+      }
+      td,
+      th {
+        padding: 3px 10px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <input
+      id="saveFile"
+      type="file"
+      accept=".json,application/json"
+      hidden
+      onchange="importSave(this)"
+    />
+    <script>
+      const SCHOOLS = `Alabama|Kalen DeBoer|90|9e1b32
 Georgia|Kirby Smart|94|ba0c2f
 Ohio State|Ryan Day|95|bb0000
 Oregon|Dan Lanning|92|154733
@@ -158,324 +316,1750 @@ Western Kentucky|Tyson Helton|57|c60c30
 Wisconsin|Luke Fickell|73|c5050c
 Wyoming|Jay Sawvel|52|ffc425
 New Mexico|Sonny Cumbie|59|ba0c2f
-Wake Forest|Matt Entz|74|9e7e38`.split('\n').map(l=>{let[n,coach,p,col]=l.split('|');return{n,coach,p:+p,col:'#'+col}});
-const tc=h=>{let n=parseInt(h.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>140?'#111':'#fff'};
-const paint=s=>`background:${s.col};color:${tc(s.col)};border-color:${s.col}`;
-const esc=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-const near=()=>SCHOOLS.filter((_,i)=>i!==G.s).map(x=>[x,Math.abs(x.p-school().p)+Math.random()*22]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
-const find=q=>{for(let b of app.querySelectorAll('[data-q]'))b.hidden=!b.dataset.q.includes(q.toLowerCase())};
-const POS=['QB','RB','WR','OL','DL','LB','DB'];
-const FIRST='Jaylen Cade Tyrese Mason DeShawn Colt Malik Brody Isaiah Trey Kaleb Zion Luke Amari Xavier Jace Dorian Kellen Marcus Tavion Beau Jamari Cooper Ahmad Gage Devin Micah Roman'.split(' '),LAST='Brooks Carter Hayes Whitfield Boone Okafor Ramsey Tate Delgado Pruitt Sims Navarro Ellison Banks Mercer Vaughn Holloway Kingsley Barrett Fontaine Ruiz Schaefer Toussaint Greer Lattimore Odom Castillo Whitaker'.split(' ');
-const app=document.getElementById('app'),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)],cl=v=>Math.max(0,Math.min(100,Math.round(v)));
-const name=()=>pick(FIRST)+' '+pick(LAST),school=()=>SCHOOLS[G.s],money=v=>'$'+v.toFixed(1)+'M';
-let G,tab='Overview',saveMsg='';
-let T247={},GEO=[],BAG=[],HOME={},WANT=[],PITCH=[],HS_SUFFIX=[],BODY={},SKILL={};
+Wake Forest|Matt Entz|74|9e7e38`
+        .split('\n')
+        .map((l) => {
+          let [n, coach, p, col] = l.split('|');
+          return { n, coach, p: +p, col: '#' + col };
+        });
+      const tc = (h) => {
+        let n = parseInt(h.slice(1), 16);
+        return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 140 ? '#111' : '#fff';
+      };
+      const paint = (s) => `background:${s.col};color:${tc(s.col)};border-color:${s.col}`;
+      const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const near = () =>
+        SCHOOLS.filter((_, i) => i !== G.s)
+          .map((x) => [x, Math.abs(x.p - school().p) + Math.random() * 22])
+          .sort((a, b) => a[1] - b[1])
+          .map((a) => a[0]);
+      const find = (q) => {
+        for (let b of app.querySelectorAll('[data-q]'))
+          b.hidden = !b.dataset.q.includes(q.toLowerCase());
+      };
+      const POS = ['QB', 'RB', 'WR', 'OL', 'DL', 'LB', 'DB'];
+      const FIRST =
+          'Jaylen Cade Tyrese Mason DeShawn Colt Malik Brody Isaiah Trey Kaleb Zion Luke Amari Xavier Jace Dorian Kellen Marcus Tavion Beau Jamari Cooper Ahmad Gage Devin Micah Roman'.split(
+            ' ',
+          ),
+        LAST =
+          'Brooks Carter Hayes Whitfield Boone Okafor Ramsey Tate Delgado Pruitt Sims Navarro Ellison Banks Mercer Vaughn Holloway Kingsley Barrett Fontaine Ruiz Schaefer Toussaint Greer Lattimore Odom Castillo Whitaker'.split(
+            ' ',
+          );
+      const app = document.getElementById('app'),
+        R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)),
+        pick = (a) => a[R(0, a.length - 1)],
+        cl = (v) => Math.max(0, Math.min(100, Math.round(v)));
+      const shuffle = (a) => {
+        for (let i = a.length - 1; i > 0; i--) {
+          let j = R(0, i);
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      };
+      const name = () => pick(FIRST) + ' ' + pick(LAST),
+        school = () => SCHOOLS[G.s],
+        money = (v) => '$' + v.toFixed(1) + 'M';
+      let G,
+        tab = 'Overview',
+        saveMsg = '';
+      let T247 = {},
+        GEO = [],
+        BAG = [],
+        HOME = {},
+        WANT = [],
+        PITCH = [],
+        HS_SUFFIX = [],
+        BODY = {},
+        SKILL = {};
 
-async function loadRecruitingData(){
-  const [geo,t247,rec]=await Promise.all([
-    fetch('./data/geo.json').then(r=>r.json()),
-    fetch('./data/t247.json').then(r=>r.json()),
-    fetch('./data/recruiting.json').then(r=>r.json())
-  ]);
-  GEO=geo.states.map(s=>({c:s.code,w:s.weight,t:s.cities}));
-  BAG=GEO.flatMap(g=>Array(g.w).fill(g));
-  HOME=geo.homeBySchool;
-  T247=t247;
-  WANT=rec.wants;
-  PITCH=rec.pitches;
-  HS_SUFFIX=rec.hsSuffixes;
-  BODY=rec.body;
-  SKILL=rec.skills;
-}
+      async function loadRecruitingData() {
+        const [geo, t247, rec] = await Promise.all([
+          fetch('./geo.json').then((r) => r.json()),
+          fetch('./t247.json').then((r) => r.json()),
+          fetch('./recruiting.json').then((r) => r.json()),
+        ]);
+        GEO = geo.states.map((s) => ({ c: s.code, w: s.weight, t: s.cities }));
+        BAG = GEO.flatMap((g) => Array(g.w).fill(g));
+        HOME = geo.homeBySchool;
+        T247 = t247;
+        WANT = rec.wants;
+        PITCH = rec.pitches;
+        HS_SUFFIX = rec.hsSuffixes;
+        BODY = rec.body;
+        SKILL = rec.skills;
+      }
 
-const save=()=>{try{localStorage.warroom2=JSON.stringify(G)}catch(e){}};
-function exportSave(){
-  let data=localStorage.warroom2||(G?JSON.stringify(G):'');
-  if(!data){saveMsg='No dynasty save to export.';return render()}
-  let blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob);
-  let slug=(G&&SCHOOLS[G.s]?SCHOOLS[G.s].n:'dynasty').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  let a=document.createElement('a');a.href=url;a.download=`war-room-${slug}-${G&&G.year?G.year:'save'}.json`;
-  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-  saveMsg='Exported dynasty backup.';render();
-}
-function pickImport(){let el=document.getElementById('saveFile');if(el){el.value='';el.click()}}
-function importSave(el){
-  let file=el.files&&el.files[0];if(!file)return;
-  let reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      let parsed=JSON.parse(reader.result);
-      let valid=parsed&&typeof parsed==='object'&&Number.isInteger(parsed.s)&&SCHOOLS[parsed.s]&&typeof parsed.year==='number'&&Array.isArray(parsed.players)&&Array.isArray(parsed.rec)&&parsed.std&&typeof parsed.std==='object';
-      if(!valid){saveMsg='Import failed: file does not match a War Room save.';return render()}
-      G=parsed;init();save();saveMsg='Imported '+school().n+' ('+G.year+') save.';render();
-    }catch(e){saveMsg='Import failed: invalid JSON file.';render()}
-  };
-  reader.readAsText(file);
-}
-const ratings=c=>{let h=[...c].reduce((a,x)=>a+x.charCodeAt(0),0),p=BASE[c]||72;return{rec:cl(p+h%11-5),dev:cl(p+h%13-6),game:cl(p+h%7-3)}};
-function start(i){scr='game';tab='Overview';SCHOOLS.forEach((x,k)=>x.coach=ORIG[k]);let p=SCHOOLS[i].p;G={s:i,coach:SCHOOLS[i].coach,year:2027,roster:{},trust:60,ad:60,boost:55,nil:0,log:[],hist:[]};POS.forEach(k=>G.roster[k]=cl(p+R(-9,5)));newSeason();}
-function newSeason(){init();G.champs=null;G.bracket=null;let p=school().p;Object.assign(G,{week:1,w:0,l:0,po:0,done:false,event:null,ap:20,nil:+(p/7+G.boost/20).toFixed(1)});
-let mix=l=>l.sort(()=>Math.random()-.5),inC=conf()!=='Independent',league=inC?mix(near().filter(x=>CONF[x.n]===conf())).slice(0,8):[];
-G.sched=mix(near().filter(x=>!inC||CONF[x.n]!==conf()).slice(0,30)).slice(0,12-league.length).concat(league).map(x=>x.n);
-let rv=RIV[school().n];if(rv&&!G.sched.includes(rv))G.sched[inC&&CONF[rv]===conf()?11:0]=rv;
-G.std=Object.fromEntries(SCHOOLS.map(x=>[x.n,[0,0,0,0]]));G.news=[];G.sc=0;F.sc='';if(!G.players)makeRoster();rate();captains();
-G.rec=makeRecruits();
-G.log=['Season '+G.year+' opens. The AD expects '+goal()+' wins.'];save();render();}
-const goal=()=>Math.max(5,Math.round((school().p-55)/4));
-const morale=()=>cl(G.players.reduce((a,x)=>a+x.m,0)/G.players.length);
-const power=()=>Object.values(G.roster).reduce((a,b)=>a+b)/7*.7+ratings(G.coach).game*.3+(morale()-60)/8+(G.trust-60)/12+(boost('OC',70,8)+boost('DC',70,8))/2;
-const say=(t,tag)=>{if(tag!=='Game')post(t,tag||(/commits/.test(t)?'Recruiting':'Program'));G.log.unshift(t);G.log.length=Math.min(G.log.length,12)};
+      const save = () => {
+        try {
+          localStorage.warroom2 = JSON.stringify(G);
+        } catch (e) {}
+      };
+      function exportSave() {
+        let data = localStorage.warroom2 || (G ? JSON.stringify(G) : '');
+        if (!data) {
+          saveMsg = 'No dynasty save to export.';
+          return render();
+        }
+        let blob = new Blob([data], { type: 'application/json' }),
+          url = URL.createObjectURL(blob);
+        let slug = (G && SCHOOLS[G.s] ? SCHOOLS[G.s].n : 'dynasty')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        let a = document.createElement('a');
+        a.href = url;
+        a.download = `war-room-${slug}-${G && G.year ? G.year : 'save'}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        saveMsg = 'Exported dynasty backup.';
+        render();
+      }
+      function pickImport() {
+        let el = document.getElementById('saveFile');
+        if (el) {
+          el.value = '';
+          el.click();
+        }
+      }
+      function importSave(el) {
+        let file = el.files && el.files[0];
+        if (!file) return;
+        let reader = new FileReader();
+        reader.onload = () => {
+          try {
+            let parsed = JSON.parse(reader.result);
+            let valid =
+              parsed &&
+              typeof parsed === 'object' &&
+              Number.isInteger(parsed.s) &&
+              SCHOOLS[parsed.s] &&
+              typeof parsed.year === 'number' &&
+              Array.isArray(parsed.players) &&
+              Array.isArray(parsed.rec) &&
+              parsed.std &&
+              typeof parsed.std === 'object';
+            if (!valid) {
+              saveMsg = 'Import failed: file does not match a War Room save.';
+              return render();
+            }
+            G = parsed;
+            init();
+            save();
+            saveMsg = 'Imported ' + school().n + ' (' + G.year + ') save.';
+            render();
+          } catch (e) {
+            saveMsg = 'Import failed: invalid JSON file.';
+            render();
+          }
+        };
+        reader.readAsText(file);
+      }
+      const ratings = (c) => {
+        let h = [...c].reduce((a, x) => a + x.charCodeAt(0), 0),
+          p = BASE[c] || 72;
+        return { rec: cl(p + (h % 11) - 5), dev: cl(p + (h % 13) - 6), game: cl(p + (h % 7) - 3) };
+      };
+      function start(i) {
+        scr = 'game';
+        tab = 'Overview';
+        SCHOOLS.forEach((x, k) => (x.coach = ORIG[k]));
+        let p = SCHOOLS[i].p;
+        G = {
+          s: i,
+          coach: SCHOOLS[i].coach,
+          year: 2027,
+          roster: {},
+          trust: 60,
+          ad: 60,
+          boost: 55,
+          nil: 0,
+          log: [],
+          hist: [],
+        };
+        POS.forEach((k) => (G.roster[k] = cl(p + R(-9, 5))));
+        newSeason();
+      }
+      function newSeason() {
+        init();
+        G.champs = null;
+        G.bracket = null;
+        let p = school().p;
+        Object.assign(G, {
+          week: 1,
+          w: 0,
+          l: 0,
+          po: 0,
+          done: false,
+          event: null,
+          ap: 20,
+          nil: +(p / 7 + G.boost / 20).toFixed(1),
+        });
+        let mix = shuffle,
+          inC = conf() !== 'Independent',
+          league = inC ? mix(near().filter((x) => CONF[x.n] === conf())).slice(0, 8) : [];
+        G.sched = mix(
+          near()
+            .filter((x) => !inC || CONF[x.n] !== conf())
+            .slice(0, 30),
+        )
+          .slice(0, 12 - league.length)
+          .concat(league)
+          .map((x) => x.n);
+        let rv = RIV[school().n];
+        if (rv && !G.sched.includes(rv)) G.sched[inC && CONF[rv] === conf() ? 11 : 0] = rv;
+        G.std = Object.fromEntries(SCHOOLS.map((x) => [x.n, [0, 0, 0, 0]]));
+        G.news = [];
+        G.sc = 0;
+        F.sc = '';
+        if (!G.players) makeRoster();
+        rate();
+        captains();
+        G.rec = makeRecruits();
+        G.log = ['Season ' + G.year + ' opens. The AD expects ' + goal() + ' wins.'];
+        save();
+        render();
+      }
+      const goal = () => Math.max(5, Math.round((school().p - 55) / 4));
+      const morale = () => cl(G.players.reduce((a, x) => a + x.m, 0) / G.players.length);
+      const power = () =>
+        (Object.values(G.roster).reduce((a, b) => a + b) / 7) * 0.7 +
+        ratings(G.coach).game * 0.3 +
+        (morale() - 60) / 8 +
+        (G.trust - 60) / 12 +
+        (boost('OC', 70, 8) + boost('DC', 70, 8)) / 2;
+      const say = (t, tag) => {
+        if (tag !== 'Game') post(t, tag || (/commits/.test(t) ? 'Recruiting' : 'Program'));
+        G.log.unshift(t);
+        G.log.length = Math.min(G.log.length, 12);
+      };
 
-const inv=str=>{let m={};str.split(';').forEach(g=>{let[k,v]=g.split(':');v.split(',').forEach(n=>m[n]=k)});return m};
-const CONF=inv('SEC:Alabama,Arkansas,Auburn,Florida,Georgia,Kentucky,LSU,Mississippi State,Missouri,Oklahoma,Ole Miss,South Carolina,Tennessee,Texas,Texas A&M,Vanderbilt;Big Ten:Illinois,Indiana,Iowa,Maryland,Michigan,Michigan State,Minnesota,Nebraska,Northwestern,Ohio State,Oregon,Penn State,Purdue,Rutgers,UCLA,USC,Washington,Wisconsin;ACC:Boston College,California,Clemson,Duke,Florida State,Georgia Tech,Louisville,Miami,North Carolina,NC State,Pittsburgh,SMU,Stanford,Syracuse,Virginia,Virginia Tech,Wake Forest;Big 12:Arizona,Arizona State,Baylor,BYU,Cincinnati,Colorado,Houston,Iowa State,Kansas,Kansas State,Oklahoma State,TCU,Texas Tech,UCF,Utah,West Virginia;American:Army,Charlotte,East Carolina,Florida Atlantic,Memphis,Navy,North Texas,Rice,South Florida,Temple,Tulane,Tulsa,UAB,UTSA;CUSA:Delaware,Florida International,Jacksonville State,Kennesaw State,Liberty,Middle Tennessee,Missouri State,New Mexico State,Sam Houston,Western Kentucky;MAC:Akron,Ball State,Bowling Green,Buffalo,Central Michigan,Eastern Michigan,Kent State,Miami (OH),Ohio,Sacramento State,Toledo,UMass,Western Michigan;Mountain West:Air Force,Hawaii,Nevada,New Mexico,North Dakota State,Northern Illinois,San Jose State,UNLV,UTEP,Wyoming;Pac-12:Boise State,Colorado State,Fresno State,Oregon State,San Diego State,Texas State,Utah State,Washington State;Sun Belt:Appalachian State,Arkansas State,Coastal Carolina,Georgia Southern,Georgia State,James Madison,Louisiana,Louisiana Monroe,Louisiana Tech,Marshall,Old Dominion,South Alabama,Southern Miss,Troy;Independent:Notre Dame,UConn');
-let F={sort:'name',conf:'All',stars:'All',pos:'All',state:'All',rs:'position',nf:'All',sc:'',by:'rank',pg:0};
-const sel=(k,list,lab)=>`<label>${lab} <select onchange="F.${k}=this.value;F.pg=0;render()">${list.map(v=>`<option value="${v}" ${F[k]==v?'selected':''}>${v}</option>`).join('')}</select></label> `;
-const rankOf=x=>T247[x.n]?T247[x.n][0]:999,classOf=x=>{let t=T247[x.n];return t?`247 #${t[0]}: ${t[1]}/${t[2]}/${t[3]}`:'Outside 247 top 50'};
-function makeRecruits(){let me=school(),pools=[1,2,3].map(k=>SCHOOLS.filter(x=>x!==me).flatMap(x=>Array(T247[x.n]?T247[x.n][k]:k===3?4:0).fill(x)));
-let list=Array.from({length:600},(_,i)=>{let stars=i<32?5:i<290?4:3,g=pick(BAG),rv=pick(pools[5-stars]),home=HOME[me.n]===g.c;
-return{n:name(),pos:POS[R(0,6)],stars,rt:stars===5?R(980,999):stars===4?R(890,979):R(830,889),h:g.c,city:pick(g.t),want:R(0,3),known:false,t:0,me:cl(me.p/2-stars*6+R(0,14)+(home?18:0)),them:cl(rv.p/2-stars*3+R(0,15)),rv:rv.n,ask:+((stars-2)**2*.25+.15).toFixed(1),paid:false,st:'',of:0,ni:Math.random()<Math.max(.04,Math.min(.93,((stars===5?90:stars===4?79:58)-me.p-(home?12:0))/26+.08))?1:0}}).sort((a,b)=>b.rt-a.rt);
-let pr={},sr={};list.forEach((r,i)=>{r.nr=i+1;r.pr=pr[r.pos]=(pr[r.pos]||0)+1;r.sr=sr[r.h]=(sr[r.h]||0)+1});return list}
-// real coordinators and recruiters; ratings invented for play
-const POOL={OC:'Arthur Smith:90,Chip Kelly:88,Mike Shanahan:87,Mike Denbrock:85,Charlie Weis Jr.:83,Andy Kotelnicki:81,Mike Bobo:78,Kendal Briles:74,Jason Witten:66',DC:'Bryant Haines:91,Jim Knowles:89,Phil Parker:88,Gary Patterson:86,Blake Baker:84,Will Muschamp:82,Corey Hetherman:80,D.J. Durkin:74,Tom Allen:72',REC:'Larry Johnson:92,Trooper Taylor:89,Terry Smith:84,Marcus Davis:80,Phil Rauscher:76,Ross Douglas:72,Kevin Beard:68'};
-const ORIG=SCHOOLS.map(x=>x.coach);
-const BASE=Object.fromEntries([
-  ...SCHOOLS.map(x=>[x.coach,x.p]),
-  ...Object.values(POOL).flatMap(s=>s.split(',').map(e=>{let[n,r]=e.split(':');return[n,+r]}))
-]);
-const ROLE={OC:'Offensive coordinator',DC:'Defensive coordinator',REC:'Lead recruiter'};
-const RIV=Object.fromEntries('Alabama:Auburn,Georgia:Florida,Ohio State:Michigan,Oregon:Washington,Texas:Oklahoma,Notre Dame:USC,Indiana:Purdue,Miami:Florida State,LSU:Ole Miss,Texas A&M:Arkansas,Tennessee:Vanderbilt,Clemson:South Carolina,BYU:Utah,Penn State:Pittsburgh,Virginia Tech:Virginia,NC State:North Carolina,California:Stanford,Iowa:Iowa State,Kansas:Kansas State,Minnesota:Wisconsin,Michigan State:Northwestern,Army:Navy,TCU:Baylor,Cincinnati:Miami (OH),Mississippi State:Missouri,Arizona:Arizona State,Colorado:Colorado State,Louisville:Kentucky,Toledo:Bowling Green'.split(',').flatMap(p=>{let[a,b]=p.split(':');return[[a,b],[b,a]]}));
-function init(){if(!G)return;G.staff=G.staff||{};G.hc=G.hc||{};G.tr=G.tr||{nat:0,conf:[],awards:[],picks:[],riv:[0,0]};SCHOOLS.forEach((x,i)=>x.coach=G.hc[i]||ORIG[i])}
-const budget=()=>+(school().p/9).toFixed(1),spent=()=>Object.values(G.staff).reduce((a,x)=>a+x.c,0),boost=(k,base,div)=>G.staff[k]?Math.round((G.staff[k].r-base)/div):0;
-const price=r=>+((r-55)/10).toFixed(1);
-function hireStaff(k,n,r){if(spent()-(G.staff[k]?G.staff[k].c:0)+price(r)>budget())return;G.staff[k]={n,r,c:price(r)};save();render()}
-function staffPage(){return`<h2>Coaching staff</h2><p>Staff budget $${budget()}M, $${spent().toFixed(1)}M committed. Coordinators drive development and game day. Your recruiter lifts calls and visits.</p><div class="grid">`+Object.keys(POOL).map(k=>{let c=G.staff[k];return`<div class="c"><h3>${ROLE[k]}</h3><p>${c?c.n+', rating '+c.r:'Vacant'}</p>`+POOL[k].split(',').map(e=>{let[n,r]=e.split(':');return c&&c.n===n?'':btn(`hireStaff('${k}','${esc(n)}',${r})`,n+' '+r+', $'+price(+r)+'M',spent()-(c?c.c:0)+price(+r)>budget())}).join('')+'</div>'}).join('')+'</div>'}
-function titles(){G.champs={};[...new Set(Object.values(CONF))].filter(c=>c!=='Independent').forEach(c=>{let[a,b]=table(c),me=school().n,mineIn=a.n===me||b.n===me,w;
-if(mineIn){let o=a.n===me?b:a,win=Math.random()<1/(1+Math.exp(-(power()-o.p)/5));w=win?school():o;mark(me,win,false);mark(o.n,!win,false);win?G.w++:G.l++;if(win)G.tr.conf.push(G.year+' '+c);post(c+' title game: '+w.n+' beats '+(win?o.n:me)+'.','Game')}else w=beat(a,b)?a:b;G.champs[c]=w.n})}
-function honors(){let out=[],y=G.year,star=[...G.players].sort((a,b)=>b.ovr-a.ovr).find(x=>['QB','RB','WR'].includes(x.pos)&&starts(x));
-if(star&&star.ovr>=93&&G.w>=11){G.tr.awards.push(y+' Heisman: '+star.n);out.push(star.n+' wins the Heisman.')}
-let aa=G.players.filter(x=>x.ovr>=94&&starts(x));aa.forEach(x=>G.tr.awards.push(y+' All-American: '+x.n+', '+x.pos));if(aa.length)out.push(aa.length+' All-American(s).');
-let d=G.players.filter(x=>x.yr>=4&&x.ovr>=80).map(x=>y+': '+x.n+' '+x.pos+', round '+Math.max(1,Math.min(7,Math.ceil((97-x.ovr)/2.5)))+', '+school().n);G.tr.picks.push(...d);out.push(d.length+' players drafted.');return out}
-function carousel(){let out=[],rec=x=>G.std[x.n],set=(x,c)=>{let i=SCHOOLS.indexOf(x);G.hc[i]=x.coach=c},used=()=>SCHOOLS.map(x=>x.coach),coord=()=>pick((POOL.OC+','+POOL.DC).split(',').map(e=>e.split(':')[0]).filter(n=>!used().includes(n)&&!Object.values(G.staff).some(c=>c.n===n)));
-let fired=SCHOOLS.filter(x=>x.n!==school().n&&x.p>=58&&rec(x)[2]<=4).sort(()=>Math.random()-.5).slice(0,8);
-fired.forEach(x=>{let old=x.coach,from=pick(SCHOOLS.filter(y=>y.n!==school().n&&y.p<x.p-8&&rec(y)[2]>=9)),n=from&&Math.random()<.6?from.coach:coord();if(!n)return;if(from&&n===from.coach){let c=coord();if(!c)return;set(from,c)}set(x,n);out.push(x.n+' fires '+old+', hires '+n+'.')});
-Object.keys(G.staff).forEach(k=>{if(G.w>=10&&Math.random()<.3){out.push(G.staff[k].n+' is poached from your staff.');delete G.staff[k]}});
-G.offers=G.w>=goal()+2?fired.filter(x=>x.p>=school().p-4).slice(0,2).map(x=>x.n):[];return out}
-function takeJob(n){G.s=SCHOOLS.findIndex(x=>x.n===n);G.coach=school().coach;Object.assign(G,{trust:60,ad:60,boost:55,staff:{},players:null,offers:[],fired:false,year:G.year+1});newSeason();openTab('Overview')}
-function makePortal(){G.tp=8;G.portal=Array.from({length:24},()=>{let p=school().p;return{n:name(),pos:pick(POS),yr:R(2,4),ovr:Math.min(96,R(p-12,p+6)),w:R(0,3),from:pick(near().slice(0,40)).n,h:pick(BAG).c,s:''}}).sort((a,b)=>b.ovr-a.ovr)}
-function pitch(i,k){let x=G.portal[i];if(!G.tp||x.s)return;G.tp--;let ch=(k===x.w?.7:.15)+(school().p-x.ovr)/60+boost('REC',65,100);
-if(Math.random()<ch){x.s='Signed';G.players.push({n:x.n,pos:x.pos,yr:x.yr,ovr:x.ovr,h:x.h,w:x.w,m:72,out:0,known:1});G.players.sort((a,b)=>b.ovr-a.ovr);rate();captains()}else x.s='Said no';save();render()}
-function portalPage(){return`<h2>Transfer portal</h2><p>${G.tp} pitches left. A pitch that matches why he left works far more often.</p><div class="grid">`+(G.portal||[]).map((x,i)=>`<div class="c"><b>${x.n}</b> ${x.pos} ${YR[x.yr]} ${x.ovr}<div class="d">From ${x.from}. Left because he ${WHY[x.w]}.<br>Your starter floor at ${x.pos}: ${at(x.pos)[N[x.pos]-1].ovr}</div>${x.s||PITCH.map((p,k)=>btn(`pitch(${i},${k})`,p,!G.tp)).join('')}</div>`).join('')+'</div>'}
-function trophies(){let t=G.tr,l=(h,a)=>`<h3>${h}</h3>`+(a.length?a.slice().reverse().join('<br>'):'None yet.');return`<h2>Trophy case</h2><p>National titles: <b>${t.nat}</b><br>${RIV[school().n]?'Rivalry with '+RIV[school().n]+': '+t.riv[0]+'-'+t.riv[1]:'No designated rival.'}</p>`+l('Conference titles',t.conf)+l('Awards',t.awards)+l('Draft picks',t.picks.slice(-30))+l('Seasons',G.hist)}
-let P=null;
-const hash=(r,k)=>[...r.n+r.city+r.nr+k].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
-const pot=r=>hash(r,'p')%9,second=r=>(r.want+1+hash(r,'w')%3)%4;
-const status=r=>r.st==='won'?'Committed to you':r.st?'Committed to '+r.rv:r.ni?'Not interested':r.of?'Offered':'No offer yet';
-function view(i){P=i;render();scrollTo(0,0)}
-function card(r){let i=r.nr-1;return`<div class="c ${r.st||(r.ni?'lost':'')}" style="border-left:6px solid ${SCHOOLS.find(x=>x.n===r.rv).col}"><b>${r.n}</b> ${r.pos} ${'★'.repeat(r.stars)}<div class="d">${r.city}, ${r.h}. #${r.nr} national, #${r.pr} ${r.pos}, #${r.sr} ${r.h}<br>${status(r)}</div>You ${r.me}${bar(r.me)}${btn(`view(${i})`,'Profile',0,'main')}${btn(`target(${i})`,r.t?'On my board':'Add to board',0,r.t?'on':'')}</div>`}
-function profile(r){let i=r.nr-1,b=BODY[r.pos],h=b[0]+hash(r,'h')%5-2,sk=SKILL[r.pos],x=hash(r,'s')%4,off=r.st||r.ni,
-others=[[r.rv,r.them],...[1,2].map(k=>[SCHOOLS[hash(r,k)%SCHOOLS.length].n,Math.max(5,r.them-k*11)])],
-top=[[school().n,r.me],...others.filter(o=>o[0]!==school().n)].sort((a,b)=>b[1]-a[1]);
-let act2=(t,l,c,no)=>btn(`act(${i},'${t}')`,l+' ('+c+')',G.ap<c||no);
-return btn('P=null;render()','Back to list')+`<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h/12)}′${h%12}″, ${b[1]+hash(r,'lb')%25-12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${'★'.repeat(r.stars)}</b> rating ${(r.rt/1000).toFixed(3)}. National #${r.nr} of ${G.rec.length}, ${r.pos} #${r.pr}, ${r.h} #${r.sr}.</p>
-<p>Status: <b>${status(r)}</b><br>Top priority: ${r.known?WANT[r.want]:'unknown, call him'}<br>Second priority: ${r.known>1?WANT[second(r)]:'unknown, call him again another week'}<br>Strength: ${r.sc?sk[x]:'not scouted'}<br>Needs work: ${r.sc?sk[(x+1+hash(r,'v')%3)%4]:'not scouted'}<br>Upside: ${r.sc?['limited','solid','high','star'][Math.min(3,pot(r)>>1)]:'not scouted'}</p>
-<h3>His leaders</h3>${top.map(([n,v])=>n+' '+v+bar(v)).join('')}
-<h3>Actions</h3>${r.st?'':r.ni?act2('reach','Reach out',2,r.tries>1):act2('call','Call',1)+act2('scout','Scout film',1,r.sc)+act2('offer','Offer scholarship',1,r.of)+act2('visit','Coach visit',3)+act2('campus','Campus visit',3)+btn(`act(${i},'nil')`,'NIL '+money(r.ask),off||r.paid||G.ap<1||G.nil<r.ask)+'<p>Pitch (2 actions, once a week):</p>'+PITCH.map((p,k)=>btn(`act(${i},'p${k}')`,p,G.ap<2||r.pw===G.week)).join('')}
-<h3>Your history with him</h3>${(r.k||[]).join('<br>')||'No contact yet.'}</div>`}
-const pick2=r=>HS_SUFFIX[hash(r,'hs')%HS_SUFFIX.length];
-const grid=l=>l.length?'<div class="grid">'+l.map(card).join('')+'</div>':'<p>No recruits here yet. Add some from Rankings.</p>';
-function target(i){G.rec[i].t=G.rec[i].t?0:1;save();render()}
-function recruiting(){if(P!==null&&G.rec[P])return profile(G.rec[P]);
-if(tab==='My board')return'<p>Recruits need a scholarship offer (40 max) before they can commit. Class limit is 25.</p>'+grid(G.rec.filter(r=>r.t));
-let l=G.rec.filter(r=>(F.stars==='All'||r.stars==F.stars)&&(F.pos==='All'||r.pos===F.pos)&&(F.state==='All'||r.h===F.state));
-if(F.by==='my interest')l.sort((a,b)=>b.me-a.me);
-let n=Math.max(1,Math.ceil(l.length/20));F.pg=Math.min(F.pg,n-1);
-return sel('stars',['All',5,4,3],'Stars')+sel('pos',['All',...POS],'Position')+sel('state',['All',...GEO.map(g=>g.c).sort()],'State')+sel('by',['rank','my interest'],'Sort')+`<p>${l.length} recruits, page ${F.pg+1} of ${n} ${btn('F.pg--;render()','Previous',!F.pg)}${btn('F.pg++;render()','Next',F.pg>=n-1)}</p>`+grid(l.slice(F.pg*20,F.pg*20+20))}
+      const inv = (str) => {
+        let m = {};
+        str.split(';').forEach((g) => {
+          let [k, v] = g.split(':');
+          v.split(',').forEach((n) => (m[n] = k));
+        });
+        return m;
+      };
+      const CONF = inv(
+        'SEC:Alabama,Arkansas,Auburn,Florida,Georgia,Kentucky,LSU,Mississippi State,Missouri,Oklahoma,Ole Miss,South Carolina,Tennessee,Texas,Texas A&M,Vanderbilt;Big Ten:Illinois,Indiana,Iowa,Maryland,Michigan,Michigan State,Minnesota,Nebraska,Northwestern,Ohio State,Oregon,Penn State,Purdue,Rutgers,UCLA,USC,Washington,Wisconsin;ACC:Boston College,California,Clemson,Duke,Florida State,Georgia Tech,Louisville,Miami,North Carolina,NC State,Pittsburgh,SMU,Stanford,Syracuse,Virginia,Virginia Tech,Wake Forest;Big 12:Arizona,Arizona State,Baylor,BYU,Cincinnati,Colorado,Houston,Iowa State,Kansas,Kansas State,Oklahoma State,TCU,Texas Tech,UCF,Utah,West Virginia;American:Army,Charlotte,East Carolina,Florida Atlantic,Memphis,Navy,North Texas,Rice,South Florida,Temple,Tulane,Tulsa,UAB,UTSA;CUSA:Delaware,Florida International,Jacksonville State,Kennesaw State,Liberty,Middle Tennessee,Missouri State,New Mexico State,Sam Houston,Western Kentucky;MAC:Akron,Ball State,Bowling Green,Buffalo,Central Michigan,Eastern Michigan,Kent State,Miami (OH),Ohio,Sacramento State,Toledo,UMass,Western Michigan;Mountain West:Air Force,Hawaii,Nevada,New Mexico,North Dakota State,Northern Illinois,San Jose State,UNLV,UTEP,Wyoming;Pac-12:Boise State,Colorado State,Fresno State,Oregon State,San Diego State,Texas State,Utah State,Washington State;Sun Belt:Appalachian State,Arkansas State,Coastal Carolina,Georgia Southern,Georgia State,James Madison,Louisiana,Louisiana Monroe,Louisiana Tech,Marshall,Old Dominion,South Alabama,Southern Miss,Troy;Independent:Notre Dame,UConn',
+      );
+      let F = {
+        sort: 'name',
+        conf: 'All',
+        stars: 'All',
+        pos: 'All',
+        state: 'All',
+        rs: 'position',
+        nf: 'All',
+        sc: '',
+        by: 'rank',
+        pg: 0,
+      };
+      const sel = (k, list, lab) =>
+        `<label>${lab} <select onchange="F.${k}=this.value;F.pg=0;render()">${list.map((v) => `<option value="${v}" ${F[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select></label> `;
+      const rankOf = (x) => (T247[x.n] ? T247[x.n][0] : 999),
+        classOf = (x) => {
+          let t = T247[x.n];
+          return t ? `247 #${t[0]}: ${t[1]}/${t[2]}/${t[3]}` : 'Outside 247 top 50';
+        };
+      function makeRecruits() {
+        let me = school(),
+          pools = [1, 2, 3].map((k) =>
+            SCHOOLS.filter((x) => x !== me).flatMap((x) =>
+              Array(T247[x.n] ? T247[x.n][k] : k === 3 ? 4 : 0).fill(x),
+            ),
+          );
+        let list = Array.from({ length: 600 }, (_, i) => {
+          let stars = i < 32 ? 5 : i < 290 ? 4 : 3,
+            g = pick(BAG),
+            rv = pick(pools[5 - stars]),
+            home = HOME[me.n] === g.c;
+          return {
+            n: name(),
+            pos: POS[R(0, 6)],
+            stars,
+            rt: stars === 5 ? R(980, 999) : stars === 4 ? R(890, 979) : R(830, 889),
+            h: g.c,
+            city: pick(g.t),
+            want: R(0, 3),
+            known: false,
+            t: 0,
+            me: cl(me.p / 2 - stars * 6 + R(0, 14) + (home ? 18 : 0)),
+            them: cl(rv.p / 2 - stars * 3 + R(0, 15)),
+            rv: rv.n,
+            ask: +((stars - 2) ** 2 * 0.25 + 0.15).toFixed(1),
+            paid: false,
+            st: '',
+            of: 0,
+            ni:
+              Math.random() <
+              Math.max(
+                0.04,
+                Math.min(
+                  0.93,
+                  ((stars === 5 ? 90 : stars === 4 ? 79 : 58) - me.p - (home ? 12 : 0)) / 26 + 0.08,
+                ),
+              )
+                ? 1
+                : 0,
+          };
+        }).sort((a, b) => b.rt - a.rt);
+        let pr = {},
+          sr = {};
+        list.forEach((r, i) => {
+          r.nr = i + 1;
+          r.pr = pr[r.pos] = (pr[r.pos] || 0) + 1;
+          r.sr = sr[r.h] = (sr[r.h] || 0) + 1;
+        });
+        return list;
+      }
+      // real coordinators and recruiters; ratings invented for play
+      const POOL = {
+        OC: 'Arthur Smith:90,Chip Kelly:88,Mike Shanahan:87,Mike Denbrock:85,Charlie Weis Jr.:83,Andy Kotelnicki:81,Mike Bobo:78,Kendal Briles:74,Jason Witten:66',
+        DC: 'Bryant Haines:91,Jim Knowles:89,Phil Parker:88,Gary Patterson:86,Blake Baker:84,Will Muschamp:82,Corey Hetherman:80,D.J. Durkin:74,Tom Allen:72',
+        REC: 'Larry Johnson:92,Trooper Taylor:89,Terry Smith:84,Marcus Davis:80,Phil Rauscher:76,Ross Douglas:72,Kevin Beard:68',
+      };
+      const ORIG = SCHOOLS.map((x) => x.coach);
+      const BASE = Object.fromEntries([
+        ...SCHOOLS.map((x) => [x.coach, x.p]),
+        ...Object.values(POOL).flatMap((s) =>
+          s.split(',').map((e) => {
+            let [n, r] = e.split(':');
+            return [n, +r];
+          }),
+        ),
+      ]);
+      const ROLE = {
+        OC: 'Offensive coordinator',
+        DC: 'Defensive coordinator',
+        REC: 'Lead recruiter',
+      };
+      const RIV = Object.fromEntries(
+        'Alabama:Auburn,Georgia:Florida,Ohio State:Michigan,Oregon:Washington,Texas:Oklahoma,Notre Dame:USC,Indiana:Purdue,Miami:Florida State,LSU:Ole Miss,Texas A&M:Arkansas,Tennessee:Vanderbilt,Clemson:South Carolina,BYU:Utah,Penn State:Pittsburgh,Virginia Tech:Virginia,NC State:North Carolina,California:Stanford,Iowa:Iowa State,Kansas:Kansas State,Minnesota:Wisconsin,Michigan State:Northwestern,Army:Navy,TCU:Baylor,Cincinnati:Miami (OH),Mississippi State:Missouri,Arizona:Arizona State,Colorado:Colorado State,Louisville:Kentucky,Toledo:Bowling Green'
+          .split(',')
+          .flatMap((p) => {
+            let [a, b] = p.split(':');
+            return [
+              [a, b],
+              [b, a],
+            ];
+          }),
+      );
+      function init() {
+        if (!G) return;
+        G.staff = G.staff || {};
+        G.hc = G.hc || {};
+        G.tr = G.tr || { nat: 0, conf: [], awards: [], picks: [], riv: [0, 0] };
+        SCHOOLS.forEach((x, i) => (x.coach = G.hc[i] || ORIG[i]));
+      }
+      const budget = () => +(school().p / 9).toFixed(1),
+        spent = () => Object.values(G.staff).reduce((a, x) => a + x.c, 0),
+        boost = (k, base, div) => (G.staff[k] ? Math.round((G.staff[k].r - base) / div) : 0);
+      const price = (r) => +((r - 55) / 10).toFixed(1);
+      function hireStaff(k, n, r) {
+        if (spent() - (G.staff[k] ? G.staff[k].c : 0) + price(r) > budget()) return;
+        G.staff[k] = { n, r, c: price(r) };
+        save();
+        render();
+      }
+      function staffPage() {
+        return (
+          `<h2>Coaching staff</h2><p>Staff budget $${budget()}M, $${spent().toFixed(1)}M committed. Coordinators drive development and game day. Your recruiter lifts calls and visits.</p><div class="grid">` +
+          Object.keys(POOL)
+            .map((k) => {
+              let c = G.staff[k];
+              return (
+                `<div class="c"><h3>${ROLE[k]}</h3><p>${c ? c.n + ', rating ' + c.r : 'Vacant'}</p>` +
+                POOL[k]
+                  .split(',')
+                  .map((e) => {
+                    let [n, r] = e.split(':');
+                    return c && c.n === n
+                      ? ''
+                      : btn(
+                          `hireStaff('${k}','${esc(n)}',${r})`,
+                          n + ' ' + r + ', $' + price(+r) + 'M',
+                          spent() - (c ? c.c : 0) + price(+r) > budget(),
+                        );
+                  })
+                  .join('') +
+                '</div>'
+              );
+            })
+            .join('') +
+          '</div>'
+        );
+      }
+      function titles() {
+        G.champs = {};
+        [...new Set(Object.values(CONF))]
+          .filter((c) => c !== 'Independent')
+          .forEach((c) => {
+            let [a, b] = table(c),
+              me = school().n,
+              mineIn = a.n === me || b.n === me,
+              w;
+            if (mineIn) {
+              let o = a.n === me ? b : a,
+                win = Math.random() < 1 / (1 + Math.exp(-(power() - o.p) / 5));
+              w = win ? school() : o;
+              mark(me, win, false);
+              mark(o.n, !win, false);
+              win ? G.w++ : G.l++;
+              if (win) G.tr.conf.push(G.year + ' ' + c);
+              post(c + ' title game: ' + w.n + ' beats ' + (win ? o.n : me) + '.', 'Game');
+            } else w = beat(a, b) ? a : b;
+            G.champs[c] = w.n;
+          });
+      }
+      function honors() {
+        let out = [],
+          y = G.year,
+          star = [...G.players]
+            .sort((a, b) => b.ovr - a.ovr)
+            .find((x) => ['QB', 'RB', 'WR'].includes(x.pos) && starts(x));
+        if (star && star.ovr >= 93 && G.w >= 11) {
+          G.tr.awards.push(y + ' Heisman: ' + star.n);
+          out.push(star.n + ' wins the Heisman.');
+        }
+        let aa = G.players.filter((x) => x.ovr >= 94 && starts(x));
+        aa.forEach((x) => G.tr.awards.push(y + ' All-American: ' + x.n + ', ' + x.pos));
+        if (aa.length) out.push(aa.length + ' All-American(s).');
+        let d = G.players
+          .filter((x) => x.yr >= 4 && x.ovr >= 80)
+          .map(
+            (x) =>
+              y +
+              ': ' +
+              x.n +
+              ' ' +
+              x.pos +
+              ', round ' +
+              Math.max(1, Math.min(7, Math.ceil((97 - x.ovr) / 2.5))) +
+              ', ' +
+              school().n,
+          );
+        G.tr.picks.push(...d);
+        out.push(d.length + ' players drafted.');
+        return out;
+      }
+      function carousel() {
+        let out = [],
+          rec = (x) => G.std[x.n],
+          set = (x, c) => {
+            let i = SCHOOLS.indexOf(x);
+            G.hc[i] = x.coach = c;
+          },
+          used = () => SCHOOLS.map((x) => x.coach),
+          coord = () =>
+            pick(
+              (POOL.OC + ',' + POOL.DC)
+                .split(',')
+                .map((e) => e.split(':')[0])
+                .filter(
+                  (n) => !used().includes(n) && !Object.values(G.staff).some((c) => c.n === n),
+                ),
+            );
+        let fired = shuffle(
+          SCHOOLS.filter((x) => x.n !== school().n && x.p >= 58 && rec(x)[2] <= 4),
+        ).slice(0, 8);
+        fired.forEach((x) => {
+          let old = x.coach,
+            from = pick(
+              SCHOOLS.filter((y) => y.n !== school().n && y.p < x.p - 8 && rec(y)[2] >= 9),
+            ),
+            n = from && Math.random() < 0.6 ? from.coach : coord();
+          if (!n) return;
+          if (from && n === from.coach) {
+            let c = coord();
+            if (!c) return;
+            set(from, c);
+          }
+          set(x, n);
+          out.push(x.n + ' fires ' + old + ', hires ' + n + '.');
+        });
+        Object.keys(G.staff).forEach((k) => {
+          if (G.w >= 10 && Math.random() < 0.3) {
+            out.push(G.staff[k].n + ' is poached from your staff.');
+            delete G.staff[k];
+          }
+        });
+        G.offers =
+          G.w >= goal() + 2
+            ? fired
+                .filter((x) => x.p >= school().p - 4)
+                .slice(0, 2)
+                .map((x) => x.n)
+            : [];
+        return out;
+      }
+      function takeJob(n) {
+        G.s = SCHOOLS.findIndex((x) => x.n === n);
+        G.coach = school().coach;
+        Object.assign(G, {
+          trust: 60,
+          ad: 60,
+          boost: 55,
+          staff: {},
+          players: null,
+          offers: [],
+          fired: false,
+          year: G.year + 1,
+        });
+        newSeason();
+        openTab('Overview');
+      }
+      function makePortal() {
+        G.tp = 8;
+        G.portal = Array.from({ length: 24 }, () => {
+          let p = school().p;
+          return {
+            n: name(),
+            pos: pick(POS),
+            yr: R(2, 4),
+            ovr: Math.min(96, R(p - 12, p + 6)),
+            w: R(0, 3),
+            from: pick(near().slice(0, 40)).n,
+            h: pick(BAG).c,
+            s: '',
+          };
+        }).sort((a, b) => b.ovr - a.ovr);
+      }
+      function pitch(i, k) {
+        let x = G.portal[i];
+        if (!G.tp || x.s) return;
+        G.tp--;
+        let ch = (k === x.w ? 0.7 : 0.15) + (school().p - x.ovr) / 60 + boost('REC', 65, 100);
+        if (Math.random() < ch) {
+          x.s = 'Signed';
+          G.players.push({
+            n: x.n,
+            pos: x.pos,
+            yr: x.yr,
+            ovr: x.ovr,
+            h: x.h,
+            w: x.w,
+            m: 72,
+            out: 0,
+            known: 1,
+          });
+          G.players.sort((a, b) => b.ovr - a.ovr);
+          rate();
+          captains();
+        } else x.s = 'Said no';
+        save();
+        render();
+      }
+      function portalPage() {
+        return (
+          `<h2>Transfer portal</h2><p>${G.tp} pitches left. A pitch that matches why he left works far more often.</p><div class="grid">` +
+          (G.portal || [])
+            .map(
+              (x, i) =>
+                `<div class="c"><b>${x.n}</b> ${x.pos} ${YR[x.yr]} ${x.ovr}<div class="d">From ${x.from}. Left because he ${WHY[x.w]}.<br>Your starter floor at ${x.pos}: ${at(x.pos)[N[x.pos] - 1].ovr}</div>${x.s || PITCH.map((p, k) => btn(`pitch(${i},${k})`, p, !G.tp)).join('')}</div>`,
+            )
+            .join('') +
+          '</div>'
+        );
+      }
+      function trophies() {
+        let t = G.tr,
+          l = (h, a) =>
+            `<h3>${h}</h3>` + (a.length ? a.slice().reverse().join('<br>') : 'None yet.');
+        return (
+          `<h2>Trophy case</h2><p>National titles: <b>${t.nat}</b><br>${RIV[school().n] ? 'Rivalry with ' + RIV[school().n] + ': ' + t.riv[0] + '-' + t.riv[1] : 'No designated rival.'}</p>` +
+          l('Conference titles', t.conf) +
+          l('Awards', t.awards) +
+          l('Draft picks', t.picks.slice(-30)) +
+          l('Seasons', G.hist)
+        );
+      }
+      let P = null;
+      const hash = (r, k) =>
+        [...(r.n + r.city + r.nr + k)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+      const pot = (r) => hash(r, 'p') % 9,
+        second = (r) => (r.want + 1 + (hash(r, 'w') % 3)) % 4;
+      const status = (r) =>
+        r.st === 'won'
+          ? 'Committed to you'
+          : r.st
+            ? 'Committed to ' + r.rv
+            : r.ni
+              ? 'Not interested'
+              : r.of
+                ? 'Offered'
+                : 'No offer yet';
+      function view(i) {
+        P = i;
+        render();
+        scrollTo(0, 0);
+      }
+      function card(r) {
+        let i = r.nr - 1;
+        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${'★'.repeat(r.stars)}<div class="d">${r.city}, ${r.h}. #${r.nr} national, #${r.pr} ${r.pos}, #${r.sr} ${r.h}<br>${status(r)}</div>You ${r.me}${bar(r.me)}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, r.t ? 'On my board' : 'Add to board', 0, r.t ? 'on' : '')}</div>`;
+      }
+      function profile(r) {
+        let i = r.nr - 1,
+          b = BODY[r.pos],
+          h = b[0] + (hash(r, 'h') % 5) - 2,
+          sk = SKILL[r.pos],
+          x = hash(r, 's') % 4,
+          off = r.st || r.ni,
+          others = [
+            [r.rv, r.them],
+            ...[1, 2].map((k) => [
+              SCHOOLS[hash(r, k) % SCHOOLS.length].n,
+              Math.max(5, r.them - k * 11),
+            ]),
+          ],
+          top = [[school().n, r.me], ...others.filter((o) => o[0] !== school().n)].sort(
+            (a, b) => b[1] - a[1],
+          );
+        let act2 = (t, l, c, no) => btn(`act(${i},'${t}')`, l + ' (' + c + ')', G.ap < c || no);
+        return (
+          btn('P=null;render()', 'Back to list') +
+          `<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h / 12)}′${h % 12}″, ${b[1] + (hash(r, 'lb') % 25) - 12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${'★'.repeat(r.stars)}</b> rating ${(r.rt / 1000).toFixed(3)}. National #${r.nr} of ${G.rec.length}, ${r.pos} #${r.pr}, ${r.h} #${r.sr}.</p>
+<p>Status: <b>${status(r)}</b><br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${r.sc ? ['limited', 'solid', 'high', 'star'][Math.min(3, pot(r) >> 1)] : 'not scouted'}</p>
+<h3>His leaders</h3>${top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
+<h3>Actions</h3>${r.st ? '' : r.ni ? act2('reach', 'Reach out', 2, r.tries > 1) : act2('call', 'Call', 1) + act2('scout', 'Scout film', 1, r.sc) + act2('offer', 'Offer scholarship', 1, r.of) + act2('visit', 'Coach visit', 3) + act2('campus', 'Campus visit', 3) + btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), off || r.paid || G.ap < 1 || G.nil < r.ask) + '<p>Pitch (2 actions, once a week):</p>' + PITCH.map((p, k) => btn(`act(${i},'p${k}')`, p, G.ap < 2 || r.pw === G.week)).join('')}
+<h3>Your history with him</h3>${(r.k || []).join('<br>') || 'No contact yet.'}</div>`
+        );
+      }
+      const pick2 = (r) => HS_SUFFIX[hash(r, 'hs') % HS_SUFFIX.length];
+      const grid = (l) =>
+        l.length
+          ? '<div class="grid">' + l.map(card).join('') + '</div>'
+          : '<p>No recruits here yet. Add some from Rankings.</p>';
+      function target(i) {
+        G.rec[i].t = G.rec[i].t ? 0 : 1;
+        save();
+        render();
+      }
+      function recruiting() {
+        if (P !== null && G.rec[P]) return profile(G.rec[P]);
+        if (tab === 'My board')
+          return (
+            '<p>Recruits need a scholarship offer (40 max) before they can commit. Class limit is 25.</p>' +
+            grid(G.rec.filter((r) => r.t))
+          );
+        let l = G.rec.filter(
+          (r) =>
+            (F.stars === 'All' || r.stars == F.stars) &&
+            (F.pos === 'All' || r.pos === F.pos) &&
+            (F.state === 'All' || r.h === F.state),
+        );
+        if (F.by === 'my interest') l.sort((a, b) => b.me - a.me);
+        let n = Math.max(1, Math.ceil(l.length / 20));
+        F.pg = Math.min(F.pg, n - 1);
+        return (
+          sel('stars', ['All', 5, 4, 3], 'Stars') +
+          sel('pos', ['All', ...POS], 'Position') +
+          sel('state', ['All', ...GEO.map((g) => g.c).sort()], 'State') +
+          sel('by', ['rank', 'my interest'], 'Sort') +
+          `<p>${l.length} recruits, page ${F.pg + 1} of ${n} ${btn('F.pg--;render()', 'Previous', !F.pg)}${btn('F.pg++;render()', 'Next', F.pg >= n - 1)}</p>` +
+          grid(l.slice(F.pg * 20, F.pg * 20 + 20))
+        );
+      }
 
-const N={QB:1,RB:1,WR:3,OL:5,DL:4,LB:3,DB:4},YR=['','Fr','So','Jr','Sr'];
-const man=(pos,ovr,yr,h)=>({n:name(),pos,ovr:Math.max(40,Math.min(99,Math.round(ovr))),yr,h:h||(Math.random()<.4?HOME[school().n]:pick(BAG).c),out:0,w:R(0,3),m:R(55,80)});
-const at=k=>G.players.filter(x=>x.pos===k),conf=()=>CONF[school().n];
-function rate(){POS.forEach(k=>{let l=at(k).filter(x=>!x.out).slice(0,N[k]);G.roster[k]=cl(l.reduce((a,x)=>a+x.ovr,0)/N[k]+(N[k]-l.length)*50/N[k])})}
-function captains(){['QB','WR','OL','DL'].forEach(k=>{if(!at(k).some(x=>x.cap))at(k)[0].cap=1})}
-const caps=()=>['QB','WR','OL','DL'].map(k=>at(k).find(x=>x.cap));
-const starts=x=>at(x.pos).indexOf(x)<N[x.pos];
-const WHY=['wants a better NIL deal','wants to win more','wants playing time','never bonded with the coach'];
-let Q=null;
-function moods(win){G.players.forEach(x=>{let on=starts(x),d=(win?1:-2)+(on?2:x.w===2?-5:x.yr>2?-2:-1);
-if(x.w===0)d+=x.nil?1:x.ovr>=80?-3:-1;if(x.w===1)d+=win?2:-3;if(x.w===2&&on)d+=2;if(x.w===3)d+=G.trust>=60?2:-3;
-if(x.prom){if(on){x.prom=0;d+=5}else if(G.week>=x.prom){x.prom=0;d-=22;post(x.n+' says you broke your playing time promise.','Program')}}
-let was=x.m;x.m=cl(x.m+d+(60-x.m)*.05);if(was>=35&&x.m<35)post(x.n+' ('+x.pos+') is unhappy and '+WHY[x.w]+'.','Program')})}
-function talk(t){let x=G.players.find(p=>p.n===Q),cost=t==='coach'?2:1,g=0;x.d=x.d||{};
-if(G.ap<cost||x.d[t]===G.week||(t==='nil'&&(x.nil||G.nil<.4)))return;
-if(t==='meet'){g=R(3,8);x.known=1}
-if(t==='nil'){G.nil-=.4;x.nil=1;g=x.w===0?20:6}
-if(t==='play'){x.prom=G.week+3;g=x.w===2?15:7}
-if(t==='plan')g=x.w===1?(G.w>=G.l?13:5):2;
-if(t==='coach'){g=Math.round((x.w===3?14:4)+(G.trust-60)/8);G.trust=cl(G.trust-1)}
-G.ap-=cost;x.d[t]=G.week;x.m=cl(x.m+g);x.last=(g<0?'That backfired (':'Mood up (+')+g+').';save();render()}
-function talkTo(i){Q=G.players[i].n;render();scrollTo(0,0)}
-function locker(){let x=Q&&G.players.find(p=>p.n===Q);
-if(x){let b=(t,l,c,no)=>btn(`talk('${t}')`,l+' ('+c+')',no||G.ap<c||(x.d||{})[t]===G.week);
-return btn('Q=null;render()','Back to locker room')+`<div class="c"><h2>${x.n}${x.cap?' (captain)':''}</h2><p>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall, from ${x.h}. ${starts(x)?'Starter':'Backup'}.<br>Cares most about: <b>${x.known?WANT[x.w]:'unknown, meet with him'}</b>${x.nil?'<br>Has a new NIL deal.':''}${x.prom?'<br>Promised a start by week '+x.prom+'.':''}</p>Mood ${x.m}${bar(x.m,x.m<35?'r':'')}<p>${x.m<35?'Transfer risk: he '+WHY[x.w]+'.':x.m<50?'He is restless.':'He is settled.'}</p>
-${b('meet','One-on-one',1)}${b('nil','NIL raise $0.4M',1,x.nil||G.nil<.4)}${b('play','Promise a start',1,starts(x)||x.prom)}${b('plan','Share the title plan',1)}${b('coach','Sit down with coach',2)}<p>${x.last||''}</p></div>`}
-return'<p class="d">Unhappiest first. Players under 35 at season\'s end transfer. Bench time, losing and unmet wants drag mood down.</p><div class="grid">'+G.players.map((p,i)=>[p,i]).sort((a,b)=>a[0].m-b[0].m).map(([p,i])=>`<div class="c ${p.m<35?'lost':''}" style="opacity:1"><b>${p.n}</b> ${p.pos} ${YR[p.yr]} ${p.ovr}<div class="d">${starts(p)?'Starter':'Backup'}${p.known?', wants '+WANT[p.w]:''}${p.m<35?', transfer risk':''}</div>Mood ${p.m}${bar(p.m,p.m<35?'r':'')}${btn(`talkTo(${i})`,'Talk')}</div>`).join('')+'</div>'}
-function makeRoster(){let p=school().p;G.players=POS.flatMap(k=>Array.from({length:N[k]*2},(_,i)=>man(k,i<N[k]?p+R(-9,5):p-9+R(-8,3),i<N[k]?R(2,4):R(1,3))).sort((a,b)=>b.ovr-a.ovr))}
-function offseason(signed,dev){let gone=G.players.filter(x=>x.yr<4&&x.m<35),left=gone.map(x=>x.n+' ('+WHY[x.w]+')'),grads=G.players.filter(x=>x.yr>=4).length;
-G.players=G.players.filter(x=>x.yr<4&&x.m>=35);G.players.forEach(x=>{x.nil=x.prom=0;x.d={};x.m=cl((x.m+60)/2)});G.players.forEach(x=>{x.yr++;x.out=0;x.ovr=Math.min(99,x.ovr+Math.max(0,R(0,4)+Math.round((dev-78)/8))+Math.max(0,boost(['QB','RB','WR','OL'].includes(x.pos)?'OC':'DC',68,9)))});
-signed.forEach(r=>G.players.push(Object.assign(man(r.pos,55+r.stars*5+pot(r),1,r.h),{n:r.n,stars:r.stars,w:r.want,m:75})));
-POS.forEach(k=>{while(at(k).length<N[k]*2)G.players.push(man(k,school().p-16+R(-4,6),R(1,3)));let keep=at(k).sort((a,b)=>b.ovr-a.ovr).slice(0,N[k]*2+2);G.players=G.players.filter(x=>x.pos!==k).concat(keep)});
-rate();captains();return[left,grads]}
-function up(n){let l=G.players,i=l.findIndex(x=>x.n===n),j=i-1;while(j>=0&&l[j].pos!==l[i].pos)j--;if(j<0)return;[l[i],l[j]]=[l[j],l[i]];rate();save();render()}
-function mark(t,win,isConf){let r=G.std[t];r[win?2:3]++;if(isConf)r[win?0:1]++}
-const beat=(a,b)=>Math.random()<1/(1+Math.exp(-(a.p-b.p)/8));
-function around(opp){let skip=[school().n,opp.n],others=SCHOOLS.filter(x=>!skip.includes(x.n)),upsets=[];
-if(G.week<5)others.forEach(x=>mark(x.n,beat(x,{p:66})));
-else[...new Set(Object.values(CONF))].forEach(c=>{let l=others.filter(x=>CONF[x.n]===c).sort(()=>Math.random()-.5);if(c==='Independent')return l.forEach(x=>mark(x.n,beat(x,{p:70})));
-for(let i=0;i+1<l.length;i+=2){let a=l[i],b=l[i+1],w=beat(a,b),win=w?a:b,lose=w?b:a;mark(win.n,true,true);mark(lose.n,false,true);if(lose.p-win.p>9)upsets.push([lose.p-win.p,win.n,lose.n])}});
-upsets.sort((a,b)=>b[0]-a[0]).slice(0,2).forEach(u=>post('Upset: '+u[1]+' knocks off '+u[2]+'.','National'))}
-const score=x=>x.p*.5+(G.std[x.n][2]-G.std[x.n][3])*5,poll=()=>[...SCHOOLS].sort((a,b)=>score(b)-score(a)).slice(0,25);
-const table=c=>SCHOOLS.filter(x=>CONF[x.n]===c).sort((a,b)=>{let r=G.std[a.n],q=G.std[b.n];return(q[0]-q[1])-(r[0]-r[1])||(q[2]-q[3])-(r[2]-r[3])||b.p-a.p});
-function post(t,tag){G.news.unshift({w:G.week,t,tag});G.news.length=Math.min(G.news.length,80)}
-function recap(win,a,b,opp){let q=at('QB').find(x=>!x.out)||at('QB')[0],r=at('RB').find(x=>!x.out)||at('RB')[0],w=pick(at('WR').slice(0,3)),d=pick([...at('DL').slice(0,4),...at('LB').slice(0,3),...at('DB').slice(0,4)]);
-post((win?school().n+' beats '+opp.n+' '+a+'-'+b:school().n+' falls to '+opp.n+' '+a+'-'+b)+'. '+q.n+' threw for '+R(win?210:140,win?360:270)+' yards and '+R(win?1:0,win?4:2)+' TD, '+r.n+' ran for '+R(45,150)+', '+w.n+' had '+R(3,10)+' catches and '+d.n+' made '+R(4,12)+' tackles.','Game')}
-function injuries(){G.players.forEach(x=>{if(x.out){if(!--x.out)post(x.n+' ('+x.pos+') is cleared to return.','Injury')}else if(Math.random()<.012){x.out=R(1,3);post(x.n+' ('+x.pos+') is out '+x.out+' week'+(x.out>1?'s':'')+'.','Injury')}});rate()}
-function weekNews(){let t=poll(),i=t.findIndex(x=>x.n===school().n);post('Poll: '+t[0].n+' is No. 1. '+(i<0?school().n+' is unranked.':school().n+' is No. '+(i+1)+'.'),'National');post(table(conf())[0].n+' leads the '+conf()+'.','National')}
-const tbl=(head,rows)=>'<div style="overflow-x:auto"><table><tr>'+head.map(h=>'<th>'+h).join('')+'</tr>'+rows.map(r=>'<tr><td>'+r.join('<td>')).join('')+'</table></div>';
-const mine=n=>n===school().n?'<b>'+n+'</b>':n;
-// 24-team format from the 2027 season: P4 champions, best G6, 19 at-large; seeds 1-8 get byes
-function field(){let all=[...SCHOOLS].sort((a,b)=>score(b)-score(a)),P4=['ACC','Big Ten','Big 12','SEC'],
-autos=P4.map(c=>G.champs?SCHOOLS.find(x=>x.n===G.champs[c]):table(c)[0]).concat(all.find(x=>!P4.includes(CONF[x.n])&&CONF[x.n]!=='Independent')),
-atl=all.filter(x=>!autos.includes(x)).slice(0,19);
-const f=all.filter(x=>autos.includes(x)||atl.includes(x));f.autos=autos;f.out=all.filter(x=>!f.includes(x)).slice(0,4);return f}
-function initBracket(){let f=field().map(x=>x.n);G.bracket={seeds:f,r1:Array.from({length:8},(_,k)=>[f[23-k],f[8+k]]),r2:[],r3:[],r4:[],round:1,me:f.indexOf(school().n)}}
-function simOther(a,b){let sA=SCHOOLS.find(x=>x.n===a),sB=SCHOOLS.find(x=>x.n===b);return beat(sA,sB)?a:b}
-function nextPlayoffOpp(){if(!G.bracket)initBracket();let b=G.bracket,me=school().n;
-if(b.round===1){let m=b.r1.find(p=>p.includes(me));return m?m[0]===me?m[1]:m[0]:null}
-let arr=b.round===2?b.r2:b.round===3?b.r3:b.r4;
-let m=arr.find(p=>p.includes(me));return m?m[0]===me?m[1]:m[0]:null}
-function advanceBracket(meWon){let b=G.bracket,me=school().n;
-const resolve=(pairs)=>pairs.map(([a,c])=>(a===me||c===me)?(meWon?me:(a===me?c:a)):simOther(a,c));
-if(b.round===1){let w=resolve(b.r1);b.r2=Array.from({length:8},(_,k)=>[b.seeds[7-k],w[k]]);b.round=2}
-else if(b.round===2){let w=resolve(b.r2);b.r3=Array.from({length:4},(_,k)=>[w[k],w[7-k]]);b.round=3}
-else if(b.round===3){let w=resolve(b.r3);b.r4=[[w[0],w[1]],[w[2],w[3]]];b.round=4}
-else if(b.round===4){let w=resolve(b.r4);b.r5=[[w[0],w[1]]];b.round=5}
-else{b.champ=meWon?me:simOther(b.r5[0][0],b.r5[0][1]);b.round=6}}
-function bracket(){let f=field(),me=f.findIndex(x=>x.n===school().n),
-tm=i=>'#'+(i+1)+' '+mine(f[i].n),info=(x,i)=>[i+1,mine(x.n),G.std[x.n][2]+'-'+G.std[x.n][3],CONF[x.n],f.autos.includes(x)?'Automatic':'At-large'];
-return`<h2>${G.week>12?'Playoff field':'Projected playoff, if the season ended today'}</h2><p>${me<0?school().n+' is out of the field.':school().n+' is the No. '+(me+1)+' seed'+(me<8?' with a first-round bye.':'.')}</p><h3>First-round matchups</h3><div class="grid">${Array.from({length:8},(_,k)=>`<div class="c">${tm(23-k)} at ${tm(8+k)}<br><span class="d">Winner plays ${tm(7-k)}</span></div>`).join('')}</div><h3>Seeds</h3>`+tbl(['Seed','Team','Record','Conf','Bid'],f.map(info))+'<p>First four out: '+f.out.map(x=>mine(x.n)).join(', ')+'.</p>'}
-function program(){
-if(tab==='Playoff')return bracket();
-if(tab==='Depth chart')return`<p class="d">Bold players start. Use Move up to change the order. Team power ${Math.round(power())}, morale ${morale()}.</p><div class="grid">`+POS.map(k=>`<div class="c"><h3>${k} ${G.roster[k]} <span class="d">(${N[k]} start)</span></h3>${at(k).map((x,i)=>`<div>${i<N[k]?'<b>':''}${x.n}${i<N[k]?'</b>':''} ${YR[x.yr]} ${x.ovr}${x.out?' (out '+x.out+'w)':''} ${i?btn(`up('${x.n}')`,'Move up'):''}</div>`).join('')}</div>`).join('')+'</div>';
-if(tab==='Roster'){let l=[...G.players];if(F.rs==='overall')l.sort((a,b)=>b.ovr-a.ovr);if(F.rs==='class')l.sort((a,b)=>b.yr-a.yr||b.ovr-a.ovr);
-return sel('rs',['position','overall','class'],'Sort')+tbl(['Player','Pos','Class','OVR','Home','Role','Status'],l.map(x=>{let i=at(x.pos).indexOf(x),c=x.cap;return[x.n+(c?' (C)':''),x.pos,YR[x.yr],x.ovr,x.h,i<N[x.pos]?'Starter':'Backup',x.out?'Out '+x.out+'w':'Mood '+x.m]}))}
-if(tab==='Standings'){let c=F.sc||conf();return`<label>Conference <select onchange="F.sc=this.value;render()">${[...new Set(Object.values(CONF))].sort().map(v=>`<option ${v===c?'selected':''}>${v}</option>`).join('')}</select></label><h3>${c}</h3>`+tbl(['Team','Conf','Overall'],table(c).map(x=>{let r=G.std[x.n];return[mine(x.n),r[0]+'-'+r[1],r[2]+'-'+r[3]]}))+'<h3>Top 25</h3>'+tbl(['#','Team','Record'],poll().map((x,i)=>[i+1,mine(x.n),G.std[x.n][2]+'-'+G.std[x.n][3]]))}
-if(tab==='News')return sel('nf',['All','Game','Recruiting','Injury','National','Program'],'Show')+G.news.filter(x=>F.nf==='All'||x.tag===F.nf).map(x=>`<div class="c"><b>${x.tag}</b> <span class="d">${x.w>12?'Playoff':'Week '+x.w}</span><br>${x.t}</div>`).join('');
-return''}
-function act(i,type){let r=G.rec[i],c=ratings(G.coach),cost={call:1,visit:3,campus:3,nil:1,offer:1,scout:1,reach:2}[type]||2,g=0,note='';
-if(G.ap<cost||r.st||(r.ni&&type!=='reach'))return;
-if(type==='nil'){if(r.paid||G.nil<r.ask)return;G.nil-=r.ask;r.paid=true;g=r.want===0?22:second(r)===0?15:9;note='NIL offer made'}
-if(type==='call'){if(r.lw===G.week){r.cw++;g=-5;note='He felt crowded by another call';if(r.cw>2)r.ni=1}else{r.lw=G.week;r.cw=1;g=R(3,7);r.known=(r.known||0)+1;note='Phone call'}}
-if(type==='scout'){r.sc=1;note='Staff broke down his film'}
-if(type==='offer'){if(G.rec.filter(x=>x.of).length>=40){say('All 40 offers are out.');return render()}r.of=1;g=8;note='Scholarship offered'}
-if(type==='visit'){g=Math.round((c.rec-55)/3*(.5+G.trust/120))+(r.want===3?7:0);G.trust=cl(G.trust-2);note=G.coach+' visited the family'}
-if(type==='campus'){g=Math.round(R(7,12)+(r.want===1&&G.w>G.l?7:0)+(r.want===2&&G.roster[r.pos]<school().p-2?9:0)+(morale()-60)/6);note='Campus visit'}
-if(type[0]==='p'){if(r.pw===G.week)return;r.pw=G.week;let k=+type[1];g=k===r.want?13:k===second(r)?7:-6;note=PITCH[k]+' pitch '+(g>0?'landed':'fell flat')}
-if(type==='reach'){r.tries=(r.tries||0)+1;if(Math.random()<.15+G.trust/400+(HOME[school().n]===r.h?.2:0)){r.ni=0;g=6;note='He agreed to listen'}else note='He is still not interested'}
-if(type==='call'||type==='visit'||type==='campus')g+=boost('REC',68,6);G.ap-=cost;r.t=1;r.me=cl(r.me+g);r.k=[...(r.k||[]),'Week '+G.week+': '+note+(g?' ('+(g>0?'+':'')+g+')':'')].slice(-8);
-say(r.n+': '+note+'.','Recruiting');save();render()}
-function manage(k){let cost=k==='boost'?3:2;if(G.ap<cost)return;G.ap-=cost;
-if(k==='coach'){G.trust=cl(G.trust+9);say('You and '+G.coach+' align on the plan.')}
-if(k==='ad'){G.ad=cl(G.ad+6);say('Lunch with the AD goes well.')}
-if(k==='boost'){let v=+(.3+G.boost/100).toFixed(1);G.nil+=v;G.boost=cl(G.boost+4);say('Booster dinner raises '+money(v)+'.')}
-if(k[0]==='p'){let c=caps()[k[1]];c.m=cl(c.m+R(8,15));say('One-on-one with '+c.n+' helps.')}
-save();render();}
-function events(){let c=caps()[R(0,3)],q=pick(G.rec.filter(r=>!r.st&&r.t))||G.rec[40],co=G.coach;
-return pick([
-{t:c.n+', your '+c.pos+' captain, is unhappy with his NIL deal.',o:[['Pay $0.8M',{nil:-.8,cap:18}],['Hold the line',{cap:-16,boost:3}]]},
-{t:'Head coach '+co+' wants final say on this class. You were hired to run it.',o:[['Give up some control',{trust:14,ad:-6}],['Keep control',{trust:-13,ad:5}]]},
-{t:'A major booster wants a voice in the depth chart.',o:[['Hear him out',{nil:1.2,trust:-12,cap:-5}],['Refuse politely',{boost:-12,trust:9}]]},
-{t:'Two starters got into it at practice and the locker room is split.',o:[['Let the captains handle it',{cap:R(-12,12)}],['Call a team meeting',{ap:-3,cap:7}]]},
-{t:'The AD asks you to trim NIL spending.',o:[['Return $0.7M',{nil:-.7,ad:10}],['Argue for the budget',{ad:-9,trust:6}]]},
-{t:'The family of '+q.n+' ('+q.pos+') wants extra attention this week.',o:[['Make the trip',{ap:-3,rid:G.rec.indexOf(q),r:15}],['Send your regrets',{rid:G.rec.indexOf(q),r:-10}]]}]);}
-function choose(i){let e=G.event.o[i][1];G.nil=Math.max(0,+(G.nil+(e.nil||0)).toFixed(1));G.ap=Math.max(0,G.ap+(e.ap||0));
-['trust','ad','boost'].forEach(k=>G[k]=cl(G[k]+(e[k]||0)));if(e.cap)caps().forEach(c=>c.m=cl(c.m+e.cap));if(e.r)G.rec[e.rid].me=cl(G.rec[e.rid].me+e.r);G.event=null;save();render();}
-function play(){let po=G.week>12,oppName=po?nextPlayoffOpp():G.sched[G.week-1];
-let opp=SCHOOLS.find(s=>s.n===oppName)||pick(field().filter(x=>x.n!==school().n)),home=!po&&G.week%2;
-let win=Math.random()<1/(1+Math.exp(-(power()-opp.p+(home?3:0))/5)),a=R(20,38),b=Math.max(3,a-R(1,17));
-win?G.w++:G.l++;let lg=!po&&conf()!=='Independent'&&CONF[opp.n]===conf();if(!po){mark(school().n,win,lg);mark(opp.n,!win,lg);around(opp)}if(opp.n===RIV[school().n])G.tr.riv[win?0:1]++;recap(win,win?a:b,win?b:a,opp);say((po?'Playoff: ':'Week '+G.week+': ')+(win?'W ':'L ')+(win?a+'-'+b:b+'-'+a)+' vs '+opp.n,'Game');
-G.ad=cl(G.ad+(win?3:-5));G.boost=cl(G.boost+(win?2:-3));moods(win);
-G.rec.forEach(r=>{if(r.st)return;if(r.t&&!r.ni&&!r.st&&G.week>6&&r.them>r.me+30&&Math.random()<.3){r.ni=1;say(r.n+' tells you he is no longer interested.','Recruiting')}if(r.want===1)r.me=cl(r.me+(win?3:-3));r.them=cl(r.them+R(1,3+r.stars));
-if(G.week>3){if(r.t&&r.of&&!r.ni&&G.rec.filter(x=>x.st==='won').length<25&&r.me>=75&&r.me>r.them+5){r.st='won';say(r.n+' commits to you!')}else if(r.them>=80&&r.them>r.me+8){r.st='lost';r.t&&say(r.n+' commits to '+r.rv+'.')}}});
-if(po){advanceBracket(win);if(!win)return finish();G.po++;if(G.bracket.round>5){G.champ=true;return finish()}}
-else if(G.week===12){titles();let k=field().findIndex(x=>x.n===school().n);if(k<0)return finish();initBracket();if(k<8)advanceBracket(true);G.rounds=k<8?4:5;post(school().n+' makes the playoff as the No. '+(k+1)+' seed'+(k<8?' with a first-round bye.':'.'),'National')}
-if(!po)weekNews();G.week++;injuries();G.ap=20;G.event=Math.random()<.6?events():null;save();render();}
-function finish(){let c=ratings(G.coach);G.done=true;G.event=null;
-G.rec.forEach(r=>{if(!r.st)r.st=r.t&&r.of&&!r.ni&&r.me>=45&&r.me>r.them&&G.rec.filter(x=>x.st==='won').length<25?'won':'lost'});
-let signed=G.rec.filter(r=>r.st==='won');
-let hon=honors(),[left,grads]=offseason(signed,c.dev);if(G.champ)G.tr.nat++;let moves=carousel();makePortal();
-let diff=G.w-goal();G.ad=cl(G.ad+diff*6+(G.champ?30:0));
-G.hist.push(G.year+' '+school().n+': '+G.w+'-'+G.l+(G.champ?', national champions':'')+', '+signed.length+' signees');
-G.report=[grads+' seniors graduated.',(conf()==='Independent'?'':table(conf())[0].n+' finished atop the '+conf()+'.'),'You signed '+signed.length+' recruits ('+signed.filter(r=>r.stars>3).length+' with four or more stars).',left.length?'Transferred out: '+left.join(', ')+'.':'Nobody transferred.'];
-if(G.trust<30){let old=G.coach;G.coach=pick(market()).coach;G.trust=55;G.report.push(old+' walked after the relationship broke down. '+G.coach+' is your new head coach.')}
-G.report.push(...hon,...moves);G.champ=false;G.fired=G.ad<20;G.cands=market();save();render();}
-function market(){return SCHOOLS.filter(s=>s.coach!==G.coach&&s.p<=Math.max(72,school().p+(G.w>=10?6:-3))).sort(()=>Math.random()-.5).slice(0,3)}
-function hire(i){let s=G.cands[i];G.coach=s.coach;G.trust=60;G.ad=cl(G.ad-5);G.players.forEach(x=>x.m=cl(x.m-(x.w===3?15:5)));next();}
-function next(){rev='Summary';G.year++;newSeason();}
-const bar=(v,c='')=>`<div class="bar ${c}"><i style="width:${cl(v)}%"></i></div>`;
-const btn=(f,l,off,c='')=>`<button class="${c}" onclick="${f}" ${off?'disabled':''}>${l}</button>`;
-let scr='home';
-function go(x){scr=x;if(x==='game')tab='Overview';P=null;render();scrollTo(0,0)}
-function homePage(){let live=G&&!G.fired;app.innerHTML=`<header style="${live?paint(school()):'background:var(--ink);color:var(--bg)'};padding:28px 18px;border-radius:6px;border-bottom:8px double"><h1 style="font-size:52px;margin:0">War Room</h1><p>College football GM. Build the roster, keep the building together, win it all.</p></header><p>${live?btn("go('game')",'Continue: '+school().n+' '+G.year+', '+G.w+'-'+G.l,0,'main'):''}${btn("go('pick')",'New dynasty',0,live?'':'main')}${btn('exportSave()','Export save',!G)}${btn('pickImport()','Import save')}</p>${saveMsg?'<p class="d">'+saveMsg+'</p>':''}${live?'<p class="d">Starting a new dynasty replaces this one and its career history.</p>':''}
-<h2>How to play</h2><div class="grid">${[['Recruit','Add players to your board, call them, offer a scholarship, then pitch and host visits.'],['Manage people','Keep your coach, captains, boosters and athletic director on side.'],['Set the lineup','Move players up the depth chart. Your starters decide your strength.'],['Play the season','Play week by week, earn one of 24 playoff spots, then reload for next year.']].map(([t,d])=>`<div class="c"><h3>${t}</h3>${d}</div>`).join('')}</div>${G&&G.hist.length?'<h2>Career</h2>'+G.hist.join('<br>'):''}`}
-function openTab(t){tab=t;P=null;Q=null;render();scrollTo(0,0)}
-function overview(){let board=G.rec.filter(r=>r.t),won=G.rec.filter(r=>r.st==='won').length,me=school().n,r=G.std[me],c=conf(),place=table(c).findIndex(x=>x.n===me)+1,rank=poll().findIndex(x=>x.n===me)+1,
-qb=at('QB').find(x=>!x.out)||at('QB')[0],best=[...G.players].sort((a,b)=>b.ovr-a.ovr)[0],hurt=G.players.filter(x=>x.out).length,sad=[...caps()].sort((a,b)=>a.m-b.m)[0],
-top=G.rec.filter(x=>!x.st&&!x.ni)[0];
-return'<div class="grid">'+[
-['Rankings',G.rec.length+' recruits in the class.',top?'Top open and listening: '+top.n+', '+top.pos+' '+top.stars+'★':'No open recruits.'],
-['My board',board.length+' on your board, '+won+' committed.',G.rec.filter(x=>x.of).length+' of 40 offers sent.'],
-['Relationships','Coach trust '+G.trust+', AD '+G.ad+', boosters '+G.boost+'.','Lowest captain mood: '+sad.n+' ('+sad.m+').'],
-['Locker room',G.players.filter(x=>x.m<35).length+' players at risk of transferring.','Team morale '+morale()+'.'],
-['Depth chart','Team power '+Math.round(power())+', morale '+morale()+'.','Starting QB: '+qb.n+' ('+qb.ovr+').'],
-['Roster',G.players.length+' players, '+hurt+' injured.','Best player: '+best.n+', '+best.pos+' '+best.ovr+'.'],
-['Standings',r[0]+'-'+r[1]+' in conference play.',(c==='Independent'?'Independent':'No. '+place+' in the '+c)+', '+(rank?'ranked No. '+rank:'unranked')+'.'],
-['Playoff',(k=>k<0?'Projected out of the 24-team field.':'Projected No. '+(k+1)+' seed.')(field().findIndex(x=>x.n===me)),'Updates every week.'],
-['Staff',Object.keys(G.staff).length+' of 3 jobs filled.','$'+(budget()-spent()).toFixed(1)+'M staff budget open.'],
-['Trophies',G.tr.nat+' national titles.',G.tr.conf.length+' conference titles.'],
-['News',G.news.length+' stories this season.',G.news[0]?G.news[0].t:'Nothing yet.']
-].map(([t,a,b])=>`<div class="c"><h3>${t}</h3><p>${a}<br><span class="d">${b}</span></p>${btn(`openTab('${t}')`,'Open '+t.toLowerCase())}</div>`).join('')+'</div>'}
-let rev='Summary';
-function render(){
-if(scr==='home')return homePage();
-if(scr==='pick'||!G){app.innerHTML=btn("go('home')",'Home')+'<h1>Choose your program</h1><p>You are the new GM. You run recruiting, keep the coach, captains, boosters and AD on your side, and decide who leads the team. Coach names are real. Players, ratings and events are fictional.</p>'+sel('sort',['name','conference','prestige','247 class rank','state'],'Sort by')+sel('conf',['All',...[...new Set(Object.values(CONF))].sort()],'Conference')+'<input placeholder="Search school or coach" aria-label="Search school or coach" oninput="find(this.value)"><div class="grid">'+SCHOOLS.map((s,i)=>[s,i]).filter(([s])=>F.conf==='All'||CONF[s.n]===F.conf).sort(([a],[b])=>(F.sort==='conference'?CONF[a.n].localeCompare(CONF[b.n]):F.sort==='prestige'?b.p-a.p:F.sort==='247 class rank'?rankOf(a)-rankOf(b):F.sort==='state'?HOME[a.n].localeCompare(HOME[b.n]):0)||a.n.localeCompare(b.n)).map(([s,i])=>`<button style="${paint(s)}" data-q="${(s.n+' '+s.coach).toLowerCase()}" onclick="start(${i})"><b>${s.n}</b><br>${s.coach}<br>${CONF[s.n]}, ${HOME[s.n]}, prestige ${s.p}<br>${classOf(s)}</button>`).join('')+'</div>';return}
-let c=ratings(G.coach),h=`<header style="${paint(school())};padding:2px 14px;border-radius:6px;border-bottom:8px double"><h1>${school().n} ${G.year}: ${G.w}-${G.l}</h1></header><p>Head coach ${G.coach}. Recruiting ${c.rec}, development ${c.dev}, game day ${c.game}.</p>`;
-if(G.done){h+=`<h2>Season review</h2>${G.report.map(t=>'<p>'+t+'</p>').join('')}<p>AD confidence: ${G.ad}</p>`;
-h+=btn("rev='Summary';render()",'Summary')+['Portal','Staff','Trophies'].map(t=>btn(`rev='${t}';render()`,t,0,rev===t?'on':'')).join('');
-if(rev!=='Summary'){app.innerHTML=btn("go('home')",'Home')+h+(rev==='Portal'?portalPage():rev==='Staff'?staffPage():trophies());return}
-if(G.offers&&G.offers.length)h+='<h3>Job offers</h3>'+G.offers.map(n=>btn(`takeJob('${esc(n)}')`,'Become GM at '+n)).join('');
-if(G.fired)h+='<h3>The AD has let you go.</h3>'+btn("go('pick')",'Start a new career',0,'main');
-else h+=btn('next()','Keep '+G.coach,0,'main')+'<h3>Or make a coaching change</h3>'+G.cands.map((s,i)=>{let q=ratings(s.coach);return btn(`hire(${i})`,`Hire ${s.coach} from ${s.n} (rec ${q.rec}, dev ${q.dev}, game ${q.game})`)}).join('');
-app.innerHTML=btn("go('home')",'Home')+h+'<h3>Career</h3>'+G.hist.join('<br>');return}
-h+=`<div class="row"><b>${G.week>12?'Playoff round '+(G.po+1)+' vs '+nextPlayoffOpp():'Week '+G.week+' vs '+G.sched[G.week-1]}</b><span>Actions ${G.ap}/20</span><span>NIL ${money(G.nil)}</span><span>Goal ${goal()} wins</span>${btn('play()','Play game',G.event,'main')}</div>`;
-if(G.event)h+=`<div class="c"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o,i)=>btn(`choose(${i})`,o[0],(o[1].nil<0&&G.nil< -o[1].nil)||(o[1].ap<0&&G.ap< -o[1].ap))).join('')}</div>`;
-h+='<p>'+['Overview','Rankings','My board','Locker room','Relationships','Depth chart','Roster','Standings','Playoff','Staff','Trophies','News'].map(t=>btn(`tab='${t}';P=null;Q=null;render()`,t,0,t===tab?'on':'')).join('')+'</p>';
-if(['Rankings','My board'].includes(tab))h+=recruiting();
-if(tab==='Relationships'){let card=(t,v,k,l,cost,note)=>`<div class="c"><b>${t}</b> ${v}${bar(v)}<p class="d">${note}</p>${btn(`manage('${k}')`,l+' ('+cost+')',G.ap<cost)}</div>`;
-h+='<div class="grid">'+card('Trust with '+G.coach,G.trust,'coach','Strategy meeting',2,'Drives visits and game day. Below 30, he leaves.')+card('AD confidence',G.ad,'ad','Lunch',2,'Below 20 after a season, you are fired.')+card('Boosters',G.boost,'boost','Dinner',3,'Raises NIL money now and next year.')+caps().map((p,i)=>card(p.n+', '+p.pos+' captain',p.m,'p'+i,'Meet',2,'Below 40 at season\'s end, he transfers.')).join('')+'</div>'}
-h+=tab==='Staff'?staffPage():tab==='Trophies'?trophies():tab==='Overview'?overview():tab==='Locker room'?locker():program();
-if(tab!=='News'&&tab!=='Overview')h+='<h3>Latest</h3>'+G.log.slice(0,3).join('<br>');h+='<p>'+btn("go('home')",'Home')+'</p>';
-app.innerHTML=h;document.documentElement.style.setProperty('--blue',school().col);}
+      const N = { QB: 1, RB: 1, WR: 3, OL: 5, DL: 4, LB: 3, DB: 4 },
+        YR = ['', 'Fr', 'So', 'Jr', 'Sr'];
+      const man = (pos, ovr, yr, h) => ({
+        n: name(),
+        pos,
+        ovr: Math.max(40, Math.min(99, Math.round(ovr))),
+        yr,
+        h: h || (Math.random() < 0.4 ? HOME[school().n] : pick(BAG).c),
+        out: 0,
+        w: R(0, 3),
+        m: R(55, 80),
+      });
+      const at = (k) => G.players.filter((x) => x.pos === k),
+        conf = () => CONF[school().n];
+      function rate() {
+        POS.forEach((k) => {
+          let l = at(k)
+            .filter((x) => !x.out)
+            .slice(0, N[k]);
+          G.roster[k] = cl(
+            l.reduce((a, x) => a + x.ovr, 0) / N[k] + ((N[k] - l.length) * 50) / N[k],
+          );
+        });
+      }
+      function captains() {
+        ['QB', 'WR', 'OL', 'DL'].forEach((k) => {
+          if (!at(k).some((x) => x.cap)) at(k)[0].cap = 1;
+        });
+      }
+      const caps = () => ['QB', 'WR', 'OL', 'DL'].map((k) => at(k).find((x) => x.cap));
+      const starts = (x) => at(x.pos).indexOf(x) < N[x.pos];
+      const WHY = [
+        'wants a better NIL deal',
+        'wants to win more',
+        'wants playing time',
+        'never bonded with the coach',
+      ];
+      let Q = null;
+      function moods(win) {
+        G.players.forEach((x) => {
+          let on = starts(x),
+            d = (win ? 1 : -2) + (on ? 2 : x.w === 2 ? -5 : x.yr > 2 ? -2 : -1);
+          if (x.w === 0) d += x.nil ? 1 : x.ovr >= 80 ? -3 : -1;
+          if (x.w === 1) d += win ? 2 : -3;
+          if (x.w === 2 && on) d += 2;
+          if (x.w === 3) d += G.trust >= 60 ? 2 : -3;
+          if (x.prom) {
+            if (on) {
+              x.prom = 0;
+              d += 5;
+            } else if (G.week >= x.prom) {
+              x.prom = 0;
+              d -= 22;
+              post(x.n + ' says you broke your playing time promise.', 'Program');
+            }
+          }
+          let was = x.m;
+          x.m = cl(x.m + d + (60 - x.m) * 0.05);
+          if (was >= 35 && x.m < 35)
+            post(x.n + ' (' + x.pos + ') is unhappy and ' + WHY[x.w] + '.', 'Program');
+        });
+      }
+      function talk(t) {
+        let x = G.players.find((p) => p.n === Q),
+          cost = t === 'coach' ? 2 : 1,
+          g = 0;
+        x.d = x.d || {};
+        if (G.ap < cost || x.d[t] === G.week || (t === 'nil' && (x.nil || G.nil < 0.4))) return;
+        if (t === 'meet') {
+          g = R(3, 8);
+          x.known = 1;
+        }
+        if (t === 'nil') {
+          G.nil -= 0.4;
+          x.nil = 1;
+          g = x.w === 0 ? 20 : 6;
+        }
+        if (t === 'play') {
+          x.prom = G.week + 3;
+          g = x.w === 2 ? 15 : 7;
+        }
+        if (t === 'plan') g = x.w === 1 ? (G.w >= G.l ? 13 : 5) : 2;
+        if (t === 'coach') {
+          g = Math.round((x.w === 3 ? 14 : 4) + (G.trust - 60) / 8);
+          G.trust = cl(G.trust - 1);
+        }
+        G.ap -= cost;
+        x.d[t] = G.week;
+        x.m = cl(x.m + g);
+        x.last = (g < 0 ? 'That backfired (' : 'Mood up (+') + g + ').';
+        save();
+        render();
+      }
+      function talkTo(i) {
+        Q = G.players[i].n;
+        render();
+        scrollTo(0, 0);
+      }
+      function locker() {
+        let x = Q && G.players.find((p) => p.n === Q);
+        if (x) {
+          let b = (t, l, c, no) =>
+            btn(`talk('${t}')`, l + ' (' + c + ')', no || G.ap < c || (x.d || {})[t] === G.week);
+          return (
+            btn('Q=null;render()', 'Back to locker room') +
+            `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall, from ${x.h}. ${starts(x) ? 'Starter' : 'Backup'}.<br>Cares most about: <b>${x.known ? WANT[x.w] : 'unknown, meet with him'}</b>${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>Mood ${x.m}${bar(x.m, x.m < 35 ? 'r' : '')}<p>${x.m < 35 ? 'Transfer risk: he ' + WHY[x.w] + '.' : x.m < 50 ? 'He is restless.' : 'He is settled.'}</p>
+${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0.4)}${b('play', 'Promise a start', 1, starts(x) || x.prom)}${b('plan', 'Share the title plan', 1)}${b('coach', 'Sit down with coach', 2)}<p>${x.last || ''}</p></div>`
+          );
+        }
+        return (
+          '<p class="d">Unhappiest first. Players under 35 at season\'s end transfer. Bench time, losing and unmet wants drag mood down.</p><div class="grid">' +
+          G.players
+            .map((p, i) => [p, i])
+            .sort((a, b) => a[0].m - b[0].m)
+            .map(
+              ([p, i]) =>
+                `<div class="c ${p.m < 35 ? 'lost' : ''}" style="opacity:1"><b>${p.n}</b> ${p.pos} ${YR[p.yr]} ${p.ovr}<div class="d">${starts(p) ? 'Starter' : 'Backup'}${p.known ? ', wants ' + WANT[p.w] : ''}${p.m < 35 ? ', transfer risk' : ''}</div>Mood ${p.m}${bar(p.m, p.m < 35 ? 'r' : '')}${btn(`talkTo(${i})`, 'Talk')}</div>`,
+            )
+            .join('') +
+          '</div>'
+        );
+      }
+      function makeRoster() {
+        let p = school().p;
+        G.players = POS.flatMap((k) =>
+          Array.from({ length: N[k] * 2 }, (_, i) =>
+            man(k, i < N[k] ? p + R(-9, 5) : p - 9 + R(-8, 3), i < N[k] ? R(2, 4) : R(1, 3)),
+          ).sort((a, b) => b.ovr - a.ovr),
+        );
+      }
+      function offseason(signed, dev) {
+        let gone = G.players.filter((x) => x.yr < 4 && x.m < 35),
+          left = gone.map((x) => x.n + ' (' + WHY[x.w] + ')'),
+          grads = G.players.filter((x) => x.yr >= 4).length;
+        G.players = G.players.filter((x) => x.yr < 4 && x.m >= 35);
+        G.players.forEach((x) => {
+          x.nil = x.prom = 0;
+          x.d = {};
+          x.m = cl((x.m + 60) / 2);
+        });
+        G.players.forEach((x) => {
+          x.yr++;
+          x.out = 0;
+          x.ovr = Math.min(
+            99,
+            x.ovr +
+              Math.max(0, R(0, 4) + Math.round((dev - 78) / 8)) +
+              Math.max(0, boost(['QB', 'RB', 'WR', 'OL'].includes(x.pos) ? 'OC' : 'DC', 68, 9)),
+          );
+        });
+        signed.forEach((r) =>
+          G.players.push(
+            Object.assign(man(r.pos, 55 + r.stars * 5 + pot(r), 1, r.h), {
+              n: r.n,
+              stars: r.stars,
+              w: r.want,
+              m: 75,
+            }),
+          ),
+        );
+        POS.forEach((k) => {
+          while (at(k).length < N[k] * 2)
+            G.players.push(man(k, school().p - 16 + R(-4, 6), R(1, 3)));
+          let keep = at(k)
+            .sort((a, b) => b.ovr - a.ovr)
+            .slice(0, N[k] * 2 + 2);
+          G.players = G.players.filter((x) => x.pos !== k).concat(keep);
+        });
+        rate();
+        captains();
+        return [left, grads];
+      }
+      function up(n) {
+        let l = G.players,
+          i = l.findIndex((x) => x.n === n),
+          j = i - 1;
+        while (j >= 0 && l[j].pos !== l[i].pos) j--;
+        if (j < 0) return;
+        [l[i], l[j]] = [l[j], l[i]];
+        rate();
+        save();
+        render();
+      }
+      function mark(t, win, isConf) {
+        let r = G.std[t];
+        r[win ? 2 : 3]++;
+        if (isConf) r[win ? 0 : 1]++;
+      }
+      const beat = (a, b) => Math.random() < 1 / (1 + Math.exp(-(a.p - b.p) / 8));
+      function around(opp) {
+        let skip = [school().n, opp.n],
+          others = SCHOOLS.filter((x) => !skip.includes(x.n)),
+          upsets = [];
+        if (G.week < 5) others.forEach((x) => mark(x.n, beat(x, { p: 66 })));
+        else
+          [...new Set(Object.values(CONF))].forEach((c) => {
+            let l = shuffle(others.filter((x) => CONF[x.n] === c));
+            if (c === 'Independent') return l.forEach((x) => mark(x.n, beat(x, { p: 70 })));
+            for (let i = 0; i + 1 < l.length; i += 2) {
+              let a = l[i],
+                b = l[i + 1],
+                w = beat(a, b),
+                win = w ? a : b,
+                lose = w ? b : a;
+              mark(win.n, true, true);
+              mark(lose.n, false, true);
+              if (lose.p - win.p > 9) upsets.push([lose.p - win.p, win.n, lose.n]);
+            }
+          });
+        upsets
+          .sort((a, b) => b[0] - a[0])
+          .slice(0, 2)
+          .forEach((u) => post('Upset: ' + u[1] + ' knocks off ' + u[2] + '.', 'National'));
+      }
+      const score = (x) => x.p * 0.5 + (G.std[x.n][2] - G.std[x.n][3]) * 5,
+        poll = () => [...SCHOOLS].sort((a, b) => score(b) - score(a)).slice(0, 25);
+      const table = (c) =>
+        SCHOOLS.filter((x) => CONF[x.n] === c).sort((a, b) => {
+          let r = G.std[a.n],
+            q = G.std[b.n];
+          return q[0] - q[1] - (r[0] - r[1]) || q[2] - q[3] - (r[2] - r[3]) || b.p - a.p;
+        });
+      function post(t, tag) {
+        G.news.unshift({ w: G.week, t, tag });
+        G.news.length = Math.min(G.news.length, 80);
+      }
+      function recap(win, a, b, opp) {
+        let q = at('QB').find((x) => !x.out) || at('QB')[0],
+          r = at('RB').find((x) => !x.out) || at('RB')[0],
+          w = pick(at('WR').slice(0, 3)),
+          d = pick([...at('DL').slice(0, 4), ...at('LB').slice(0, 3), ...at('DB').slice(0, 4)]);
+        post(
+          (win
+            ? school().n + ' beats ' + opp.n + ' ' + a + '-' + b
+            : school().n + ' falls to ' + opp.n + ' ' + a + '-' + b) +
+            '. ' +
+            q.n +
+            ' threw for ' +
+            R(win ? 210 : 140, win ? 360 : 270) +
+            ' yards and ' +
+            R(win ? 1 : 0, win ? 4 : 2) +
+            ' TD, ' +
+            r.n +
+            ' ran for ' +
+            R(45, 150) +
+            ', ' +
+            w.n +
+            ' had ' +
+            R(3, 10) +
+            ' catches and ' +
+            d.n +
+            ' made ' +
+            R(4, 12) +
+            ' tackles.',
+          'Game',
+        );
+      }
+      function injuries() {
+        G.players.forEach((x) => {
+          if (x.out) {
+            if (!--x.out) post(x.n + ' (' + x.pos + ') is cleared to return.', 'Injury');
+          } else if (Math.random() < 0.012) {
+            x.out = R(1, 3);
+            post(
+              x.n + ' (' + x.pos + ') is out ' + x.out + ' week' + (x.out > 1 ? 's' : '') + '.',
+              'Injury',
+            );
+          }
+        });
+        rate();
+      }
+      function weekNews() {
+        let t = poll(),
+          i = t.findIndex((x) => x.n === school().n);
+        post(
+          'Poll: ' +
+            t[0].n +
+            ' is No. 1. ' +
+            (i < 0 ? school().n + ' is unranked.' : school().n + ' is No. ' + (i + 1) + '.'),
+          'National',
+        );
+        post(table(conf())[0].n + ' leads the ' + conf() + '.', 'National');
+      }
+      const tbl = (head, rows) =>
+        '<div style="overflow-x:auto"><table><tr>' +
+        head.map((h) => '<th>' + h).join('') +
+        '</tr>' +
+        rows.map((r) => '<tr><td>' + r.join('<td>')).join('') +
+        '</table></div>';
+      const mine = (n) => (n === school().n ? '<b>' + n + '</b>' : n);
+      // 24-team format from the 2027 season: P4 champions, best G6, 19 at-large; seeds 1-8 get byes
+      function field() {
+        let all = [...SCHOOLS].sort((a, b) => score(b) - score(a)),
+          P4 = ['ACC', 'Big Ten', 'Big 12', 'SEC'],
+          autos = P4.map((c) =>
+            G.champs ? SCHOOLS.find((x) => x.n === G.champs[c]) : table(c)[0],
+          ).concat(all.find((x) => !P4.includes(CONF[x.n]) && CONF[x.n] !== 'Independent')),
+          atl = all.filter((x) => !autos.includes(x)).slice(0, 19);
+        const f = all.filter((x) => autos.includes(x) || atl.includes(x));
+        f.autos = autos;
+        f.out = all.filter((x) => !f.includes(x)).slice(0, 4);
+        return f;
+      }
+      function initBracket() {
+        let f = field().map((x) => x.n);
+        G.bracket = {
+          seeds: f,
+          r1: Array.from({ length: 8 }, (_, k) => [f[23 - k], f[8 + k]]),
+          r2: [],
+          r3: [],
+          r4: [],
+          round: 1,
+          me: f.indexOf(school().n),
+        };
+      }
+      function simOther(a, b) {
+        let sA = SCHOOLS.find((x) => x.n === a),
+          sB = SCHOOLS.find((x) => x.n === b);
+        return beat(sA, sB) ? a : b;
+      }
+      function nextPlayoffOpp() {
+        if (!G.bracket) initBracket();
+        let b = G.bracket,
+          me = school().n;
+        if (b.round === 1) {
+          let m = b.r1.find((p) => p.includes(me));
+          return m ? (m[0] === me ? m[1] : m[0]) : null;
+        }
+        let arr = b.round === 2 ? b.r2 : b.round === 3 ? b.r3 : b.r4;
+        let m = arr.find((p) => p.includes(me));
+        return m ? (m[0] === me ? m[1] : m[0]) : null;
+      }
+      function advanceBracket(meWon) {
+        let b = G.bracket,
+          me = school().n;
+        const resolve = (pairs) =>
+          pairs.map(([a, c]) =>
+            a === me || c === me ? (meWon ? me : a === me ? c : a) : simOther(a, c),
+          );
+        if (b.round === 1) {
+          let w = resolve(b.r1);
+          b.r2 = Array.from({ length: 8 }, (_, k) => [b.seeds[7 - k], w[k]]);
+          b.round = 2;
+        } else if (b.round === 2) {
+          let w = resolve(b.r2);
+          b.r3 = Array.from({ length: 4 }, (_, k) => [w[k], w[7 - k]]);
+          b.round = 3;
+        } else if (b.round === 3) {
+          let w = resolve(b.r3);
+          b.r4 = [
+            [w[0], w[1]],
+            [w[2], w[3]],
+          ];
+          b.round = 4;
+        } else if (b.round === 4) {
+          let w = resolve(b.r4);
+          b.r5 = [[w[0], w[1]]];
+          b.round = 5;
+        } else {
+          b.champ = meWon ? me : simOther(b.r5[0][0], b.r5[0][1]);
+          b.round = 6;
+        }
+      }
+      function bracket() {
+        let f = field(),
+          me = f.findIndex((x) => x.n === school().n),
+          tm = (i) => '#' + (i + 1) + ' ' + mine(f[i].n),
+          info = (x, i) => [
+            i + 1,
+            mine(x.n),
+            G.std[x.n][2] + '-' + G.std[x.n][3],
+            CONF[x.n],
+            f.autos.includes(x) ? 'Automatic' : 'At-large',
+          ];
+        return (
+          `<h2>${G.week > 12 ? 'Playoff field' : 'Projected playoff, if the season ended today'}</h2><p>${me < 0 ? school().n + ' is out of the field.' : school().n + ' is the No. ' + (me + 1) + ' seed' + (me < 8 ? ' with a first-round bye.' : '.')}</p><h3>First-round matchups</h3><div class="grid">${Array.from({ length: 8 }, (_, k) => `<div class="c">${tm(23 - k)} at ${tm(8 + k)}<br><span class="d">Winner plays ${tm(7 - k)}</span></div>`).join('')}</div><h3>Seeds</h3>` +
+          tbl(['Seed', 'Team', 'Record', 'Conf', 'Bid'], f.map(info)) +
+          '<p>First four out: ' +
+          f.out.map((x) => mine(x.n)).join(', ') +
+          '.</p>'
+        );
+      }
+      function program() {
+        if (tab === 'Playoff') return bracket();
+        if (tab === 'Depth chart')
+          return (
+            `<p class="d">Bold players start. Use Move up to change the order. Team power ${Math.round(power())}, morale ${morale()}.</p><div class="grid">` +
+            POS.map(
+              (k) =>
+                `<div class="c"><h3>${k} ${G.roster[k]} <span class="d">(${N[k]} start)</span></h3>${at(
+                  k,
+                )
+                  .map(
+                    (x, i) =>
+                      `<div>${i < N[k] ? '<b>' : ''}${x.n}${i < N[k] ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.n}')`, 'Move up') : ''}</div>`,
+                  )
+                  .join('')}</div>`,
+            ).join('') +
+            '</div>'
+          );
+        if (tab === 'Roster') {
+          let l = [...G.players];
+          if (F.rs === 'overall') l.sort((a, b) => b.ovr - a.ovr);
+          if (F.rs === 'class') l.sort((a, b) => b.yr - a.yr || b.ovr - a.ovr);
+          return (
+            sel('rs', ['position', 'overall', 'class'], 'Sort') +
+            tbl(
+              ['Player', 'Pos', 'Class', 'OVR', 'Home', 'Role', 'Status'],
+              l.map((x) => {
+                let i = at(x.pos).indexOf(x),
+                  c = x.cap;
+                return [
+                  x.n + (c ? ' (C)' : ''),
+                  x.pos,
+                  YR[x.yr],
+                  x.ovr,
+                  x.h,
+                  i < N[x.pos] ? 'Starter' : 'Backup',
+                  x.out ? 'Out ' + x.out + 'w' : 'Mood ' + x.m,
+                ];
+              }),
+            )
+          );
+        }
+        if (tab === 'Standings') {
+          let c = F.sc || conf();
+          return (
+            `<label>Conference <select onchange="F.sc=this.value;render()">${[
+              ...new Set(Object.values(CONF)),
+            ]
+              .sort()
+              .map((v) => `<option ${v === c ? 'selected' : ''}>${v}</option>`)
+              .join('')}</select></label><h3>${c}</h3>` +
+            tbl(
+              ['Team', 'Conf', 'Overall'],
+              table(c).map((x) => {
+                let r = G.std[x.n];
+                return [mine(x.n), r[0] + '-' + r[1], r[2] + '-' + r[3]];
+              }),
+            ) +
+            '<h3>Top 25</h3>' +
+            tbl(
+              ['#', 'Team', 'Record'],
+              poll().map((x, i) => [i + 1, mine(x.n), G.std[x.n][2] + '-' + G.std[x.n][3]]),
+            )
+          );
+        }
+        if (tab === 'News')
+          return (
+            sel('nf', ['All', 'Game', 'Recruiting', 'Injury', 'National', 'Program'], 'Show') +
+            G.news
+              .filter((x) => F.nf === 'All' || x.tag === F.nf)
+              .map(
+                (x) =>
+                  `<div class="c"><b>${x.tag}</b> <span class="d">${x.w > 12 ? 'Playoff' : 'Week ' + x.w}</span><br>${x.t}</div>`,
+              )
+              .join('')
+          );
+        return '';
+      }
+      function act(i, type) {
+        let r = G.rec[i],
+          c = ratings(G.coach),
+          cost = { call: 1, visit: 3, campus: 3, nil: 1, offer: 1, scout: 1, reach: 2 }[type] || 2,
+          g = 0,
+          note = '';
+        if (G.ap < cost || r.st || (r.ni && type !== 'reach')) return;
+        if (type === 'nil') {
+          if (r.paid || G.nil < r.ask) return;
+          G.nil -= r.ask;
+          r.paid = true;
+          g = r.want === 0 ? 22 : second(r) === 0 ? 15 : 9;
+          note = 'NIL offer made';
+        }
+        if (type === 'call') {
+          if (r.lw === G.week) {
+            r.cw++;
+            g = -5;
+            note = 'He felt crowded by another call';
+            if (r.cw > 2) r.ni = 1;
+          } else {
+            r.lw = G.week;
+            r.cw = 1;
+            g = R(3, 7);
+            r.known = (r.known || 0) + 1;
+            note = 'Phone call';
+          }
+        }
+        if (type === 'scout') {
+          r.sc = 1;
+          note = 'Staff broke down his film';
+        }
+        if (type === 'offer') {
+          if (G.rec.filter((x) => x.of).length >= 40) {
+            say('All 40 offers are out.');
+            return render();
+          }
+          r.of = 1;
+          g = 8;
+          note = 'Scholarship offered';
+        }
+        if (type === 'visit') {
+          g = Math.round(((c.rec - 55) / 3) * (0.5 + G.trust / 120)) + (r.want === 3 ? 7 : 0);
+          G.trust = cl(G.trust - 2);
+          note = G.coach + ' visited the family';
+        }
+        if (type === 'campus') {
+          g = Math.round(
+            R(7, 12) +
+              (r.want === 1 && G.w > G.l ? 7 : 0) +
+              (r.want === 2 && G.roster[r.pos] < school().p - 2 ? 9 : 0) +
+              (morale() - 60) / 6,
+          );
+          note = 'Campus visit';
+        }
+        if (type[0] === 'p') {
+          if (r.pw === G.week) return;
+          r.pw = G.week;
+          let k = +type[1];
+          g = k === r.want ? 13 : k === second(r) ? 7 : -6;
+          note = PITCH[k] + ' pitch ' + (g > 0 ? 'landed' : 'fell flat');
+        }
+        if (type === 'reach') {
+          r.tries = (r.tries || 0) + 1;
+          if (Math.random() < 0.15 + G.trust / 400 + (HOME[school().n] === r.h ? 0.2 : 0)) {
+            r.ni = 0;
+            g = 6;
+            note = 'He agreed to listen';
+          } else note = 'He is still not interested';
+        }
+        if (type === 'call' || type === 'visit' || type === 'campus') g += boost('REC', 68, 6);
+        G.ap -= cost;
+        r.t = 1;
+        r.me = cl(r.me + g);
+        r.k = [
+          ...(r.k || []),
+          'Week ' + G.week + ': ' + note + (g ? ' (' + (g > 0 ? '+' : '') + g + ')' : ''),
+        ].slice(-8);
+        say(r.n + ': ' + note + '.', 'Recruiting');
+        save();
+        render();
+      }
+      function manage(k) {
+        let cost = k === 'boost' ? 3 : 2;
+        if (G.ap < cost) return;
+        G.ap -= cost;
+        if (k === 'coach') {
+          G.trust = cl(G.trust + 9);
+          say('You and ' + G.coach + ' align on the plan.');
+        }
+        if (k === 'ad') {
+          G.ad = cl(G.ad + 6);
+          say('Lunch with the AD goes well.');
+        }
+        if (k === 'boost') {
+          let v = +(0.3 + G.boost / 100).toFixed(1);
+          G.nil += v;
+          G.boost = cl(G.boost + 4);
+          say('Booster dinner raises ' + money(v) + '.');
+        }
+        if (k[0] === 'p') {
+          let c = caps()[k[1]];
+          c.m = cl(c.m + R(8, 15));
+          say('One-on-one with ' + c.n + ' helps.');
+        }
+        save();
+        render();
+      }
+      function events() {
+        let c = caps()[R(0, 3)],
+          q = pick(G.rec.filter((r) => !r.st && r.t)) || G.rec[40],
+          co = G.coach;
+        return pick([
+          {
+            t: c.n + ', your ' + c.pos + ' captain, is unhappy with his NIL deal.',
+            o: [
+              ['Pay $0.8M', { nil: -0.8, cap: 18 }],
+              ['Hold the line', { cap: -16, boost: 3 }],
+            ],
+          },
+          {
+            t: 'Head coach ' + co + ' wants final say on this class. You were hired to run it.',
+            o: [
+              ['Give up some control', { trust: 14, ad: -6 }],
+              ['Keep control', { trust: -13, ad: 5 }],
+            ],
+          },
+          {
+            t: 'A major booster wants a voice in the depth chart.',
+            o: [
+              ['Hear him out', { nil: 1.2, trust: -12, cap: -5 }],
+              ['Refuse politely', { boost: -12, trust: 9 }],
+            ],
+          },
+          {
+            t: 'Two starters got into it at practice and the locker room is split.',
+            o: [
+              ['Let the captains handle it', { cap: R(-12, 12) }],
+              ['Call a team meeting', { ap: -3, cap: 7 }],
+            ],
+          },
+          {
+            t: 'The AD asks you to trim NIL spending.',
+            o: [
+              ['Return $0.7M', { nil: -0.7, ad: 10 }],
+              ['Argue for the budget', { ad: -9, trust: 6 }],
+            ],
+          },
+          {
+            t: 'The family of ' + q.n + ' (' + q.pos + ') wants extra attention this week.',
+            o: [
+              ['Make the trip', { ap: -3, rid: G.rec.indexOf(q), r: 15 }],
+              ['Send your regrets', { rid: G.rec.indexOf(q), r: -10 }],
+            ],
+          },
+        ]);
+      }
+      function choose(i) {
+        let e = G.event.o[i][1];
+        G.nil = Math.max(0, +(G.nil + (e.nil || 0)).toFixed(1));
+        G.ap = Math.max(0, G.ap + (e.ap || 0));
+        ['trust', 'ad', 'boost'].forEach((k) => (G[k] = cl(G[k] + (e[k] || 0))));
+        if (e.cap) caps().forEach((c) => (c.m = cl(c.m + e.cap)));
+        if (e.r) G.rec[e.rid].me = cl(G.rec[e.rid].me + e.r);
+        G.event = null;
+        save();
+        render();
+      }
+      function play() {
+        let po = G.week > 12,
+          oppName = po ? nextPlayoffOpp() : G.sched[G.week - 1];
+        let opp =
+            SCHOOLS.find((s) => s.n === oppName) || pick(field().filter((x) => x.n !== school().n)),
+          home = !po && G.week % 2;
+        let win = Math.random() < 1 / (1 + Math.exp(-(power() - opp.p + (home ? 3 : 0)) / 5)),
+          a = R(20, 38),
+          b = Math.max(3, a - R(1, 17));
+        win ? G.w++ : G.l++;
+        let lg = !po && conf() !== 'Independent' && CONF[opp.n] === conf();
+        if (!po) {
+          mark(school().n, win, lg);
+          mark(opp.n, !win, lg);
+          around(opp);
+        }
+        if (opp.n === RIV[school().n]) G.tr.riv[win ? 0 : 1]++;
+        recap(win, win ? a : b, win ? b : a, opp);
+        say(
+          (po ? 'Playoff: ' : 'Week ' + G.week + ': ') +
+            (win ? 'W ' : 'L ') +
+            (win ? a + '-' + b : b + '-' + a) +
+            ' vs ' +
+            opp.n,
+          'Game',
+        );
+        G.ad = cl(G.ad + (win ? 3 : -5));
+        G.boost = cl(G.boost + (win ? 2 : -3));
+        moods(win);
+        let committed = G.rec.filter((r) => r.st === 'won').length;
+        G.rec.forEach((r) => {
+          if (r.st) return;
+          if (r.t && !r.ni && !r.st && G.week > 6 && r.them > r.me + 30 && Math.random() < 0.3) {
+            r.ni = 1;
+            say(r.n + ' tells you he is no longer interested.', 'Recruiting');
+          }
+          if (r.want === 1) r.me = cl(r.me + (win ? 3 : -3));
+          r.them = cl(r.them + R(1, 3 + r.stars));
+          if (G.week > 3) {
+            if (r.t && r.of && !r.ni && committed < 25 && r.me >= 75 && r.me > r.them + 5) {
+              r.st = 'won';
+              committed++;
+              say(r.n + ' commits to you!');
+            } else if (r.them >= 80 && r.them > r.me + 8) {
+              r.st = 'lost';
+              r.t && say(r.n + ' commits to ' + r.rv + '.');
+            }
+          }
+        });
+        if (po) {
+          advanceBracket(win);
+          if (!win) return finish();
+          G.po++;
+          if (G.bracket.round > 5) {
+            G.champ = true;
+            return finish();
+          }
+        } else if (G.week === 12) {
+          titles();
+          let k = field().findIndex((x) => x.n === school().n);
+          if (k < 0) return finish();
+          initBracket();
+          if (k < 8) advanceBracket(true);
+          G.rounds = k < 8 ? 4 : 5;
+          post(
+            school().n +
+              ' makes the playoff as the No. ' +
+              (k + 1) +
+              ' seed' +
+              (k < 8 ? ' with a first-round bye.' : '.'),
+            'National',
+          );
+        }
+        if (!po) weekNews();
+        G.week++;
+        injuries();
+        G.ap = 20;
+        G.event = Math.random() < 0.6 ? events() : null;
+        save();
+        render();
+      }
+      function finish() {
+        let c = ratings(G.coach);
+        G.done = true;
+        G.event = null;
+        let committed = G.rec.filter((r) => r.st === 'won').length;
+        G.rec.forEach((r) => {
+          if (!r.st) {
+            let signed = r.t && r.of && !r.ni && r.me >= 45 && r.me > r.them && committed < 25;
+            r.st = signed ? 'won' : 'lost';
+            if (signed) committed++;
+          }
+        });
+        let signed = G.rec.filter((r) => r.st === 'won');
+        let hon = honors(),
+          [left, grads] = offseason(signed, c.dev);
+        if (G.champ) G.tr.nat++;
+        let moves = carousel();
+        makePortal();
+        let diff = G.w - goal();
+        G.ad = cl(G.ad + diff * 6 + (G.champ ? 30 : 0));
+        G.hist.push(
+          G.year +
+            ' ' +
+            school().n +
+            ': ' +
+            G.w +
+            '-' +
+            G.l +
+            (G.champ ? ', national champions' : '') +
+            ', ' +
+            signed.length +
+            ' signees',
+        );
+        G.report = [
+          grads + ' seniors graduated.',
+          conf() === 'Independent' ? '' : table(conf())[0].n + ' finished atop the ' + conf() + '.',
+          'You signed ' +
+            signed.length +
+            ' recruits (' +
+            signed.filter((r) => r.stars > 3).length +
+            ' with four or more stars).',
+          left.length ? 'Transferred out: ' + left.join(', ') + '.' : 'Nobody transferred.',
+        ];
+        if (G.trust < 30) {
+          let old = G.coach;
+          G.coach = pick(market()).coach;
+          G.trust = 55;
+          G.report.push(
+            old +
+              ' walked after the relationship broke down. ' +
+              G.coach +
+              ' is your new head coach.',
+          );
+        }
+        G.report.push(...hon, ...moves);
+        G.champ = false;
+        G.fired = G.ad < 20;
+        G.cands = market();
+        save();
+        render();
+      }
+      function market() {
+        return shuffle(
+          SCHOOLS.filter(
+            (s) => s.coach !== G.coach && s.p <= Math.max(72, school().p + (G.w >= 10 ? 6 : -3)),
+          ),
+        ).slice(0, 3);
+      }
+      function hire(i) {
+        let s = G.cands[i];
+        G.coach = s.coach;
+        G.trust = 60;
+        G.ad = cl(G.ad - 5);
+        G.players.forEach((x) => (x.m = cl(x.m - (x.w === 3 ? 15 : 5))));
+        next();
+      }
+      function next() {
+        rev = 'Summary';
+        G.year++;
+        newSeason();
+      }
+      const bar = (v, c = '') => `<div class="bar ${c}"><i style="width:${cl(v)}%"></i></div>`;
+      const btn = (f, l, off, c = '') =>
+        `<button class="${c}" onclick="${f}" ${off ? 'disabled' : ''}>${l}</button>`;
+      let scr = 'home';
+      function go(x) {
+        scr = x;
+        if (x === 'game') tab = 'Overview';
+        P = null;
+        render();
+        scrollTo(0, 0);
+      }
+      function homePage() {
+        let live = G && !G.fired;
+        app.innerHTML = `<header style="${live ? paint(school()) : 'background:var(--ink);color:var(--bg)'};padding:28px 18px;border-radius:6px;border-bottom:8px double"><h1 style="font-size:52px;margin:0">War Room</h1><p>College football GM. Build the roster, keep the building together, win it all.</p></header><p>${live ? btn("go('game')", 'Continue: ' + school().n + ' ' + G.year + ', ' + G.w + '-' + G.l, 0, 'main') : ''}${btn("go('pick')", 'New dynasty', 0, live ? '' : 'main')}${btn('exportSave()', 'Export save', !G)}${btn('pickImport()', 'Import save')}</p>${saveMsg ? '<p class="d">' + saveMsg + '</p>' : ''}${live ? '<p class="d">Starting a new dynasty replaces this one and its career history.</p>' : ''}
+<h2>How to play</h2><div class="grid">${[
+          [
+            'Recruit',
+            'Add players to your board, call them, offer a scholarship, then pitch and host visits.',
+          ],
+          ['Manage people', 'Keep your coach, captains, boosters and athletic director on side.'],
+          [
+            'Set the lineup',
+            'Move players up the depth chart. Your starters decide your strength.',
+          ],
+          [
+            'Play the season',
+            'Play week by week, earn one of 24 playoff spots, then reload for next year.',
+          ],
+        ]
+          .map(([t, d]) => `<div class="c"><h3>${t}</h3>${d}</div>`)
+          .join('')}</div>${G && G.hist.length ? '<h2>Career</h2>' + G.hist.join('<br>') : ''}`;
+      }
+      function openTab(t) {
+        tab = t;
+        P = null;
+        Q = null;
+        render();
+        scrollTo(0, 0);
+      }
+      function overview() {
+        let board = G.rec.filter((r) => r.t),
+          won = G.rec.filter((r) => r.st === 'won').length,
+          me = school().n,
+          r = G.std[me],
+          c = conf(),
+          place = table(c).findIndex((x) => x.n === me) + 1,
+          rank = poll().findIndex((x) => x.n === me) + 1,
+          qb = at('QB').find((x) => !x.out) || at('QB')[0],
+          best = [...G.players].sort((a, b) => b.ovr - a.ovr)[0],
+          hurt = G.players.filter((x) => x.out).length,
+          sad = [...caps()].sort((a, b) => a.m - b.m)[0],
+          top = G.rec.filter((x) => !x.st && !x.ni)[0];
+        return (
+          '<div class="grid">' +
+          [
+            [
+              'Rankings',
+              G.rec.length + ' recruits in the class.',
+              top
+                ? 'Top open and listening: ' + top.n + ', ' + top.pos + ' ' + top.stars + '★'
+                : 'No open recruits.',
+            ],
+            [
+              'My board',
+              board.length + ' on your board, ' + won + ' committed.',
+              G.rec.filter((x) => x.of).length + ' of 40 offers sent.',
+            ],
+            [
+              'Relationships',
+              'Coach trust ' + G.trust + ', AD ' + G.ad + ', boosters ' + G.boost + '.',
+              'Lowest captain mood: ' + sad.n + ' (' + sad.m + ').',
+            ],
+            [
+              'Locker room',
+              G.players.filter((x) => x.m < 35).length + ' players at risk of transferring.',
+              'Team morale ' + morale() + '.',
+            ],
+            [
+              'Depth chart',
+              'Team power ' + Math.round(power()) + ', morale ' + morale() + '.',
+              'Starting QB: ' + qb.n + ' (' + qb.ovr + ').',
+            ],
+            [
+              'Roster',
+              G.players.length + ' players, ' + hurt + ' injured.',
+              'Best player: ' + best.n + ', ' + best.pos + ' ' + best.ovr + '.',
+            ],
+            [
+              'Standings',
+              r[0] + '-' + r[1] + ' in conference play.',
+              (c === 'Independent' ? 'Independent' : 'No. ' + place + ' in the ' + c) +
+                ', ' +
+                (rank ? 'ranked No. ' + rank : 'unranked') +
+                '.',
+            ],
+            [
+              'Playoff',
+              ((k) =>
+                k < 0
+                  ? 'Projected out of the 24-team field.'
+                  : 'Projected No. ' + (k + 1) + ' seed.')(field().findIndex((x) => x.n === me)),
+              'Updates every week.',
+            ],
+            [
+              'Staff',
+              Object.keys(G.staff).length + ' of 3 jobs filled.',
+              '$' + (budget() - spent()).toFixed(1) + 'M staff budget open.',
+            ],
+            ['Trophies', G.tr.nat + ' national titles.', G.tr.conf.length + ' conference titles.'],
+            [
+              'News',
+              G.news.length + ' stories this season.',
+              G.news[0] ? G.news[0].t : 'Nothing yet.',
+            ],
+          ]
+            .map(
+              ([t, a, b]) =>
+                `<div class="c"><h3>${t}</h3><p>${a}<br><span class="d">${b}</span></p>${btn(`openTab('${t}')`, 'Open ' + t.toLowerCase())}</div>`,
+            )
+            .join('') +
+          '</div>'
+        );
+      }
+      let rev = 'Summary';
+      function render() {
+        if (scr === 'home') return homePage();
+        if (scr === 'pick' || !G) {
+          app.innerHTML =
+            btn("go('home')", 'Home') +
+            '<h1>Choose your program</h1><p>You are the new GM. You run recruiting, keep the coach, captains, boosters and AD on your side, and decide who leads the team. Coach names are real. Players, ratings and events are fictional.</p>' +
+            sel('sort', ['name', 'conference', 'prestige', '247 class rank', 'state'], 'Sort by') +
+            sel('conf', ['All', ...[...new Set(Object.values(CONF))].sort()], 'Conference') +
+            '<input placeholder="Search school or coach" aria-label="Search school or coach" oninput="find(this.value)"><div class="grid">' +
+            SCHOOLS.map((s, i) => [s, i])
+              .filter(([s]) => F.conf === 'All' || CONF[s.n] === F.conf)
+              .sort(
+                ([a], [b]) =>
+                  (F.sort === 'conference'
+                    ? CONF[a.n].localeCompare(CONF[b.n])
+                    : F.sort === 'prestige'
+                      ? b.p - a.p
+                      : F.sort === '247 class rank'
+                        ? rankOf(a) - rankOf(b)
+                        : F.sort === 'state'
+                          ? HOME[a.n].localeCompare(HOME[b.n])
+                          : 0) || a.n.localeCompare(b.n),
+              )
+              .map(
+                ([s, i]) =>
+                  `<button style="${paint(s)}" data-q="${(s.n + ' ' + s.coach).toLowerCase()}" onclick="start(${i})"><b>${s.n}</b><br>${s.coach}<br>${CONF[s.n]}, ${HOME[s.n]}, prestige ${s.p}<br>${classOf(s)}</button>`,
+              )
+              .join('') +
+            '</div>';
+          return;
+        }
+        let c = ratings(G.coach),
+          h = `<header style="${paint(school())};padding:2px 14px;border-radius:6px;border-bottom:8px double"><h1>${school().n} ${G.year}: ${G.w}-${G.l}</h1></header><p>Head coach ${G.coach}. Recruiting ${c.rec}, development ${c.dev}, game day ${c.game}.</p>`;
+        if (G.done) {
+          h += `<h2>Season review</h2>${G.report.map((t) => '<p>' + t + '</p>').join('')}<p>AD confidence: ${G.ad}</p>`;
+          h +=
+            btn("rev='Summary';render()", 'Summary') +
+            ['Portal', 'Staff', 'Trophies']
+              .map((t) => btn(`rev='${t}';render()`, t, 0, rev === t ? 'on' : ''))
+              .join('');
+          if (rev !== 'Summary') {
+            app.innerHTML =
+              btn("go('home')", 'Home') +
+              h +
+              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : trophies());
+            return;
+          }
+          if (G.offers && G.offers.length)
+            h +=
+              '<h3>Job offers</h3>' +
+              G.offers.map((n) => btn(`takeJob('${esc(n)}')`, 'Become GM at ' + n)).join('');
+          if (G.fired)
+            h +=
+              '<h3>The AD has let you go.</h3>' +
+              btn("go('pick')", 'Start a new career', 0, 'main');
+          else
+            h +=
+              btn('next()', 'Keep ' + G.coach, 0, 'main') +
+              '<h3>Or make a coaching change</h3>' +
+              G.cands
+                .map((s, i) => {
+                  let q = ratings(s.coach);
+                  return btn(
+                    `hire(${i})`,
+                    `Hire ${s.coach} from ${s.n} (rec ${q.rec}, dev ${q.dev}, game ${q.game})`,
+                  );
+                })
+                .join('');
+          app.innerHTML = btn("go('home')", 'Home') + h + '<h3>Career</h3>' + G.hist.join('<br>');
+          return;
+        }
+        h += `<div class="row"><b>${G.week > 12 ? 'Playoff round ' + (G.po + 1) + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + ' vs ' + G.sched[G.week - 1]}</b><span>Actions ${G.ap}/20</span><span>NIL ${money(G.nil)}</span><span>Goal ${goal()} wins</span>${btn('play()', 'Play game', G.event, 'main')}</div>`;
+        if (G.event)
+          h += `<div class="c"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o, i) => btn(`choose(${i})`, o[0], (o[1].nil < 0 && G.nil < -o[1].nil) || (o[1].ap < 0 && G.ap < -o[1].ap))).join('')}</div>`;
+        h +=
+          '<p>' +
+          [
+            'Overview',
+            'Rankings',
+            'My board',
+            'Locker room',
+            'Relationships',
+            'Depth chart',
+            'Roster',
+            'Standings',
+            'Playoff',
+            'Staff',
+            'Trophies',
+            'News',
+          ]
+            .map((t) => btn(`tab='${t}';P=null;Q=null;render()`, t, 0, t === tab ? 'on' : ''))
+            .join('') +
+          '</p>';
+        if (['Rankings', 'My board'].includes(tab)) h += recruiting();
+        if (tab === 'Relationships') {
+          let card = (t, v, k, l, cost, note) =>
+            `<div class="c"><b>${t}</b> ${v}${bar(v)}<p class="d">${note}</p>${btn(`manage('${k}')`, l + ' (' + cost + ')', G.ap < cost)}</div>`;
+          h +=
+            '<div class="grid">' +
+            card(
+              'Trust with ' + G.coach,
+              G.trust,
+              'coach',
+              'Strategy meeting',
+              2,
+              'Drives visits and game day. Below 30, he leaves.',
+            ) +
+            card(
+              'AD confidence',
+              G.ad,
+              'ad',
+              'Lunch',
+              2,
+              'Below 20 after a season, you are fired.',
+            ) +
+            card('Boosters', G.boost, 'boost', 'Dinner', 3, 'Raises NIL money now and next year.') +
+            caps()
+              .map((p, i) =>
+                card(
+                  p.n + ', ' + p.pos + ' captain',
+                  p.m,
+                  'p' + i,
+                  'Meet',
+                  2,
+                  "Below 40 at season's end, he transfers.",
+                ),
+              )
+              .join('') +
+            '</div>';
+        }
+        h +=
+          tab === 'Staff'
+            ? staffPage()
+            : tab === 'Trophies'
+              ? trophies()
+              : tab === 'Overview'
+                ? overview()
+                : tab === 'Locker room'
+                  ? locker()
+                  : program();
+        if (tab !== 'News' && tab !== 'Overview')
+          h += '<h3>Latest</h3>' + G.log.slice(0, 3).join('<br>');
+        h += '<p>' + btn("go('home')", 'Home') + '</p>';
+        app.innerHTML = h;
+        document.documentElement.style.setProperty('--blue', school().col);
+      }
 
-(async()=>{
-  try{
-    await loadRecruitingData();
-  }catch(e){
-    app.innerHTML='<h2>Data failed to load</h2><p>Run this folder from a local HTTP server (for example: <code>python3 -m http.server 8000</code>) so <code>./data/geo.json</code>, <code>./data/t247.json</code>, and <code>./data/recruiting.json</code> can be fetched.</p>';
-    return;
-  }
-  try{G=JSON.parse(localStorage.warroom2||'null')}catch(e){G=null}
-  init();
-  if(G&&Array.isArray(G.players)&&G.players.length&&G.players[0].w===undefined){G.players.forEach(x=>{x.w=R(0,3);x.m=R(55,80)});(G.caps||[]).forEach(c=>{let x=G.players.find(p=>p.n===c.n);if(x){x.cap=1;x.m=c.m}});captains();save()}
-  if(G&&!G.done&&Array.isArray(G.rec)&&G.rec.length&&G.rec[0].of===undefined){newSeason()}
-  render();
-})();
-</script></body></html>
+      (async () => {
+        try {
+          await loadRecruitingData();
+        } catch (e) {
+          app.innerHTML =
+            '<h2>Data failed to load</h2><p>Run this folder from a local HTTP server (for example: <code>python3 -m http.server 8000</code>) so <code>./geo.json</code>, <code>./t247.json</code>, and <code>./recruiting.json</code> can be fetched.</p>';
+          return;
+        }
+        try {
+          G = JSON.parse(localStorage.warroom2 || 'null');
+        } catch (e) {
+          G = null;
+        }
+        init();
+        if (G && Array.isArray(G.players) && G.players.length && G.players[0].w === undefined) {
+          G.players.forEach((x) => {
+            x.w = R(0, 3);
+            x.m = R(55, 80);
+          });
+          (G.caps || []).forEach((c) => {
+            let x = G.players.find((p) => p.n === c.n);
+            if (x) {
+              x.cap = 1;
+              x.m = c.m;
+            }
+          });
+          captains();
+          save();
+        }
+        if (G && !G.done && Array.isArray(G.rec) && G.rec.length && G.rec[0].of === undefined) {
+          newSeason();
+        }
+        render();
+      })();
+    </script>
+  </body>
+</html>
