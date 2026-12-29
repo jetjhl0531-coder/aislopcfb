@@ -33,14 +33,22 @@ server root by itself shows a directory listing; that is expected.
 
 ### Recruit a high-school class
 
-- Browse 600 generated recruits by star rating, position, state, national rank,
-  position rank, and home-state rank.
+- Browse 2,200–2,800 generated recruits each year by star rating, position,
+  state, national rank, position rank, and home-state rank; filter by interest
+  status, including uninterested recruits.
+- Each class has 32 five-star prospects, following the 247Sports top-32 tier.
+- Review suggested prospects based on talent, interest, home-state ties, and
+  roster needs, then auto-populate your board with the top 10.
 - Open a recruit profile to scout skills and upside, learn his priorities, and
   compare your program with his other interested schools.
 - Add prospects to your board, call them, scout their film, offer scholarships,
   make NIL offers, pitch the program, and arrange coach or campus visits.
-- Recruiting actions spend weekly action points. Scholarships are limited to
-  40 offers, and a class is limited to 25 signees.
+- Recruit interest shifts weekly with game results, recruiting staff, and
+  home-state ties; recruit cards show how far ahead or behind you are.
+- Starting in Week 5, an offered recruit can commit when your interest reaches
+  70 and you lead by at least 10 points. Recruiting actions spend weekly action
+  points; scholarships are limited to 40 offers, and a class is limited to 25
+  signees.
 - Recruits have different priorities and interest levels; competing schools
   recruit them too. A pitch that matches a prospect's priorities is more
   effective.

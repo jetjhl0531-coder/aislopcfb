@@ -1,4 +1,7 @@
 {
+  "starCounts": {
+    "five": 32
+  },
   "wants": [
     "NIL money",
     "winning",

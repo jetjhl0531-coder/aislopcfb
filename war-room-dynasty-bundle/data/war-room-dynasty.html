@@ -371,7 +371,8 @@ Wake Forest|Matt Entz|74|9e7e38`
         PITCH = [],
         HS_SUFFIX = [],
         BODY = {},
-        SKILL = {};
+        SKILL = {},
+        STAR_COUNTS = {};
 
       async function loadRecruitingData() {
         const [geo, t247, rec] = await Promise.all([
@@ -388,6 +389,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         HS_SUFFIX = rec.hsSuffixes;
         BODY = rec.body;
         SKILL = rec.skills;
+        STAR_COUNTS = rec.starCounts;
       }
 
       const save = () => {
@@ -553,6 +555,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         stars: 'All',
         pos: 'All',
         state: 'All',
+        interest: 'All',
         rs: 'position',
         nf: 'All',
         sc: '',
@@ -568,13 +571,14 @@ Wake Forest|Matt Entz|74|9e7e38`
         };
       function makeRecruits() {
         let me = school(),
+          count = R(2200, 2800),
           pools = [1, 2, 3].map((k) =>
             SCHOOLS.filter((x) => x !== me).flatMap((x) =>
               Array(T247[x.n] ? T247[x.n][k] : k === 3 ? 4 : 0).fill(x),
             ),
           );
-        let list = Array.from({ length: 600 }, (_, i) => {
-          let stars = i < 32 ? 5 : i < 290 ? 4 : 3,
+        let list = Array.from({ length: count }, (_, i) => {
+          let stars = i < STAR_COUNTS.five ? 5 : i < 290 ? 4 : 3,
             g = pick(BAG),
             rv = pick(pools[5 - stars]),
             home = HOME[me.n] === g.c;
@@ -893,6 +897,14 @@ Wake Forest|Matt Entz|74|9e7e38`
               : r.of
                 ? 'Offered'
                 : 'No offer yet';
+      const lead = (r) => {
+        let margin = r.me - r.them;
+        return margin > 0
+          ? 'Leading by ' + margin
+          : margin < 0
+              ? 'Behind by ' + -margin
+              : 'Tied';
+      };
       function view(i) {
         P = i;
         render();
@@ -900,7 +912,8 @@ Wake Forest|Matt Entz|74|9e7e38`
       }
       function card(r) {
         let i = r.nr - 1;
-        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${'★'.repeat(r.stars)}<div class="d">${r.city}, ${r.h}. #${r.nr} national, #${r.pr} ${r.pos}, #${r.sr} ${r.h}<br>${status(r)}</div>You ${r.me}${bar(r.me)}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, r.t ? 'On my board' : 'Add to board', 0, r.t ? 'on' : '')}</div>`;
+        let boardLabel = r.t ? 'On my board' : r.ni ? 'Not interested' : 'Add to board';
+        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${'★'.repeat(r.stars)}<div class="d">${r.city}, ${r.h}. #${r.nr} national, #${r.pr} ${r.pos}, #${r.sr} ${r.h}<br>${status(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && r.ni, r.t ? 'on' : '')}</div>`;
       }
       function profile(r) {
         let i = r.nr - 1,
@@ -923,7 +936,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         return (
           btn('P=null;render()', 'Back to list') +
           `<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h / 12)}′${h % 12}″, ${b[1] + (hash(r, 'lb') % 25) - 12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${'★'.repeat(r.stars)}</b> rating ${(r.rt / 1000).toFixed(3)}. National #${r.nr} of ${G.rec.length}, ${r.pos} #${r.pr}, ${r.h} #${r.sr}.</p>
-<p>Status: <b>${status(r)}</b><br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${r.sc ? ['limited', 'solid', 'high', 'star'][Math.min(3, pot(r) >> 1)] : 'not scouted'}</p>
+<p>Status: <b>${status(r)}</b> · ${lead(r)}<br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${r.sc ? ['limited', 'solid', 'high', 'star'][Math.min(3, pot(r) >> 1)] : 'not scouted'}</p>
 <h3>His leaders</h3>${top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
 <h3>Actions</h3>${r.st ? '' : r.ni ? act2('reach', 'Reach out', 2, r.tries > 1) : act2('call', 'Call', 1) + act2('scout', 'Scout film', 1, r.sc) + act2('offer', 'Offer scholarship', 1, r.of) + act2('visit', 'Coach visit', 3) + act2('campus', 'Campus visit', 3) + btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), off || r.paid || G.ap < 1 || G.nil < r.ask) + '<p>Pitch (2 actions, once a week):</p>' + PITCH.map((p, k) => btn(`act(${i},'p${k}')`, p, G.ap < 2 || r.pw === G.week)).join('')}
 <h3>Your history with him</h3>${(r.k || []).join('<br>') || 'No contact yet.'}</div>`
@@ -934,8 +947,29 @@ Wake Forest|Matt Entz|74|9e7e38`
         l.length
           ? '<div class="grid">' + l.map(card).join('') + '</div>'
           : '<p>No recruits here yet. Add some from Rankings.</p>';
+      const POSITION_TARGETS = { QB: 2, RB: 3, WR: 5, OL: 7, DL: 6, LB: 4, DB: 5 };
+      function suggestedRecruits() {
+        return G.rec
+          .filter((r) => !r.st && !r.ni && !r.t)
+          .sort((a, b) => recommendationScore(b) - recommendationScore(a) || a.nr - b.nr)
+          .slice(0, 20);
+      }
+      function recommendationScore(r) {
+        let need = Math.max(0, POSITION_TARGETS[r.pos] - at(r.pos).length),
+          home = HOME[school().n] === r.h ? 8 : 0;
+        return r.stars * 10 + (r.me - r.them) * 0.7 + need * 4 + home;
+      }
+      function autoBoard() {
+        let picks = suggestedRecruits().slice(0, 10);
+        picks.forEach((r) => (r.t = 1));
+        if (picks.length) say('Added ' + picks.length + ' suggested recruits to your board.', 'Recruiting');
+        save();
+        render();
+      }
       function target(i) {
-        G.rec[i].t = G.rec[i].t ? 0 : 1;
+        let r = G.rec[i];
+        if (!r.t && r.ni) return;
+        r.t = r.t ? 0 : 1;
         save();
         render();
       }
@@ -943,14 +977,23 @@ Wake Forest|Matt Entz|74|9e7e38`
         if (P !== null && G.rec[P]) return profile(G.rec[P]);
         if (tab === 'My board')
           return (
-            '<p>Recruits need a scholarship offer (40 max) before they can commit. Class limit is 25.</p>' +
+            '<p>Starting Week 5, offered recruits can commit when your interest is 70+ and you lead by at least 10. Scholarships are limited to 40 offers and classes to 25 signees.</p>' +
+            btn('autoBoard()', 'Auto-populate board', !suggestedRecruits().length) +
             grid(G.rec.filter((r) => r.t))
+          );
+        if (tab === 'Suggested')
+          return (
+            '<p>Recommended prospects balance talent, your recruiting position, home-state ties, and roster needs. Add players individually or fill your board with the top 10.</p>' +
+            btn('autoBoard()', 'Auto-populate board', !suggestedRecruits().length) +
+            grid(suggestedRecruits())
           );
         let l = G.rec.filter(
           (r) =>
             (F.stars === 'All' || r.stars == F.stars) &&
             (F.pos === 'All' || r.pos === F.pos) &&
-            (F.state === 'All' || r.h === F.state),
+            (F.state === 'All' || r.h === F.state) &&
+            (F.interest === 'All' ||
+              (F.interest === 'Not interested' ? r.ni && !r.st : !r.ni && !r.st)),
         );
         if (F.by === 'my interest') l.sort((a, b) => b.me - a.me);
         let n = Math.max(1, Math.ceil(l.length / 20));
@@ -959,6 +1002,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           sel('stars', ['All', 5, 4, 3], 'Stars') +
           sel('pos', ['All', ...POS], 'Position') +
           sel('state', ['All', ...GEO.map((g) => g.c).sort()], 'State') +
+          sel('interest', ['All', 'Interested', 'Not interested'], 'Interest') +
           sel('by', ['rank', 'my interest'], 'Sort') +
           `<p>${l.length} recruits, page ${F.pg + 1} of ${n} ${btn('F.pg--;render()', 'Previous', !F.pg)}${btn('F.pg++;render()', 'Next', F.pg >= n - 1)}</p>` +
           grid(l.slice(F.pg * 20, F.pg * 20 + 20))
@@ -1497,7 +1541,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         }
         if (type === 'call' || type === 'visit' || type === 'campus') g += boost('REC', 68, 6);
         G.ap -= cost;
-        r.t = 1;
+        if (!r.ni) r.t = 1;
         r.me = cl(r.me + g);
         r.k = [
           ...(r.k || []),
@@ -1506,6 +1550,19 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         say(r.n + ': ' + note + '.', 'Recruiting');
         save();
         render();
+      }
+      function simulateRecruitingWeek(win) {
+        let form = Math.max(-4, Math.min(4, G.w - G.l)),
+          resultSwing = (win ? 2 : -2) + form * 0.35,
+          recruiter = Math.round(boost('REC', 68, 10) / 3);
+        G.rec.forEach((r) => {
+          if (r.st) return;
+          let home = HOME[school().n] === r.h ? 1 : 0,
+            rival = SCHOOLS.find((x) => x.n === r.rv),
+            rivalEdge = Math.max(-2, Math.min(2, (rival.p - school().p) / 20));
+          r.me = cl(r.me + R(-2, 2) + resultSwing + home + recruiter + (r.t ? 1 : 0));
+          r.them = cl(r.them + R(-2, 3) + rivalEdge);
+        });
       }
       function manage(k) {
         let cost = k === 'boost' ? 3 : 2;
@@ -1622,6 +1679,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         G.ad = cl(G.ad + (win ? 3 : -5));
         G.boost = cl(G.boost + (win ? 2 : -3));
         moods(win);
+        simulateRecruitingWeek(win);
         let committed = G.rec.filter((r) => r.st === 'won').length;
         G.rec.forEach((r) => {
           if (r.st) return;
@@ -1629,14 +1687,12 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             r.ni = 1;
             say(r.n + ' tells you he is no longer interested.', 'Recruiting');
           }
-          if (r.want === 1) r.me = cl(r.me + (win ? 3 : -3));
-          r.them = cl(r.them + R(1, 3 + r.stars));
-          if (G.week > 3) {
-            if (r.t && r.of && !r.ni && committed < 25 && r.me >= 75 && r.me > r.them + 5) {
+          if (G.week >= 5) {
+            if (r.t && r.of && !r.ni && committed < 25 && r.me >= 70 && r.me >= r.them + 10) {
               r.st = 'won';
               committed++;
               say(r.n + ' commits to you!');
-            } else if (r.them >= 80 && r.them > r.me + 8) {
+            } else if (r.them >= 80 && r.them > r.me + 10) {
               r.st = 'lost';
               r.t && say(r.n + ' commits to ' + r.rv + '.');
             }
@@ -1958,6 +2014,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           [
             'Overview',
             'Rankings',
+            'Suggested',
             'My board',
             'Locker room',
             'Relationships',
@@ -1972,7 +2029,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             .map((t) => btn(`tab='${t}';P=null;Q=null;render()`, t, 0, t === tab ? 'on' : ''))
             .join('') +
           '</p>';
-        if (['Rankings', 'My board'].includes(tab)) h += recruiting();
+        if (['Rankings', 'Suggested', 'My board'].includes(tab)) h += recruiting();
         if (tab === 'Relationships') {
           let card = (t, v, k, l, cost, note) =>
             `<div class="c"><b>${t}</b> ${v}${bar(v)}<p class="d">${note}</p>${btn(`manage('${k}')`, l + ' (' + cost + ')', G.ap < cost)}</div>`;
