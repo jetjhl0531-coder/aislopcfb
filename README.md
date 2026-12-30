@@ -2,7 +2,7 @@
 
 War Room is a single-player college-football dynasty game. You are the general
 manager: build a roster, recruit players, manage the people around the program,
-and try to win conference and national championships.
+and try to finish atop your conference and win the national championship.
 
 ## Play online
 
@@ -176,7 +176,12 @@ import buttons to move one.
   calendar, not the real-world published schedule; bye weeks are planned.
 - Click schools in the standings, program rankings, playoff field, and
   schedules to see their record, conference standing and individual results.
-  The national playoff and conference championships are simulated in full.
+  The national playoff is simulated in full. There are no conference
+  championship games in the 24-team format: conference winners come directly
+  from the final regular-season standings. The four power-conference winners
+  and the best other conference winner receive automatic bids, joined by
+  19 at-large teams. The top eight seeds receive byes. Legacy title games
+  already played in older saves are preserved.
   Conference standings use conference win percentage, complete head-to-head
   mini-tables, common conference opponents, overall percentage, opponent win rate, and prestige. Polls
   also consider opponent win rate. Existing saves retain their current
@@ -187,7 +192,7 @@ import buttons to move one.
   patience for younger backups and injured players.
 - Program prestige starts at its original school rating. Each offseason,
   every school's prestige changes based on its win percentage relative to
-  expectations, conference titles, playoff qualification and a national title.
+  expectations, regular-season conference finishes, playoff qualification and a national title.
   Changes are capped at four points per year, within a range of 35 to 99.
   Prestige influences recruiting, NIL and staff budgets, goals, and the
   coaching carousel. The Programs screen displays current prestige, the
@@ -195,8 +200,23 @@ import buttons to move one.
 - Existing dynasty saves inherit each school's original prestige and recruiting strength until their
   next completed season, without resetting rosters or career history.
 - Follow conference standings, the national poll, weekly news, and a projected
-  24-team playoff field. Conference champions and at-large teams qualify; the
-  top eight seeds receive first-round byes.
+  24-team playoff field. Preseason rankings combine roster power and prestige.
+  Weekly Top 25 snapshots show changes, new arrivals, and departures; team
+  names carry rank indicators and game previews show opponent records,
+  power, site, and the same win probability the simulation uses.
+- The national Scoreboard shows all scheduled games and completed scores
+  by week or playoff round, with conference and ranked-game filters, entering
+  rankings where recorded, and color-coded outcomes.
+- Play one game at a time, simulate the rest of the regular season, or simulate
+  through the national playoff. Bulk simulation uses the first affordable
+  event decision, does not make extra recruiting or personnel actions, and
+  can be stopped after the current game.
+- Recruiting displays position-by-position projected returners, commitments,
+  remaining class slots and depth needs. The roster and league roster views
+  support age, overall, class, position and progression sorting and position
+  filters. Development shows prior and new ratings, plus returning starters
+  from the latest offseason. The theme selector supports system, light and
+  dark modes and persists separately from dynasty saves.
 - Review game recaps, injuries, upsets, recruiting news, and program stories in
   the news feed; filter stories by category.
 
@@ -217,8 +237,9 @@ import buttons to move one.
 
 ### Track achievements
 
-- The trophy case records national and conference championships, rivalry
-  results, player awards, draft picks, and season records.
+- The trophy case records national championships, historical conference title
+  games, regular-season conference winners, rivalry results, player awards,
+  draft picks, and season records.
 - Season reviews summarize the roster, recruiting class, honors, coaching
   moves, and job status.
 

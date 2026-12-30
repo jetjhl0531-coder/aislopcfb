@@ -26,6 +26,15 @@ RECENTLY IMPLEMENTED
 - Calibrated player morale for human and CPU teams, reduced backup frustration,
   injury-aware playing time promises, accurate transfer/graduation counts,
   and preseason AD goals based on scheduled opponents and team strength.
+- Quality-of-life update: game previews with win probability, ranked team
+  labels, preseason and weekly Top 25 snapshots and rank movement, national
+  weekly/playoff scoreboards, color-coded results, roster sorting and
+  position filters, recruiting commitments and needs by position, returning
+  starters and offseason rating progression, stoppable regular-season/full
+  season simulation, and a persistent system/light/dark theme selector.
+- The 24-team playoff replaces conference championship games. Final
+  regular-season conference standings determine the automatic conference
+  qualifiers. Conference winner history and old title-game results are kept.
 
 PLANNED (NOT IMPLEMENTED)
 
@@ -49,8 +58,8 @@ PLANNED (NOT IMPLEMENTED)
    recaps, player profiles, and season reviews.
 
 5. Player development choices
-   Let the GM choose training focuses and see how they affect player ratings
-   and growth over time.
+   Expand the new offseason rating-change view with training focuses,
+   individual rating histories, and player growth choices.
 
 6. Dynasty yearbook
    Make past schedules, results, champions, award winners, prestige trends,

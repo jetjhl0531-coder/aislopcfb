@@ -14,11 +14,12 @@ async function game(storage = {}) {
   const context = vm.createContext({
     document: {
       getElementById: id => id === 'app' ? app : null,
-      documentElement: { style: { setProperty() {} } },
+      documentElement: { style: { setProperty() {} }, setAttribute(k,v){this[k]=v;}, removeAttribute(k){delete this[k];} },
     },
     localStorage: storage,
     fetch: async url => ({ json: async () => JSON.parse(fs.readFileSync(path.resolve(root, url), 'utf8')) }),
     scrollTo() {},
+    setTimeout,
     FileReader: class {
       readAsText(file) { this.result = file.text; this.onload(); }
     },
@@ -72,6 +73,9 @@ test('real generated saves load in packed and object format, including midseason
   run('start(SCHOOLS.findIndex(x => x.n === "Texas A&M")); go("game");');
   assert.equal(run('parseSave(serializeSave(G)).players.length'), 105);
   assert.equal(run('parseSave(JSON.stringify(G)).players.length'), 105);
+  assert.equal(run(`var oldPacked=JSON.parse(serializeSave(G));oldPacked.rosters.k=LEGACY_PACK_KEYS;
+    for(const rows of Object.values(oldPacked.rosters.t)) rows.forEach(row=>row.splice(LEGACY_PACK_KEYS.length,2));
+    delete oldPacked.pollHistory;parseSave(JSON.stringify(oldPacked)).players.length`),105);
   run('autoBoard(); autoPlan(10); hireStaff("REC","Larry Johnson",92); play();');
   assert.equal(run('parseSave(serializeSave(G)).week'), 2);
   const restored = await game({ warroom2: storage.warroom2 });
@@ -81,7 +85,14 @@ test('real generated saves load in packed and object format, including midseason
   assert.equal(run('parseSave(serializeSave(G)).done'), true);
   assert.equal(run('G.bracket.round'), 6);
   assert.equal(run('G.postseason.filter(r=>r[0]>0).length'),23);
-  assert.equal(run('G.postseason.filter(r=>r[0]===0).length'),Object.keys(JSON.parse(run('JSON.stringify(CONF_GAMES)'))).length-1);
+  assert.equal(run('G.postseason.filter(r=>r[0]===0).length'),0);
+  assert.equal(run('Object.values(G.std).every(r=>r[2]+r[3]===12)'),true);
+  assert.equal(run('Object.keys(G.champs).length'),run('Object.keys(CONF_GAMES).length-1'));
+  assert.equal(run('G.conferenceHistory[0].year'),2027);
+  assert.equal(run('G.conferenceHistory[0].legacy'),false);
+  assert.equal(run('Object.entries(G.champs).every(([c,n])=>table(c)[0].n===n)'),true);
+  assert.equal(run('Object.keys(G.pollHistory).length'),13);
+  assert.equal(run('G.players.some(p=>p.priorOvr!==undefined)'),true);
   assert.equal(run('G.postseason.filter(r=>r[0]===5).every(r=>r[r[3]>r[4]?1:2]===G.bracket.champ)'),true);
   assert.ok(run('isTeam(G.bracket.champ)'));
   assert.equal(run('G.prestigeYear'), 2027);
@@ -103,6 +114,8 @@ test('unsafe or invalid imports leave existing in-memory and stored dynasty inta
   const invalid = [
     make(`g.players[0].n = '<img src=x onerror=alert(1)>'`),
     make(`g.players[0].id = "player-1');alert(1)//"`),
+    make(`g.pollHistory[0][1]=g.pollHistory[0][0]`),
+    make(`g.players[0].priorOvr=101`),
     make(`g.rec[0].n = 'bad" onclick="alert(1)'`),
     make('g.rec[0].nr = 100'),
     make('g.std.Alabama = []'),
@@ -310,4 +323,68 @@ test('recruiting strength reflects signing-day class and playoff outcomes, and m
   assert.ok(!app.innerHTML.includes('2022-23'));
   run('start(0);');
   assert.equal(run('SCHOOLS.every(team=>recruitingStrength(team)===initialRecruitingStrength(team))'),true);
+});
+
+test('preseason and weekly poll snapshots and scoreboard agree with actual results', async () => {
+  const {run,app,storage}=await game();
+  run('start(0);go("game");');
+  assert.equal(run('G.pollHistory[0].length'),25);
+  assert.equal(run('G.pollHistory[0].join()===preseasonPoll().map(x=>x.n).join()'),true);
+  assert.ok(run('gamePreview().includes("Win probability")'));
+  assert.ok(run('scoreboardPage().includes("Upcoming")'));
+  run('play();openTab("Scoreboard");');
+  assert.equal(run('G.pollHistory[1].length'),25);
+  assert.ok(app.innerHTML.includes('69 games'));
+  assert.ok(app.innerHTML.includes('Final'));
+  assert.ok(app.innerHTML.includes('result-win'));
+  assert.equal(run('scoreboardPage().includes("Upcoming")'),false);
+  assert.ok(run('pollPage().includes("Change")'));
+  run('F.scoreWeek="Week 2";F.scoreFilter="All";render()');
+  assert.ok(app.innerHTML.includes('Upcoming'));
+  run('setTheme("dark")');
+  assert.equal(storage.warroomTheme,'dark');
+  assert.equal(run('document.documentElement["data-theme"]'),'dark');
+  const restored=await game({warroom2:storage.warroom2,warroomTheme:storage.warroomTheme});
+  assert.equal(restored.run('G.pollHistory[1].join()'),run('G.pollHistory[1].join()'));
+  assert.equal(restored.run('document.documentElement["data-theme"]'),'dark');
+  restored.run('setTheme("system")');
+  assert.equal(restored.run('document.documentElement["data-theme"]'),undefined);
+});
+test('recruiting needs reflect commitments and projected returners, roster sorting and development persist',async()=>{
+  const {run}=await game();
+  run('start(0);var r=G.rec.find(x=>x.pos==="QB");var before=positionNeeds().QB;commitRecruit(r,school().n);');
+  assert.equal(run('positionNeeds().QB.commits'),run('before.commits+1'));
+  assert.equal(run('positionNeeds().QB.projected'),run('before.projected+1'));
+  assert.ok(run('needsPage().includes("Recruiting needs & commitments")'));
+  assert.ok(run('rosterView(G.players,"overall","All").every((x,i,l)=>!i||l[i-1].ovr>=x.ovr)'));
+  assert.ok(run('rosterView(G.players,"age (youngest)","QB").every((x,i,l)=>x.pos==="QB"&&(!i||l[i-1].age<=x.age))'));
+  run('var old=Object.fromEntries(G.players.map(p=>[p.id,{ovr:p.ovr,starter:starts(p)}]));var developed=offseason(G.players,[],80,school())[0];G.players=developed;G.rosters[school().n]=developed;');
+  assert.ok(run('G.players.filter(p=>old[p.id]).every(p=>p.priorOvr===old[p.id].ovr&&!!p.returningStarter===old[p.id].starter)'));
+  assert.ok(run('developmentPage().includes("Prior OVR")'));
+  assert.ok(run('returningSummary().includes("returning starters")'));
+  assert.ok(run('parseSave(serializeSave(G)).players.some(p=>p.priorOvr!==undefined)'));
+});
+test('conference standings award automatic bids without extra games and simulation stops at postseason or finish',async()=>{
+  const {run}=await game();
+  run('start(SCHOOLS.findIndex(x=>x.n==="Ohio State"));');
+  await run('simulateGames("regular")');
+  assert.ok(run('G.done||G.week===13'));
+  assert.equal(run('G.results.flat().length'),828);
+  assert.equal(run('Object.values(G.std).every(r=>r[2]+r[3]===12)'),true);
+  assert.equal(run('G.postseason.some(r=>r[0]===0)'),false);
+  assert.equal(run('Object.keys(G.champs).length'),run('Object.keys(CONF_GAMES).length-1'));
+  assert.equal(run('G.conferenceHistory.length'),1);
+  assert.equal(run('G.bracket.autos.length'),5);
+  assert.ok(run('G.bracket.autos.every(n=>Object.values(G.champs).includes(n))'));
+  assert.ok(run('G.done||Object.entries(G.champs).every(([c,n])=>table(c)[0].n===n)'));
+  await run('simulateGames("season")');
+  assert.equal(run('G.done'),true);
+  assert.equal(run('G.postseason.length'),23);
+  assert.equal(run('simMode'),null);
+  assert.equal(run('parseSave(serializeSave(G)).done'),true);
+  run('next()');
+  assert.equal(run('G.conferenceHistory.length'),1);
+  assert.equal(run('G.conferenceHistory[0].year'),2027);
+  assert.equal(run('Object.keys(G.pollHistory).join()'),'0');
+  assert.equal(run('G.finalStandings'),undefined);
 });
