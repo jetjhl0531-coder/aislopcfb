@@ -37,3 +37,7 @@ Ideas for future development. These are not implemented yet.
 9. Transfer portal
    Expand portal recruiting with deeper player profiles, team-fit information,
    competing offers, and a clearer offseason signing window.
+
+10. Add current Offensive coordinators and dcs into the game.
+
+11. schedules

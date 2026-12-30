@@ -1,302 +1,148 @@
 {
-  "Miami": [
-    1,
-    6,
-    12,
-    11
-  ],
-  "Notre Dame": [
-    2,
-    2,
-    17,
-    7
-  ],
-  "Ohio State": [
-    3,
-    1,
-    15,
-    8
-  ],
-  "Georgia": [
-    4,
-    3,
-    11,
-    16
-  ],
-  "Texas A&M": [
-    5,
-    2,
-    10,
-    10
-  ],
-  "Oregon": [
-    6,
-    1,
-    15,
-    17
-  ],
-  "LSU": [
-    7,
-    2,
-    10,
-    13
-  ],
-  "Texas": [
-    8,
-    1,
-    10,
-    14
-  ],
-  "Oklahoma": [
-    9,
-    2,
-    9,
-    17
-  ],
-  "Texas Tech": [
-    10,
-    2,
-    9,
-    10
-  ],
-  "Florida": [
-    11,
-    2,
-    10,
-    15
-  ],
-  "Kentucky": [
-    12,
-    1,
-    6,
-    23
-  ],
-  "USC": [
-    13,
-    2,
-    8,
-    6
-  ],
-  "Ole Miss": [
-    14,
-    0,
-    12,
-    14
-  ],
-  "Auburn": [
-    15,
-    0,
-    10,
-    14
-  ],
-  "Michigan": [
-    16,
-    1,
-    8,
-    15
-  ],
-  "Penn State": [
-    17,
-    1,
-    6,
-    19
-  ],
-  "South Carolina": [
-    18,
-    0,
-    10,
-    10
-  ],
-  "Nebraska": [
-    19,
-    1,
-    5,
-    14
-  ],
-  "Tennessee": [
-    20,
-    1,
-    8,
-    12
-  ],
-  "UCLA": [
-    21,
-    0,
-    8,
-    17
-  ],
-  "Clemson": [
-    22,
-    0,
-    7,
-    14
-  ],
-  "Alabama": [
-    23,
-    0,
-    4,
-    20
-  ],
-  "Virginia Tech": [
-    24,
-    0,
-    5,
-    17
-  ],
-  "Wisconsin": [
-    25,
-    0,
-    7,
-    14
-  ],
-  "Washington": [
-    26,
-    1,
-    2,
-    22
-  ],
-  "California": [
-    27,
-    0,
-    4,
-    17
-  ],
-  "Louisville": [
-    28,
-    0,
-    6,
-    14
-  ],
-  "Minnesota": [
-    29,
-    0,
-    4,
-    22
-  ],
-  "Utah": [
-    30,
-    0,
-    4,
-    22
-  ],
-  "Georgia Tech": [
-    31,
-    0,
-    4,
-    19
-  ],
-  "Missouri": [
-    32,
-    0,
-    6,
-    14
-  ],
-  "Kansas State": [
-    33,
-    0,
-    2,
-    28
-  ],
-  "Indiana": [
-    34,
-    0,
-    4,
-    13
-  ],
-  "Vanderbilt": [
-    35,
-    0,
-    3,
-    18
-  ],
-  "Florida State": [
-    36,
-    0,
-    3,
-    15
-  ],
-  "Oklahoma State": [
-    37,
-    0,
-    2,
-    26
-  ],
-  "Wake Forest": [
-    38,
-    0,
-    1,
-    31
-  ],
-  "Arkansas": [
-    39,
-    0,
-    3,
-    22
-  ],
-  "Northwestern": [
-    40,
-    0,
-    2,
-    21
-  ],
-  "Pittsburgh": [
-    41,
-    0,
-    2,
-    24
-  ],
-  "Purdue": [
-    42,
-    0,
-    3,
-    16
-  ],
-  "Syracuse": [
-    43,
-    0,
-    2,
-    23
-  ],
-  "BYU": [
-    44,
-    0,
-    3,
-    17
-  ],
-  "Boston College": [
-    45,
-    0,
-    2,
-    25
-  ],
-  "South Florida": [
-    46,
-    0,
-    3,
-    23
-  ],
-  "West Virginia": [
-    47,
-    0,
-    2,
-    23
-  ],
-  "North Carolina": [
-    48,
-    0,
-    2,
-    18
-  ],
-  "NC State": [
-    49,
-    0,
-    1,
-    20
-  ],
-  "Duke": [
-    50,
-    0,
-    3,
-    15
-  ]
+  "_meta": {
+    "years": [2022, 2023],
+    "valueFormat": "[index rank, average 5-star count, average 4-star count, average 3-star count]",
+    "rankingMethod": "Sum recruit ratings across both classes, highest first; alphabetical tie-break.",
+    "starCountMethod": "Average counts across both classes, rounded to the nearest integer.",
+    "source": "https://github.com/trentbellinger/CollegeFootballRecruiting/blob/723ff6a165ebeb552fbaf10c164a7e0c1463e564/CFB_Recruits_Data.csv",
+    "caveat": "Derived index, not an official 247Sports team ranking. Delaware has no source records and is ranked last with zero counts."
+  },
+  "Georgia": [1, 5, 18, 6],
+  "Texas": [2, 3, 18, 7],
+  "Alabama": [3, 6, 19, 2],
+  "Texas A&M": [4, 6, 17, 5],
+  "Tennessee": [5, 1, 12, 15],
+  "Vanderbilt": [6, 0, 3, 24],
+  "Notre Dame": [7, 1, 20, 5],
+  "Oklahoma": [8, 2, 16, 8],
+  "Virginia Tech": [9, 0, 3, 23],
+  "Oregon": [10, 1, 15, 9],
+  "Clemson": [11, 2, 14, 9],
+  "Penn State": [12, 2, 15, 7],
+  "South Carolina": [13, 1, 9, 15],
+  "Arizona": [14, 0, 4, 21],
+  "Michigan": [15, 1, 10, 14],
+  "Maryland": [16, 0, 5, 20],
+  "LSU": [17, 2, 13, 8],
+  "Ohio State": [18, 2, 19, 2],
+  "Illinois": [19, 0, 2, 22],
+  "Texas Tech": [20, 0, 3, 20],
+  "Nebraska": [21, 0, 4, 18],
+  "Stanford": [22, 0, 4, 18],
+  "Miami": [23, 1, 14, 6],
+  "Iowa": [24, 0, 2, 20],
+  "Duke": [25, 0, 1, 21],
+  "Arkansas": [26, 0, 8, 13],
+  "Mississippi State": [27, 0, 5, 17],
+  "Iowa State": [28, 0, 2, 20],
+  "Minnesota": [29, 0, 2, 19],
+  "Baylor": [30, 0, 3, 18],
+  "Florida": [31, 0, 13, 7],
+  "Kansas State": [32, 0, 2, 19],
+  "Colorado": [33, 1, 2, 18],
+  "Kentucky": [34, 0, 9, 11],
+  "Boston College": [35, 0, 2, 19],
+  "Rutgers": [36, 0, 3, 17],
+  "Michigan State": [37, 0, 7, 13],
+  "North Carolina": [38, 1, 7, 11],
+  "Florida State": [39, 1, 8, 11],
+  "BYU": [40, 0, 2, 18],
+  "West Virginia": [41, 0, 2, 17],
+  "Oregon State": [42, 0, 1, 18],
+  "Utah": [43, 0, 6, 13],
+  "Arkansas State": [44, 0, 0, 19],
+  "Indiana": [45, 0, 3, 16],
+  "Washington State": [46, 0, 0, 19],
+  "Oklahoma State": [47, 0, 3, 16],
+  "Boise State": [48, 0, 1, 18],
+  "Northwestern": [49, 0, 2, 17],
+  "Missouri": [50, 1, 7, 11],
+  "Virginia": [51, 0, 1, 18],
+  "Auburn": [52, 0, 10, 8],
+  "Colorado State": [53, 0, 0, 18],
+  "Purdue": [54, 0, 2, 16],
+  "Georgia Tech": [55, 0, 2, 16],
+  "Ole Miss": [56, 1, 7, 10],
+  "Tulane": [57, 0, 0, 17],
+  "TCU": [58, 0, 6, 11],
+  "Wake Forest": [59, 0, 2, 16],
+  "Central Michigan": [60, 0, 0, 15],
+  "Louisville": [61, 0, 5, 11],
+  "Northern Illinois": [62, 0, 0, 15],
+  "USC": [63, 2, 7, 6],
+  "Wisconsin": [64, 0, 3, 13],
+  "Louisiana Tech": [65, 0, 0, 16],
+  "Miami (OH)": [66, 0, 0, 15],
+  "Memphis": [67, 0, 2, 14],
+  "San Diego State": [68, 0, 0, 16],
+  "Cincinnati": [69, 0, 2, 13],
+  "Pittsburgh": [70, 0, 1, 14],
+  "Syracuse": [71, 0, 0, 15],
+  "Washington": [72, 0, 5, 10],
+  "NC State": [73, 0, 4, 11],
+  "UCF": [74, 0, 2, 13],
+  "Ball State": [75, 0, 0, 12],
+  "Marshall": [76, 0, 0, 15],
+  "East Carolina": [77, 0, 0, 15],
+  "Appalachian State": [78, 0, 0, 15],
+  "SMU": [79, 0, 1, 14],
+  "Houston": [80, 0, 2, 12],
+  "Rice": [81, 0, 0, 14],
+  "Utah State": [82, 0, 0, 14],
+  "Temple": [83, 0, 0, 14],
+  "San Jose State": [84, 0, 0, 12],
+  "UCLA": [85, 1, 4, 9],
+  "Air Force": [86, 0, 0, 11],
+  "Fresno State": [87, 0, 0, 12],
+  "Southern Miss": [88, 0, 0, 12],
+  "Florida International": [89, 0, 0, 12],
+  "Western Michigan": [90, 0, 0, 12],
+  "Wyoming": [91, 0, 1, 9],
+  "Coastal Carolina": [92, 0, 0, 12],
+  "Arizona State": [93, 0, 1, 11],
+  "Kent State": [94, 0, 0, 10],
+  "Florida Atlantic": [95, 0, 0, 11],
+  "Georgia Southern": [96, 0, 1, 11],
+  "California": [97, 0, 1, 10],
+  "South Florida": [98, 0, 0, 11],
+  "UTSA": [99, 0, 0, 12],
+  "Louisiana": [100, 0, 0, 11],
+  "Toledo": [101, 0, 0, 12],
+  "Buffalo": [102, 0, 0, 9],
+  "Sam Houston": [103, 0, 0, 11],
+  "South Alabama": [104, 0, 0, 11],
+  "UAB": [105, 0, 0, 11],
+  "Eastern Michigan": [106, 0, 0, 10],
+  "Kansas": [107, 0, 0, 10],
+  "North Texas": [108, 0, 0, 10],
+  "Tulsa": [109, 0, 0, 9],
+  "Bowling Green": [110, 0, 0, 9],
+  "Georgia State": [111, 0, 0, 10],
+  "Akron": [112, 0, 0, 9],
+  "Nevada": [113, 0, 0, 9],
+  "New Mexico": [114, 0, 0, 6],
+  "Liberty": [115, 0, 0, 9],
+  "Ohio": [116, 0, 0, 9],
+  "Old Dominion": [117, 0, 0, 9],
+  "UConn": [118, 0, 0, 6],
+  "New Mexico State": [119, 0, 0, 6],
+  "UMass": [120, 0, 0, 7],
+  "Charlotte": [121, 0, 0, 8],
+  "Troy": [122, 0, 0, 7],
+  "Western Kentucky": [123, 0, 0, 8],
+  "Hawaii": [124, 0, 0, 7],
+  "Army": [125, 0, 0, 7],
+  "Middle Tennessee": [126, 0, 0, 7],
+  "UNLV": [127, 0, 0, 4],
+  "Navy": [128, 0, 0, 4],
+  "Texas State": [129, 0, 0, 4],
+  "UTEP": [130, 0, 0, 3],
+  "North Dakota State": [131, 0, 0, 2],
+  "Sacramento State": [132, 0, 0, 2],
+  "Jacksonville State": [133, 0, 0, 2],
+  "Louisiana Monroe": [134, 0, 0, 2],
+  "James Madison": [135, 0, 0, 1],
+  "Missouri State": [136, 0, 0, 1],
+  "Kennesaw State": [137, 0, 0, 1],
+  "Delaware": [138, 0, 0, 0]
 }

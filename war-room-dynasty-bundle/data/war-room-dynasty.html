@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!-- Document metadata, fonts, and embedded styles. -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>War Room: College Football GM</title>
@@ -13,6 +14,7 @@
       rel="stylesheet"
     />
     <style>
+      /* Theme colors and system-preference overrides. */
       :root {
         --bg: #e9eeec;
         --card: #fff;
@@ -49,6 +51,7 @@
         --blue: #86b6ff;
         --go: #62d49c;
       }
+      /* Shared typography and page layout. */
       * {
         box-sizing: border-box;
       }
@@ -76,6 +79,7 @@
       h1 {
         font-size: 34px;
       }
+      /* Reusable buttons, cards, and player-status indicators. */
       button {
         font:
           600 14px Barlow,
@@ -150,6 +154,7 @@
       .bar.r i {
         background: var(--red);
       }
+      /* Form controls, tables, and flexible content rows. */
       input {
         width: 100%;
         padding: 8px;
@@ -183,6 +188,7 @@
     </style>
   </head>
   <body>
+    <!-- Main app mount and hidden save-file picker. -->
     <main id="app"></main>
     <input
       id="saveFile"
@@ -191,7 +197,9 @@
       hidden
       onchange="importSave(this)"
     />
+    <!-- Game simulation and interface logic. -->
     <script>
+      // Program catalog: school, coach, prestige, and team color.
       const SCHOOLS = `Alabama|Kalen DeBoer|90|9e1b32
 Georgia|Kirby Smart|94|ba0c2f
 Ohio State|Ryan Day|95|bb0000
@@ -335,6 +343,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           let [n, coach, p, col] = l.split('|');
           return { n, coach, p: +p, col: '#' + col };
         });
+      // Shared display, color, and school-search helpers.
       const tc = (h) => {
         let n = parseInt(h.slice(1), 16);
         return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 140 ? '#111' : '#fff';
@@ -350,6 +359,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         for (let b of app.querySelectorAll('[data-q]'))
           b.hidden = !b.dataset.q.includes(q.toLowerCase());
       };
+      // Position and fictional name pools used by player generators.
       const POS = ['QB', 'RB', 'WR', 'OL', 'DL', 'LB', 'DB'];
       const FIRST =
           'Jaylen Cade Tyrese Mason DeShawn Colt Malik Brody Isaiah Trey Kaleb Zion Luke Amari Xavier Jace Dorian Kellen Marcus Tavion Beau Jamari Cooper Ahmad Gage Devin Micah Roman'.split(
@@ -359,6 +369,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           'Brooks Carter Hayes Whitfield Boone Okafor Ramsey Tate Delgado Pruitt Sims Navarro Ellison Banks Mercer Vaughn Holloway Kingsley Barrett Fontaine Ruiz Schaefer Toussaint Greer Lattimore Odom Castillo Whitaker'.split(
             ' ',
           );
+      // DOM access, random helpers, formatting, and in-memory dynasty state.
       const app = document.getElementById('app'),
         R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)),
         pick = (a) => a[R(0, a.length - 1)],
@@ -395,6 +406,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         N = {},
         POSITION_TARGETS = {};
 
+      // Load geography, recruiting, and roster configuration used by the game.
       async function loadRecruitingData() {
         const [geo, t247, rec, rosters] = await Promise.all([
           fetch('./geo.json').then((r) => r.json()),
@@ -498,6 +510,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         );
       }
 
+      // Save the current dynasty and support validated JSON backup import/export.
       const save = () => {
         try {
           if (G && G.rosters && Array.isArray(G.players) && SCHOOLS[G.s])
@@ -574,6 +587,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         };
         reader.readAsText(file);
       }
+      // Derive coach ratings and set up dynasties or new seasons.
       const ratings = (c) => {
         let h = [...c].reduce((a, x) => a + x.charCodeAt(0), 0),
           p = BASE[c] || 72;
@@ -640,6 +654,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         save();
         render();
       }
+      // Shared calculations for season goals, team strength, and activity logs.
       const goal = () => Math.max(5, Math.round((school().p - 55) / 4));
       const morale = () => {
         let active = G.players.filter(eligible);
@@ -665,6 +680,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         });
         return m;
       };
+      // Conference lookup and filters for the program-selection screen.
       const CONF = inv(
         'SEC:Alabama,Arkansas,Auburn,Florida,Georgia,Kentucky,LSU,Mississippi State,Missouri,Oklahoma,Ole Miss,South Carolina,Tennessee,Texas,Texas A&M,Vanderbilt;Big Ten:Illinois,Indiana,Iowa,Maryland,Michigan,Michigan State,Minnesota,Nebraska,Northwestern,Ohio State,Oregon,Penn State,Purdue,Rutgers,UCLA,USC,Washington,Wisconsin;ACC:Boston College,California,Clemson,Duke,Florida State,Georgia Tech,Louisville,Miami,North Carolina,NC State,Pittsburgh,SMU,Stanford,Syracuse,Virginia,Virginia Tech,Wake Forest;Big 12:Arizona,Arizona State,Baylor,BYU,Cincinnati,Colorado,Houston,Iowa State,Kansas,Kansas State,Oklahoma State,TCU,Texas Tech,UCF,Utah,West Virginia;American:Army,Charlotte,East Carolina,Florida Atlantic,Memphis,Navy,North Texas,Rice,South Florida,Temple,Tulane,Tulsa,UAB,UTSA;CUSA:Delaware,Florida International,Jacksonville State,Kennesaw State,Liberty,Middle Tennessee,Missouri State,New Mexico State,Sam Houston,Western Kentucky;MAC:Akron,Ball State,Bowling Green,Buffalo,Central Michigan,Eastern Michigan,Kent State,Miami (OH),Ohio,Sacramento State,Toledo,UMass,Western Michigan;Mountain West:Air Force,Hawaii,Nevada,New Mexico,North Dakota State,Northern Illinois,San Jose State,UNLV,UTEP,Wyoming;Pac-12:Boise State,Colorado State,Fresno State,Oregon State,San Diego State,Texas State,Utah State,Washington State;Sun Belt:Appalachian State,Arkansas State,Coastal Carolina,Georgia Southern,Georgia State,James Madison,Louisiana,Louisiana Monroe,Louisiana Tech,Marshall,Old Dominion,South Alabama,Southern Miss,Troy;Independent:Notre Dame,UConn',
       );
@@ -686,23 +702,59 @@ Wake Forest|Matt Entz|74|9e7e38`
       };
       const sel = (k, list, lab) =>
         `<label>${lab} <select onchange="F.${k}=this.value;F.pg=0;render()">${list.map((v) => `<option value="${v}" ${F[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select></label> `;
+      // Each school stores [2022-23 rank, avg 5-star, avg 4-star, avg 3-star counts].
       const rankOf = (x) => (T247[x.n] ? T247[x.n][0] : 999),
         classOf = (x) => {
           let t = T247[x.n];
-          return t ? `247 #${t[0]}: ${t[1]}/${t[2]}/${t[3]}` : 'Outside 247 top 50';
+          return t
+            ? `2022-23 index #${t[0]}: ${t[1]}/${t[2]}/${t[3]} (5/4/3-star avg)`
+            : 'No historical recruiting data';
         };
+      // Alias sampling preserves the school weights without building repeated-school arrays.
+      function weightedPicker(items, weightOf) {
+        let weights = items.map(weightOf),
+          total = weights.reduce((sum, weight) => sum + weight, 0);
+        if (
+          !items.length ||
+          weights.some((weight) => !Number.isInteger(weight) || weight < 0) ||
+          total <= 0
+        )
+          throw new Error('Invalid historical recruiting weights.');
+        let probability = weights.map((weight) => (weight * items.length) / total),
+          alias = items.map((_, i) => i),
+          small = [],
+          large = [];
+        probability.forEach((weight, i) => (weight < 1 ? small : large).push(i));
+        while (small.length && large.length) {
+          let low = small.pop(),
+            high = large.pop();
+          alias[low] = high;
+          probability[high] += probability[low] - 1;
+          (probability[high] < 1 ? small : large).push(high);
+        }
+        [...small, ...large].forEach((i) => (probability[i] = 1));
+        return () => {
+          let sample = Math.random() * items.length,
+            column = Math.floor(sample),
+            fraction = sample - column;
+          return items[fraction < probability[column] ? column : alias[column]];
+        };
+      }
+      // Generate fictional prospects with rival weights from historical classes.
       function makeRecruits() {
         let me = school(),
           count = R(2200, 2800),
-          pools = [1, 2, 3].map((k) =>
-            SCHOOLS.filter((x) => x !== me).flatMap((x) =>
-              Array(T247[x.n] ? T247[x.n][k] : k === 3 ? 4 : 0).fill(x),
+          rivals = SCHOOLS.filter((x) => x !== me),
+          rivalPickers = [1, 2, 3].map((k) =>
+            weightedPicker(
+              rivals,
+              (x) => (T247[x.n] ? T247[x.n][k] : k === 3 ? 4 : 0),
             ),
           );
         let list = Array.from({ length: count }, (_, i) => {
           let stars = i < STAR_COUNTS.five ? 5 : i < 290 ? 4 : 3,
             g = pick(BAG),
-            rv = pick(pools[5 - stars]),
+            rv = rivalPickers[5 - stars](),
             home = HOME[me.n] === g.c;
           return {
             n: name(),
@@ -745,6 +797,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         return list;
       }
       // real coordinators and recruiters; ratings invented for play
+      // Candidate pools, staff ratings, and rivalry pairs for each program.
       const POOL = {
         OC: 'Arthur Smith:90,Chip Kelly:88,Mike Shanahan:87,Mike Denbrock:85,Charlie Weis Jr.:83,Andy Kotelnicki:81,Mike Bobo:78,Kendal Briles:74,Jason Witten:66',
         DC: 'Bryant Haines:91,Jim Knowles:89,Phil Parker:88,Gary Patterson:86,Blake Baker:84,Will Muschamp:82,Corey Hetherman:80,D.J. Durkin:74,Tom Allen:72',
@@ -790,6 +843,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         spent = () => Object.values(G.staff).reduce((a, x) => a + x.c, 0),
         boost = (k, base, div) => (G.staff[k] ? Math.round((G.staff[k].r - base) / div) : 0);
       const price = (r) => +((r - 55) / 10).toFixed(1);
+      // Staff administration, coaching history, awards, and job changes.
       function hireStaff(k, n, r) {
         if (spent() - (G.staff[k] ? G.staff[k].c : 0) + price(r) > budget()) return;
         G.staff[k] = { n, r, c: price(r) };
@@ -943,6 +997,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         newSeason();
         openTab('Overview');
       }
+      // Generate transfer-portal players and resolve recruiting pitches.
       function makePortal() {
         G.tp = 8;
         G.portal = Array.from({ length: 24 }, () => {
@@ -1019,6 +1074,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           '</div>'
         );
       }
+      // Summarize career achievements and recorded program trophies.
       function trophies() {
         let t = G.tr,
           l = (h, a) =>
@@ -1031,6 +1087,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           l('Seasons', G.hist)
         );
       }
+      // Prospect cards, interest tracking, and recruiting-board workflows.
       let P = null;
       const hash = (r, k) =>
         [...(r.n + r.city + r.nr + k)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -1065,6 +1122,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           boardLabel = r.t ? 'On my board' : r.ni ? 'Not interested' : boardFull ? 'Board full' : 'Add to board';
         return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${'★'.repeat(r.stars)}<div class="d">${r.city}, ${r.h}. #${r.nr} national, #${r.pr} ${r.pos}, #${r.sr} ${r.h}<br>${status(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}</div>`;
       }
+      // Measure each prospect's progress toward commitment thresholds.
       function commitmentProgress(r) {
         if (r.st) return '';
         let margin = r.me - r.them,
@@ -1149,6 +1207,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         l.length
           ? '<div class="grid">' + l.map(card).join('') + '</div>'
           : '<p>No recruits here yet. Browse All recruits to add prospects.</p>';
+      // Recommend prospects, enforce the board cap, and fill open spots.
       function suggestedRecruits() {
         return G.rec
           .filter((r) => !r.st && !r.ni && !r.t)
@@ -1231,6 +1290,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         save();
         render();
       }
+      // Render the recruiting hub and its board, filters, sorting, and actions.
       function recruiting() {
         if (P !== null && G.rec[P]) return profile(G.rec[P]);
         let views = ['All recruits', 'Suggested', 'My board'],
@@ -1301,6 +1361,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         );
       }
 
+      // Player identity, profile defaults, and eligibility rules.
       const MAX_SEASONS = 5,
         MAX_AGE = 25,
         BOARD_LIMIT = 40,
@@ -1362,6 +1423,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           ),
         at = (k) => G.players.filter((x) => x.pos === k && eligible(x)),
         conf = () => CONF[school().n];
+      // Player development, captains, morale, and locker-room conversations.
       function rate() {
         POS.forEach((k) => {
           let l = at(k)
@@ -1478,6 +1540,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           '</div>'
         );
       }
+      // Build team rosters and maintain league-wide roster records.
       function makeRoster(team = school()) {
         let profile = rosterProfile(team);
         return POS.flatMap((k) => {
@@ -1582,6 +1645,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             else if (r.st === 'lost' && !r.committedTo) r.committedTo = r.rv;
           });
       }
+      // Track recruiting class limits and assign CPU signees to their schools.
       function expectedReturners(players) {
         return players.filter(
           (x) =>
@@ -1658,6 +1722,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             }
           });
       }
+      // Convert signees to roster players and process offseason movement.
       function incomingPlayer(r, team) {
         return Object.assign(man(r.pos, 55 + r.stars * 5 + pot(r), 1, r.h, team), {
           n: r.n,
@@ -1710,6 +1775,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         save();
         render();
       }
+      // Simulate regular-season results and generate recaps, news, and injuries.
       function mark(t, win, isConf) {
         let r = G.std[t];
         r[win ? 2 : 3]++;
@@ -1818,6 +1884,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         '</table></div>';
       const mine = (n) => (n === school().n ? '<b>' + n + '</b>' : n);
       // 24-team format from the 2027 season: P4 champions, best G6, 19 at-large; seeds 1-8 get byes
+      // Select postseason teams and advance the playoff bracket.
       function field() {
         let all = [...SCHOOLS].sort((a, b) => score(b) - score(a)),
           P4 = ['ACC', 'Big Ten', 'Big 12', 'SEC'],
@@ -1909,6 +1976,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           '.</p>'
         );
       }
+      // League-wide roster browsing and player-profile screens.
       function leagueRosterPage() {
         let teamName = SCHOOLS.some((x) => x.n === F.team) ? F.team : school().n,
           teamRoster = G.rosters[teamName] || [];
@@ -1950,6 +2018,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
         );
       }
+      // Program overview and in-season management screens.
       function program() {
         if (Q) return playerProfile();
         if (tab === 'Playoff') return bracket();
@@ -2032,6 +2101,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           );
         return '';
       }
+      // Apply recruiting actions and update prospect interest.
       function act(i, type) {
         let r = G.rec[i],
           c = ratings(G.coach),
@@ -2130,6 +2200,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           r.them = cl(r.them + R(-2, 3) + rivalEdge);
         });
       }
+      // Resolve staff, booster, coach, and other program-management actions.
       function manage(k) {
         let cost = k === 'boost' ? 3 : 2;
         if (G.ap < cost) return;
@@ -2156,6 +2227,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         save();
         render();
       }
+      // Present random program events and apply the selected consequences.
       function events() {
         let c = caps()[R(0, 3)],
           q = pick(G.rec.filter((r) => !r.st && r.t)) || G.rec[40],
@@ -2205,6 +2277,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           },
         ]);
       }
+      // Resolve event choices, run games, and advance the season.
       function choose(i) {
         let e = G.event.o[i][1];
         G.nil = Math.max(0, +(G.nil + (e.nil || 0)).toFixed(1));
@@ -2309,6 +2382,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         save();
         render();
       }
+      // Finalize a season, assign signees, and prepare the next year.
       function finish() {
         let c = ratings(G.coach);
         G.done = true;
@@ -2394,6 +2468,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         save();
         render();
       }
+      // Show coaching openings and process job offers.
       function market() {
         return shuffle(
           SCHOOLS.filter(
@@ -2414,6 +2489,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         G.year++;
         newSeason();
       }
+      // Shared markup helpers and screen navigation.
       const bar = (v, c = '') => `<div class="bar ${c}"><i style="width:${cl(v)}%"></i></div>`;
       const btn = (f, l, off, c = '') =>
         `<button class="${c}" onclick="${f}" ${off ? 'disabled' : ''}>${l}</button>`;
@@ -2425,6 +2501,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         render();
         scrollTo(0, 0);
       }
+      // Home screen, dynasty tabs, and overview dashboard.
       function homePage() {
         let live = G && !G.fired;
         app.innerHTML = `<header style="${live ? paint(school()) : 'background:var(--ink);color:var(--bg)'};padding:28px 18px;border-radius:6px;border-bottom:8px double"><h1 style="font-size:52px;margin:0">War Room</h1><p>College football GM. Build the roster, keep the building together, win it all.</p></header><p>${live ? btn("go('game')", 'Continue: ' + school().n + ' ' + G.year + ', ' + G.w + '-' + G.l, 0, 'main') : ''}${btn("go('pick')", 'New dynasty', 0, live ? '' : 'main')}${btn('exportSave()', 'Export save', !G)}${btn('pickImport()', 'Import save')}</p>${saveMsg ? '<p class="d">' + saveMsg + '</p>' : ''}${live ? '<p class="d">Starting a new dynasty replaces this one and its career history.</p>' : ''}
@@ -2538,13 +2615,14 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         );
       }
       let rev = 'Summary';
+      // Route the active screen and render its current game state.
       function render() {
         if (scr === 'home') return homePage();
         if (scr === 'pick' || !G) {
           app.innerHTML =
             btn("go('home')", 'Home') +
             '<h1>Choose your program</h1><p>You are the new GM. You run recruiting, keep the coach, captains, boosters and AD on your side, and decide who leads the team. Coach names are real. Players, ratings and events are fictional.</p>' +
-            sel('sort', ['name', 'conference', 'prestige', '247 class rank', 'state'], 'Sort by') +
+            sel('sort', ['name', 'conference', 'prestige', '2022-23 index', 'state'], 'Sort by') +
             sel('conf', ['All', ...[...new Set(Object.values(CONF))].sort()], 'Conference') +
             '<input placeholder="Search school or coach" aria-label="Search school or coach" oninput="find(this.value)"><div class="grid">' +
             SCHOOLS.map((s, i) => [s, i])
@@ -2555,7 +2633,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
                     ? CONF[a.n].localeCompare(CONF[b.n])
                     : F.sort === 'prestige'
                       ? b.p - a.p
-                      : F.sort === '247 class rank'
+                      : F.sort === '2022-23 index'
                         ? rankOf(a) - rankOf(b)
                         : F.sort === 'state'
                           ? HOME[a.n].localeCompare(HOME[b.n])

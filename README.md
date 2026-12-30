@@ -27,7 +27,12 @@ server root by itself shows a directory listing; that is expected.
 - Start at one of the available schools, each with its own prestige, coach,
   conference, colors, and home state.
 - Search by school or coach, filter by conference, and sort by school,
-  conference, prestige, recruiting-class ranking, or state.
+  conference, prestige, the 2022-23 recruiting index, or state.
+- The 2022-23 recruiting index and rounded 5-/4-/3-star averages are derived
+  from recruit-level [historical data](https://github.com/trentbellinger/CollegeFootballRecruiting/blob/723ff6a165ebeb552fbaf10c164a7e0c1463e564/CFB_Recruits_Data.csv):
+  schools are ranked by the sum of recruit ratings across both classes. This
+  is not an official 247Sports team ranking. Delaware has no records in this
+  source window and appears last with zero counts.
 - Coach names are real; generated players, ratings, events, and game results
   are fictional.
 
