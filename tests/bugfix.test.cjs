@@ -6,8 +6,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
-const script = fs.readFileSync(path.join(root, 'index.html'), 'utf8')
-  .match(/<script>([\s\S]*?)<\/script>/)[1];
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const scriptPaths = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(m => m[1]);
+const scripts = scriptPaths.map(file => new vm.Script(fs.readFileSync(path.resolve(root, file), 'utf8'), { filename: file }));
 
 async function game(storage = {}) {
   const app = { innerHTML: '' };
@@ -25,9 +26,26 @@ async function game(storage = {}) {
     },
   });
   vm.runInContext("let testSeed = 123456789; Math.random = () => ((testSeed = (Math.imul(testSeed, 1664525) + 1013904223) >>> 0) / 4294967296);", context);
-  await vm.runInContext(script, context);
+  // Load each classic script in the same global context and in the exact order
+  // used by GitHub Pages. Await the final asynchronous boot script.
+  for (const script of scripts) await script.runInContext(context);
   return { run: expression => vm.runInContext(expression, context), app, storage, context };
 }
+
+test('HTML loads every JavaScript file exactly once in declared order, with boot last', async () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
+  const files = walk(path.join(root, 'js')).filter(file => file.endsWith('.js'))
+    .map(file => './' + path.relative(root, file).split(path.sep).join('/')).sort();
+  assert.deepEqual([...scriptPaths].sort(), files);
+  assert.equal(scriptPaths.at(-1), './js/main.js');
+  assert.ok(html.includes('href="./css/styles.css"'));
+  assert.ok(fs.statSync(path.join(root, 'css/styles.css')).size > 0);
+  assert.equal(/<style>|<script>/.test(html), false);
+  const { run, app } = await game();
+  assert.equal(run('typeof start === "function" && typeof play === "function" && typeof importSave === "function"'), true);
+  assert.ok(app.innerHTML.includes('War Room'));
+});
 
 test('playoff auto bids select conference champions, not higher-ranked G6 runners-up or independents', async () => {
   const { run } = await game();

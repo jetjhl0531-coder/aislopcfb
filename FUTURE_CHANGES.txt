@@ -35,8 +35,19 @@ RECENTLY IMPLEMENTED
 - The 24-team playoff replaces conference championship games. Final
   regular-season conference standings determine the automatic conference
   qualifiers. Conference winner history and old title-game results are kept.
+- File structure refactor (phase 1): extracted the stylesheet, static
+  school/conference catalog, configuration loading, shared utilities and save
+  handling. Game systems and UI views now have their own files. All scripts
+  load in order on GitHub Pages, with no build step or change to save format
+  or simulation rules.
 
 PLANNED (NOT IMPLEMENTED)
+
+Architecture phase 2 (incremental, before major additions when practical):
+   Introduce explicit ES module imports/exports, reduce shared global state,
+   replace inline event handlers with event listeners, and add isolated
+   system tests. Phase 1 retains classic scripts to preserve the existing
+   game and reduce migration risk.
 
 1. Player and team statistics
    Build ratings-driven individual performances, box scores, season and career

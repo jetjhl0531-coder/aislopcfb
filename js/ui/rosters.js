@@ -1,0 +1,110 @@
+// Roster and player screens, locker room, and returning starter summaries.
+// Loaded as an ordered classic script; shared bindings are intentional in this phase.
+
+      function talkTo(i) {
+        Q = G.players[i].id;
+        render();
+        scrollTo(0, 0);
+      }
+      function playerLink(x, label = x.n) {
+        return btn(`viewPlayer('${x.id}')`, label, 0, 'player-link');
+      }
+      function viewPlayer(id) {
+        Q = id;
+        render();
+        scrollTo(0, 0);
+      }
+      function locker() {
+        let x = Q && G.players.find((p) => p.id === Q);
+        if (x) {
+          let b = (t, l, c, no) =>
+            btn(`talk('${t}')`, l + ' (' + c + ')', no || G.ap < c || (x.d || {})[t] === G.week);
+          return (
+            btn('Q=null;render()', 'Back to locker room') +
+            `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall, age ${x.age}, ${seasonsRemaining(x)} eligibility season${seasonsRemaining(x) === 1 ? '' : 's'} left, from ${x.h}. ${starts(x) ? 'Starter' : 'Backup'}.<br>Cares most about: <b>${x.known ? WANT[x.w] : 'unknown, meet with him'}</b>${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>Mood ${x.m}${bar(x.m, x.m < 35 ? 'r' : '')}<p>${x.m < 35 ? 'Transfer risk: he ' + WHY[x.w] + '.' : x.m < 50 ? 'He is restless.' : 'He is settled.'}</p>
+${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0.4)}${b('play', 'Promise a start', 1, starts(x) || x.prom)}${b('plan', 'Share the title plan', 1)}${b('coach', 'Sit down with coach', 2)}<p>${x.last || ''}</p></div>`
+          );
+        }
+        return (
+          '<p class="d">Unhappiest first. Players under 35 at season\'s end transfer. Bench time, losing and unmet wants drag mood down.</p><div class="grid">' +
+          G.players
+            .map((p, i) => [p, i])
+            .sort((a, b) => a[0].m - b[0].m)
+            .map(
+              ([p, i]) =>
+                `<div class="c ${p.m < 35 ? 'lost' : ''}" style="opacity:1"><b>${p.n}</b> ${p.pos} ${YR[p.yr]} ${p.ovr}<div class="d">${starts(p) ? 'Starter' : 'Backup'}${p.known ? ', wants ' + WANT[p.w] : ''}${p.m < 35 ? ', transfer risk' : ''}</div>Mood ${p.m}${bar(p.m, p.m < 35 ? 'r' : '')}${btn(`talkTo(${i})`, 'Talk')}</div>`,
+            )
+            .join('') +
+          '</div>'
+        );
+      }
+
+      const rosterSorts=['position','overall','age (youngest)','age (oldest)','class','progression'];
+      function rosterView(roster,sort,pos) {
+        const l=roster.filter(x=>eligible(x)&&(pos==='All'||x.pos===pos));
+        const delta=x=>x.priorOvr===undefined?-101:x.ovr-x.priorOvr;
+        if(sort==='overall') l.sort((a,b)=>b.ovr-a.ovr||a.n.localeCompare(b.n));
+        else if(sort==='age (youngest)') l.sort((a,b)=>a.age-b.age||b.ovr-a.ovr);
+        else if(sort==='age (oldest)') l.sort((a,b)=>b.age-a.age||b.ovr-a.ovr);
+        else if(sort==='class') l.sort((a,b)=>b.yr-a.yr||b.ovr-a.ovr);
+        else if(sort==='progression') l.sort((a,b)=>delta(b)-delta(a)||b.ovr-a.ovr);
+        else l.sort((a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||b.ovr-a.ovr);
+        return l;
+      }
+      const playerDelta=x=>x.priorOvr===undefined?'—':changeLabel(x.ovr-x.priorOvr);
+      function returningSummary(roster=G.players) {
+        if(!roster.some(x=>x.priorOvr!==undefined)) return '<p class="d">Returning-starter data becomes available after your first completed season.</p>';
+        const returning=roster.filter(x=>x.returningStarter);
+        return '<p><b>'+returning.length+' returning starters</b> of '+POS.reduce((sum,pos)=>sum+N[pos],0)+' lineup spots · '+
+          POS.map(pos=>pos+' '+returning.filter(x=>x.pos===pos).length+'/'+N[pos]).join(' · ')+'</p>';
+      }
+      function developmentPage() {
+        const returning=rosterView(G.players,'progression','All').filter(x=>x.priorOvr!==undefined);
+        return '<h2>Offseason development</h2>'+returningSummary()+
+          '<p class="d">Rating changes compare each returning player with their rating before the latest offseason. Returning starters are the healthy starters on last season’s final depth chart.</p>'+
+          (returning.length?tbl(['Player','Pos','Prior OVR','New OVR','Change','Returning starter'],returning.map(x=>[x.n,x.pos,x.priorOvr,x.ovr,playerDelta(x),x.returningStarter?'Yes':'No'])):'<p>No offseason development recorded yet.</p>');
+      }
+      // League-wide roster browsing and player-profile screens.
+      function leagueRosterPage() {
+        let teamName = SCHOOLS.some((x) => x.n === F.team) ? F.team : school().n,
+          teamRoster = G.rosters[teamName] || [],
+          team = SCHOOLS.find((x) => x.n === teamName);
+        return (
+          `<label>School <select onchange="F.team=this.value;render()">${SCHOOLS.map((x) => `<option value="${x.n}" ${x.n === teamName ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label>` +
+          `<p>${teamLink(teamName)}: prestige ${prestigeLabel(team)} · recruiting strength ${recruitingStrengthLabel(team)} · team power ${teamPower(team)} · ${teamRoster.length} players (105-player maximum). Fictional roster; eligibility reflects each player's age and seasons used.</p>` +
+          returningSummary(teamRoster)+sel('leagueSort',rosterSorts,'Sort')+sel('leaguePos',['All',...POS],'Position')+
+          tbl(
+            ['Player', 'Pos', 'Class', 'Age', 'Seasons left', 'OVR', 'Change','Returned starter','Home', 'Status'],
+            rosterView(teamRoster,F.leagueSort,F.leaguePos).map((x) => [
+              playerLink(x),
+              x.pos,
+              YR[x.yr],
+              x.age,
+              seasonsRemaining(x),
+              x.ovr,
+              playerDelta(x),x.returningStarter?'Yes':'—',
+              x.h,
+              x.out ? 'Out ' + x.out + 'w' : 'Eligible',
+            ]),
+          )
+        );
+      }
+      function playerProfile() {
+        let teamName =
+            tab === 'League rosters' && SCHOOLS.some((x) => x.n === F.team) ? F.team : school().n,
+          roster = G.rosters[teamName] || [],
+          x = roster.find((p) => p.id === Q);
+        if (!x)
+          return btn('Q=null;render()', 'Back') + '<p>This player is no longer on this roster.</p>';
+        let role = starts(x, roster) ? 'Starter' : 'Backup',
+          remaining = seasonsRemaining(x),
+          status = !eligible(x)
+            ? 'Out of eligibility'
+            : x.out
+              ? 'Injured: ' + x.out + ' week' + (x.out === 1 ? '' : 's')
+              : 'Eligible to play';
+        return (
+          btn('Q=null;render()', 'Back to ' + tab.toLowerCase()) +
+          `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}${x.priorOvr!==undefined?' · Last offseason '+playerDelta(x):''}${x.returningStarter?' · Returning starter':''}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
+        );
+      }

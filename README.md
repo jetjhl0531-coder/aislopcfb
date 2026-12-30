@@ -35,15 +35,78 @@ Then open <http://localhost:8000/>. Stop the server with **Ctrl+C**.
 ## Project layout
 
 ```
-index.html                              The whole game: markup, styles, and script
+index.html                          App shell and ordered script entry points
+css/
+  styles.css                        Visual styles, responsive layout, themes
+js/
+  main.js                           Async startup and existing save loading
+  core/
+    state.js                        Shared dynasty state and interface filters
+    utils.js                        Randomness, formatting, lookup, logs
+    save.js                         Save validation, packing, import/export
+  data/
+    catalog.js                      Schools, coaches, conferences, rivalries
+    loader.js                       JSON configuration loading and validation
+  systems/
+    dynasty.js                      Career and season lifecycle
+    simulation.js                   Game outcomes, weekly simulation, injuries
+    scheduling.js                   League schedule and schedule validation
+    standings.js                    Polls, tiebreakers, conference winners
+    playoffs.js                     Playoff selection and bracket
+    players.js                      Roster, morale, eligibility, development
+    recruiting.js                   Prospects, actions, class composition
+    transfers.js                    Transfer portal
+    coaching.js                     Staff, coaches, job market, relationships
+    reputation.js                   Prestige and recruiting strength
+    events.js                       Weekly decision events
+    achievements.js                 Awards and draft honors
+  ui/
+    helpers.js                      Controls, table markup, links, theme
+    screens.js                      Navigation, dashboard, season review
+    program.js                      In-season tab routing
+    recruiting.js                   Recruiting and class ranking views
+    rosters.js                      Roster, player and locker room views
+    league.js                       Schedule, scoreboard, poll, playoff views
+    career.js                       Staff, portal, trophies, conference history
 war-room-dynasty-bundle/data/
-  geo.json                              States, regions, and recruit locations
-  t247.json                             Historical recruiting index and star counts
-  recruiting.json                       Class size, CPU recruiting fit weights, regions
-  rosters.json                          Roster sizes, starters, and rating settings
-.vscode/                                F5 launch and server tasks
-FUTURE_CHANGES.txt                      Ideas for future development
+  geo.json                          States, regions, recruit locations
+  t247.json                         Historical recruiting index and star counts
+  recruiting.json                   Recruiting and CPU fit configuration
+  rosters.json                      Roster sizes, starters, rating settings
+tests/bugfix.test.cjs                Regression tests and script-order check
+.vscode/                            F5 launch and server tasks
+FUTURE_CHANGES.txt                  Ideas for future development
 ```
+
+### Architecture and development
+
+The first refactor separates game systems and interface screens into files
+without changing game rules, save keys, data URLs or browser storage. There is
+no build system, dependency installation or backend required. GitHub Pages
+still serves the same static game.
+
+The JavaScript files are **ordered classic scripts**, not independent ES
+modules yet. They share the existing global lexical bindings: G holds save
+state, F holds UI filters, and the existing inline event handlers can call
+their original functions. The script tags in index.html load with defer
+in document order; js/main.js runs last and loads configuration and saves.
+When adding a new script, register it before main.js and preserve its
+initialization dependencies. Avoid executing gameplay or referencing later
+bindings at the top level; use functions invoked after startup.
+
+Run the regression suite from the repository root:
+
+```sh
+node --test tests/bugfix.test.cjs
+```
+
+The test harness reads the script list from the HTML and runs each file in
+a separate script evaluation in one VM context, mirroring ordered classic-script
+execution. A structure test verifies that all JavaScript files are registered
+exactly once, that CSS exists, and that the boot script runs last.
+
+Future work can migrate shared globals and inline event handlers to explicit
+ES module imports and event listeners one system at a time.
 
 The game keeps saves in your browser, separate for each address. A dynasty
 started on the live site is not shared with `localhost`; use the export and
