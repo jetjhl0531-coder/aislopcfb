@@ -8,7 +8,7 @@
             "type": "pwa-chrome",
             "request": "launch",
             "name": "Launch War Room",
-            "url": "http://localhost:8000/war-room-dynasty-bundle/data/war-room-dynasty.html",
+            "url": "http://localhost:8000/",
             "preLaunchTask": "Serve War Room",
             "webRoot": "${workspaceFolder}"
         }

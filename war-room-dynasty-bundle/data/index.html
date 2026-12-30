@@ -409,10 +409,10 @@ Wake Forest|Matt Entz|74|9e7e38`
       // Load geography, recruiting, and roster configuration used by the game.
       async function loadRecruitingData() {
         const [geo, t247, rec, rosters] = await Promise.all([
-          fetch('./geo.json').then((r) => r.json()),
-          fetch('./t247.json').then((r) => r.json()),
-          fetch('./recruiting.json').then((r) => r.json()),
-          fetch('./rosters.json').then((r) => r.json()),
+          fetch('./war-room-dynasty-bundle/data/geo.json').then((r) => r.json()),
+          fetch('./war-room-dynasty-bundle/data/t247.json').then((r) => r.json()),
+          fetch('./war-room-dynasty-bundle/data/recruiting.json').then((r) => r.json()),
+          fetch('./war-room-dynasty-bundle/data/rosters.json').then((r) => r.json()),
         ]);
         const validPositions =
           rosters &&
