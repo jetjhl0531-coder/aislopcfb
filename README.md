@@ -13,8 +13,8 @@ python3 -m http.server 8000
 ```
 
 Then open <http://localhost:8000/war-room-dynasty-bundle/data/war-room-dynasty.html>.
-In VS Code, the **Launch Chrome against localhost** debug configuration starts
-the server task and opens the game.
+In VS Code, select **Launch War Room** under **Run and Debug** and press **F5**.
+The built-in JavaScript debugger starts the server task and opens the game.
 
 In GitHub Codespaces, open port 8000 from the **Ports** panel and append
 `/war-room-dynasty-bundle/data/war-room-dynasty.html` to its forwarded URL. The

@@ -5,9 +5,9 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "type": "chrome",
+            "type": "pwa-chrome",
             "request": "launch",
-            "name": "Launch Chrome against localhost",
+            "name": "Launch War Room",
             "url": "http://localhost:8000/war-room-dynasty-bundle/data/war-room-dynasty.html",
             "preLaunchTask": "Serve War Room",
             "webRoot": "${workspaceFolder}"
