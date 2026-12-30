@@ -38,11 +38,22 @@ server root by itself shows a directory listing; that is expected.
   status, including uninterested recruits.
 - Each class has 32 five-star prospects, following the 247Sports top-32 tier.
 - Review suggested prospects based on talent, interest, home-state ties, and
-  roster needs, then auto-populate your board with the top 10.
+  roster needs, then fill any open board spots with recommended prospects.
+- Keep up to 40 recruits on your board. The **Recruiting** screen combines
+  recruit rankings, suggestions, and your board into one menu; **Fill the
+  board** adds prospects up to the limit.
+- Older saves with more than 40 board prospects are trimmed to the top
+  recommendations, with a notice in the recruiting log.
 - Open a recruit profile to scout skills and upside, learn his priorities, and
   compare your program with his other interested schools.
+- From **My board**, call, scout, offer, make NIL offers, arrange visits, pitch,
+  and reach out without opening each recruit's profile. Sort by commitment
+  proximity, interest, lead, stars, national rank, or position; each card shows
+  the interest and lead still needed to meet commitment thresholds.
 - Add prospects to your board, call them, scout their film, offer scholarships,
   make NIL offers, pitch the program, and arrange coach or campus visits.
+- Uninterested prospects can't be added to your board unless a reach-out gets
+  them interested again; a failed reach-out won't add them.
 - Recruit interest shifts weekly with game results, recruiting staff, and
   home-state ties; recruit cards show how far ahead or behind you are.
 - Starting in Week 5, an offered recruit can commit when your interest reaches
@@ -55,14 +66,35 @@ server root by itself shows a directory listing; that is expected.
 
 ### Build and manage the roster
 
-- Review player positions, ratings, class years, home states, moods, injuries,
-  and captain status on the roster.
+- Every school has a fictional 105-player roster. Browse the current roster or
+  use **League rosters** to inspect any school's players.
+- Roster position sizes, starter counts, recruiting targets, prestige-based
+  ratings, hometown shares, and walk-on ratings are data-driven in
+  `war-room-dynasty-bundle/data/rosters.json`. CPU recruiting fit weights and
+  state-region groupings are configured in
+  `war-room-dynasty-bundle/data/recruiting.json`.
+- CPU recruiting classes are assigned to their signing schools and join those
+  teams' rosters after the season.
+- Review player positions, ratings, class years, ages, remaining eligibility,
+  home states, moods, injuries, and captain status on the roster.
 - Arrange the depth chart by moving players up. Healthy starters contribute
   most to team strength.
 - Manage player morale in the locker room with one-on-ones, NIL raises, playing
   time promises, title-plan conversations, and coach meetings.
 - Players can improve, graduate, get injured, transfer, or enter the draft.
   Playing time, results, promises, and each player's priorities affect morale.
+
+### Track eligibility
+
+- The game uses a simplified age-based model: players must be younger than 25
+  at the start of a season and may use up to five seasons. Only explicitly
+  approved waiver seasons extend the five-season limit; they do not bypass the
+  age cutoff.
+- The game does not track individual appearances or redshirts, so each player
+  carried through a season uses one season of eligibility. Players who run out
+  of eligibility are removed before they can play another season.
+- Rosters are fictional and begin in 2027; reported transition provisions for
+  athletes from the 2022 recruiting class are not simulated.
 
 ### Manage staff and relationships
 

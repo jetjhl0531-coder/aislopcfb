@@ -4,7 +4,8 @@
         {
             "label": "Serve War Room",
             "type": "shell",
-            "command": "python3 -m http.server 8000",
+            "command": "python3",
+            "args": ["-m", "http.server", "8000", "--directory", "${workspaceFolder}"],
             "isBackground": true,
             "problemMatcher": {
                 "base": "$tsc-watch",

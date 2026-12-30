@@ -372,14 +372,88 @@ Wake Forest|Matt Entz|74|9e7e38`
         HS_SUFFIX = [],
         BODY = {},
         SKILL = {},
-        STAR_COUNTS = {};
+        STAR_COUNTS = {},
+        ROSTER_CONFIG = {},
+        TEAM_FIT = {},
+        REGION_BY_STATE = {},
+        REGIONAL_BAGS = {},
+        ROSTER_LIMIT = 105,
+        ROSTER_SIZES = {},
+        N = {},
+        POSITION_TARGETS = {};
 
       async function loadRecruitingData() {
-        const [geo, t247, rec] = await Promise.all([
+        const [geo, t247, rec, rosters] = await Promise.all([
           fetch('./geo.json').then((r) => r.json()),
           fetch('./t247.json').then((r) => r.json()),
           fetch('./recruiting.json').then((r) => r.json()),
+          fetch('./rosters.json').then((r) => r.json()),
         ]);
+        const validPositions =
+          rosters &&
+          rosters.positions &&
+          Number.isInteger(rosters.rosterLimit) &&
+          POS.every(
+            (k) =>
+              Number.isInteger(rosters.positions?.[k]?.rosterSize) &&
+              rosters.positions[k].rosterSize > 0 &&
+              Number.isInteger(rosters.positions[k].starters) &&
+              rosters.positions[k].starters > 0 &&
+              rosters.positions[k].starters <= rosters.positions[k].rosterSize &&
+              Number.isInteger(rosters.positions[k].recruitingTarget) &&
+              rosters.positions[k].recruitingTarget >= 0 &&
+              Number.isInteger(rosters.positions[k].ratingBias),
+          ) &&
+          POS.reduce((total, k) => total + rosters.positions[k].rosterSize, 0) ===
+            rosters.rosterLimit;
+        const teamFit = rec && rec.teamFit,
+          fitWeights = teamFit && [
+            teamFit.prestigeWeight,
+            teamFit.sameStateBonus,
+            teamFit.sameRegionBonus,
+            teamFit.rivalCommitBonus,
+            teamFit.rivalInterestWeight,
+            teamFit.positionNeedBonus,
+            teamFit.maxPositionNeedBonus,
+          ],
+          regionEntries = teamFit && Object.entries(teamFit.regions || {}),
+          regionCodes = regionEntries && regionEntries.flatMap(([, states]) => states),
+          knownStates = new Set(geo.states.map((s) => s.code));
+        if (
+          !validPositions ||
+          !Array.isArray(fitWeights) ||
+          fitWeights.some((weight) => !Number.isFinite(weight)) ||
+          !Number.isInteger(teamFit.variation) ||
+          teamFit.variation <= 0 ||
+          !Array.isArray(regionCodes) ||
+          regionCodes.length !== 50 ||
+          new Set(regionCodes).size !== regionCodes.length ||
+          regionCodes.some((code) => !/^[A-Z]{2}$/.test(code)) ||
+          [...knownStates].some((code) => !regionCodes.includes(code)) ||
+          !Array.isArray(rosters.prestigeTiers) ||
+          !rosters.prestigeTiers.length ||
+          rosters.prestigeTiers[rosters.prestigeTiers.length - 1].minPrestige !== 0 ||
+          rosters.prestigeTiers.some((tier, i) =>
+            (
+              !Number.isInteger(tier.minPrestige) ||
+              tier.minPrestige < 0 ||
+              tier.minPrestige > 100 ||
+              (i > 0 && tier.minPrestige >= rosters.prestigeTiers[i - 1].minPrestige) ||
+              !Array.isArray(tier.ratingOffsets) ||
+              tier.ratingOffsets.length !== 2 ||
+              tier.ratingOffsets.some((offset) => !Number.isFinite(offset)) ||
+              !Number.isFinite(tier.homeStateShare) ||
+              !Number.isFinite(tier.regionalShare) ||
+              tier.homeStateShare < 0 ||
+              tier.regionalShare < 0 ||
+              tier.homeStateShare > 1 ||
+              tier.regionalShare > 1 ||
+              tier.homeStateShare + tier.regionalShare > 1
+            ),
+          ) ||
+          !Number.isInteger(rosters.walkOnRatingOffset)
+        )
+          throw new Error('Roster/recruiting JSON has invalid profile settings.');
         GEO = geo.states.map((s) => ({ c: s.code, w: s.weight, t: s.cities }));
         BAG = GEO.flatMap((g) => Array(g.w).fill(g));
         HOME = geo.homeBySchool;
@@ -390,10 +464,31 @@ Wake Forest|Matt Entz|74|9e7e38`
         BODY = rec.body;
         SKILL = rec.skills;
         STAR_COUNTS = rec.starCounts;
+        ROSTER_CONFIG = rosters;
+        TEAM_FIT = rec.teamFit;
+        ROSTER_LIMIT = rosters.rosterLimit;
+        ROSTER_SIZES = Object.fromEntries(POS.map((k) => [k, rosters.positions[k].rosterSize]));
+        N = Object.fromEntries(POS.map((k) => [k, rosters.positions[k].starters]));
+        POSITION_TARGETS = Object.fromEntries(
+          POS.map((k) => [k, rosters.positions[k].recruitingTarget]),
+        );
+        REGION_BY_STATE = Object.fromEntries(
+          Object.entries(TEAM_FIT.regions).flatMap(([region, states]) =>
+            states.map((state) => [state, region]),
+          ),
+        );
+        REGIONAL_BAGS = Object.fromEntries(
+          Object.entries(TEAM_FIT.regions).map(([region, states]) => [
+            region,
+            BAG.filter((state) => states.includes(state.c)),
+          ]),
+        );
       }
 
       const save = () => {
         try {
+          if (G && G.rosters && Array.isArray(G.players) && SCHOOLS[G.s])
+            G.rosters[SCHOOLS[G.s].n] = G.players;
           localStorage.warroom2 = JSON.stringify(G);
         } catch (e) {}
       };
@@ -449,8 +544,15 @@ Wake Forest|Matt Entz|74|9e7e38`
             }
             G = parsed;
             init();
+            let removed = trimOverfullBoard();
             save();
-            saveMsg = 'Imported ' + school().n + ' (' + G.year + ') save.';
+            saveMsg =
+              'Imported ' +
+              school().n +
+              ' (' +
+              G.year +
+              ') save.' +
+              (removed ? ' Removed ' + removed + ' prospects to meet the 40-player board limit.' : '');
             render();
           } catch (e) {
             saveMsg = 'Import failed: invalid JSON file.';
@@ -474,6 +576,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           coach: SCHOOLS[i].coach,
           year: 2027,
           roster: {},
+          rosters: {},
           trust: 60,
           ad: 60,
           boost: 55,
@@ -516,7 +619,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         G.news = [];
         G.sc = 0;
         F.sc = '';
-        if (!G.players) makeRoster();
+        ensureLeagueRosters();
         rate();
         captains();
         G.rec = makeRecruits();
@@ -525,7 +628,10 @@ Wake Forest|Matt Entz|74|9e7e38`
         render();
       }
       const goal = () => Math.max(5, Math.round((school().p - 55) / 4));
-      const morale = () => cl(G.players.reduce((a, x) => a + x.m, 0) / G.players.length);
+      const morale = () => {
+        let active = G.players.filter(eligible);
+        return active.length ? cl(active.reduce((a, x) => a + x.m, 0) / active.length) : 0;
+      };
       const power = () =>
         (Object.values(G.roster).reduce((a, b) => a + b) / 7) * 0.7 +
         ratings(G.coach).game * 0.3 +
@@ -557,10 +663,13 @@ Wake Forest|Matt Entz|74|9e7e38`
         state: 'All',
         interest: 'All',
         rs: 'position',
+        recruitingView: 'All recruits',
+        boardSort: 'Closest to commit',
         nf: 'All',
         sc: '',
         by: 'rank',
         pg: 0,
+        team: '',
       };
       const sel = (k, list, lab) =>
         `<label>${lab} <select onchange="F.${k}=this.value;F.pg=0;render()">${list.map((v) => `<option value="${v}" ${F[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select></label> `;
@@ -585,6 +694,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           return {
             n: name(),
             pos: POS[R(0, 6)],
+            age: R(18, 19),
             stars,
             rt: stars === 5 ? R(980, 999) : stars === 4 ? R(890, 979) : R(830, 889),
             h: g.c,
@@ -655,10 +765,13 @@ Wake Forest|Matt Entz|74|9e7e38`
       );
       function init() {
         if (!G) return;
+        G.roster = G.roster || {};
         G.staff = G.staff || {};
         G.hc = G.hc || {};
         G.tr = G.tr || { nat: 0, conf: [], awards: [], picks: [], riv: [0, 0] };
         SCHOOLS.forEach((x, i) => (x.coach = G.hc[i] || ORIG[i]));
+        ensureLeagueRosters();
+        rate();
       }
       const budget = () => +(school().p / 9).toFixed(1),
         spent = () => Object.values(G.staff).reduce((a, x) => a + x.c, 0),
@@ -723,18 +836,18 @@ Wake Forest|Matt Entz|74|9e7e38`
       function honors() {
         let out = [],
           y = G.year,
-          star = [...G.players]
+          star = G.players.filter(eligible)
             .sort((a, b) => b.ovr - a.ovr)
             .find((x) => ['QB', 'RB', 'WR'].includes(x.pos) && starts(x));
         if (star && star.ovr >= 93 && G.w >= 11) {
           G.tr.awards.push(y + ' Heisman: ' + star.n);
           out.push(star.n + ' wins the Heisman.');
         }
-        let aa = G.players.filter((x) => x.ovr >= 94 && starts(x));
+        let aa = G.players.filter((x) => eligible(x) && x.ovr >= 94 && starts(x));
         aa.forEach((x) => G.tr.awards.push(y + ' All-American: ' + x.n + ', ' + x.pos));
         if (aa.length) out.push(aa.length + ' All-American(s).');
         let d = G.players
-          .filter((x) => x.yr >= 4 && x.ovr >= 80)
+          .filter((x) => eligible(x) && x.yr >= 4 && x.ovr >= 80)
           .map(
             (x) =>
               y +
@@ -820,11 +933,15 @@ Wake Forest|Matt Entz|74|9e7e38`
       function makePortal() {
         G.tp = 8;
         G.portal = Array.from({ length: 24 }, () => {
-          let p = school().p;
+          let p = school().p,
+            yr = R(2, 5);
           return {
             n: name(),
             pos: pick(POS),
-            yr: R(2, 4),
+            yr,
+            age: 17 + yr,
+            seasonsUsed: yr - 1,
+            approvedWaiverSeasons: 0,
             ovr: Math.min(96, R(p - 12, p + 6)),
             w: R(0, 3),
             from: pick(near().slice(0, 40)).n,
@@ -833,17 +950,36 @@ Wake Forest|Matt Entz|74|9e7e38`
           };
         }).sort((a, b) => b.ovr - a.ovr);
       }
+      const transferRoom = (x) =>
+        G.players.length < ROSTER_LIMIT ||
+        G.players.some((p) => p.walkOn && eligible(p) && p.ovr < x.ovr);
       function pitch(i, k) {
         let x = G.portal[i];
-        if (!G.tp || x.s) return;
+        if (!G.tp || x.s || !transferRoom(x)) return;
         G.tp--;
         let ch = (k === x.w ? 0.7 : 0.15) + (school().p - x.ovr) / 60 + boost('REC', 65, 100);
         if (Math.random() < ch) {
           x.s = 'Signed';
+          if (G.players.length >= ROSTER_LIMIT) {
+            let cut = G.players
+              .map((p, i) => [p, i])
+              .filter(([p]) => p.walkOn && p.ovr < x.ovr)
+              .sort((a, b) => a[0].ovr - b[0].ovr)[0];
+            if (!cut) {
+              x.s = 'No roster spot';
+              save();
+              return render();
+            }
+            G.players.splice(cut[1], 1);
+          }
           G.players.push({
+            id: playerId(),
             n: x.n,
             pos: x.pos,
             yr: x.yr,
+            age: x.age,
+            seasonsUsed: x.seasonsUsed,
+            approvedWaiverSeasons: x.approvedWaiverSeasons,
             ovr: x.ovr,
             h: x.h,
             w: x.w,
@@ -864,7 +1000,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           (G.portal || [])
             .map(
               (x, i) =>
-                `<div class="c"><b>${x.n}</b> ${x.pos} ${YR[x.yr]} ${x.ovr}<div class="d">From ${x.from}. Left because he ${WHY[x.w]}.<br>Your starter floor at ${x.pos}: ${at(x.pos)[N[x.pos] - 1].ovr}</div>${x.s || PITCH.map((p, k) => btn(`pitch(${i},${k})`, p, !G.tp)).join('')}</div>`,
+                `<div class="c"><b>${x.n}</b> ${x.pos} ${YR[x.yr]} ${x.ovr}<div class="d">Age ${x.age}; ${seasonsRemaining(x)} eligibility season${seasonsRemaining(x) === 1 ? '' : 's'} left.<br>From ${x.from}. Left because he ${WHY[x.w]}.<br>Your starter floor at ${x.pos}: ${at(x.pos)[N[x.pos] - 1].ovr}</div>${x.s || PITCH.map((p, k) => btn(`pitch(${i},${k})`, p, !G.tp || !transferRoom(x))).join('')}</div>`,
             )
             .join('') +
           '</div>'
@@ -891,7 +1027,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         r.st === 'won'
           ? 'Committed to you'
           : r.st
-            ? 'Committed to ' + r.rv
+            ? 'Committed to ' + (r.committedTo || r.rv)
             : r.ni
               ? 'Not interested'
               : r.of
@@ -912,8 +1048,61 @@ Wake Forest|Matt Entz|74|9e7e38`
       }
       function card(r) {
         let i = r.nr - 1;
-        let boardLabel = r.t ? 'On my board' : r.ni ? 'Not interested' : 'Add to board';
-        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${'★'.repeat(r.stars)}<div class="d">${r.city}, ${r.h}. #${r.nr} national, #${r.pr} ${r.pos}, #${r.sr} ${r.h}<br>${status(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && r.ni, r.t ? 'on' : '')}</div>`;
+        let boardFull = boardCount() >= BOARD_LIMIT,
+          boardLabel = r.t ? 'On my board' : r.ni ? 'Not interested' : boardFull ? 'Board full' : 'Add to board';
+        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${'★'.repeat(r.stars)}<div class="d">${r.city}, ${r.h}. #${r.nr} national, #${r.pr} ${r.pos}, #${r.sr} ${r.h}<br>${status(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}</div>`;
+      }
+      function commitmentProgress(r) {
+        if (r.st) return '';
+        let margin = r.me - r.them,
+          interestGap = Math.max(0, 70 - r.me),
+          leadGap = Math.max(0, 10 - margin),
+          blockers = [];
+        if (r.ni) blockers.push('reach out');
+        if (!r.of) blockers.push('offer a scholarship');
+        if (G.week < 5) blockers.push('commitments start Week 5');
+        if (recruitingSlots(school().n) <= 0) blockers.push('class full');
+        let next =
+          blockers.length > 0
+            ? 'Needs: ' + blockers.join(', ')
+            : !interestGap && !leadGap
+              ? 'Could commit after this week’s game'
+              : 'Keep building interest and your lead';
+        return `<div class="d"><b>Commit path:</b> Interest ${r.me}/70 (${interestGap ? '+' + interestGap + ' needed' : 'met'}); lead ${margin >= 0 ? '+' : ''}${margin}/+10 (${leadGap ? '+' + leadGap + ' needed' : 'met'}).<br>${next}</div>`;
+      }
+      function boardActions(r, i) {
+        if (r.st) return '';
+        let action = (type, label, cost, blocked = false) =>
+            btn(`act(${i},'${type}')`, label, G.ap < cost || blocked),
+          offerLimitReached = G.rec.filter((x) => x.of).length >= 40;
+        if (r.ni)
+          return (
+            '<div class="d"><b>Actions:</b> ' +
+            action('reach', 'Reach out (2)', 2, r.tries > 1) +
+            '</div>'
+          );
+        return (
+          '<div class="d"><b>Actions:</b> ' +
+          action('call', 'Call (1)', 1) +
+          action('scout', 'Scout (1)', 1, r.sc) +
+          action('offer', 'Offer (1)', 1, r.of || offerLimitReached) +
+          action('visit', 'Coach visit (3)', 3) +
+          action('campus', 'Campus visit (3)', 3) +
+          btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), G.ap < 1 || r.paid || G.nil < r.ask) +
+          '<select id="board-pitch-' +
+          i +
+          '" aria-label="Pitch for ' +
+          r.n +
+          '">' +
+          PITCH.map((p, k) => `<option value="p${k}">${p}</option>`).join('') +
+          '</select>' +
+          btn(
+            `act(${i},document.getElementById('board-pitch-${i}').value)`,
+            'Pitch (2)',
+            G.ap < 2 || r.pw === G.week,
+          ) +
+          '</div>'
+        );
       }
       function profile(r) {
         let i = r.nr - 1,
@@ -946,46 +1135,134 @@ Wake Forest|Matt Entz|74|9e7e38`
       const grid = (l) =>
         l.length
           ? '<div class="grid">' + l.map(card).join('') + '</div>'
-          : '<p>No recruits here yet. Add some from Rankings.</p>';
-      const POSITION_TARGETS = { QB: 2, RB: 3, WR: 5, OL: 7, DL: 6, LB: 4, DB: 5 };
+          : '<p>No recruits here yet. Browse All recruits to add prospects.</p>';
       function suggestedRecruits() {
         return G.rec
           .filter((r) => !r.st && !r.ni && !r.t)
-          .sort((a, b) => recommendationScore(b) - recommendationScore(a) || a.nr - b.nr)
-          .slice(0, 20);
+          .sort((a, b) => recommendationScore(b) - recommendationScore(a) || a.nr - b.nr);
       }
+      const boardCount = () => G.rec.filter((r) => r.t).length;
       function recommendationScore(r) {
         let need = Math.max(0, POSITION_TARGETS[r.pos] - at(r.pos).length),
           home = HOME[school().n] === r.h ? 8 : 0;
         return r.stars * 10 + (r.me - r.them) * 0.7 + need * 4 + home;
       }
+      function trimOverfullBoard() {
+        if (!G || !Array.isArray(G.rec)) return 0;
+        let board = G.rec.filter((r) => r.t),
+          removed = Math.max(0, board.length - BOARD_LIMIT);
+        if (!removed) return 0;
+        board.sort(
+          (a, b) => recommendationScore(b) - recommendationScore(a) || a.nr - b.nr,
+        );
+        board.slice(BOARD_LIMIT).forEach((r) => (r.t = 0));
+        G.log = Array.isArray(G.log) ? G.log : [];
+        G.log.unshift(
+          removed + ' prospects removed from your recruiting board to meet the 40-player limit.',
+        );
+        G.log.length = Math.min(G.log.length, 12);
+        return removed;
+      }
+      function boardRecruits() {
+        let recruits = G.rec.filter((r) => r.t),
+          margin = (r) => r.me - r.them,
+          gap = (r) => Math.max(0, 70 - r.me) + Math.max(0, 10 - margin(r));
+        if (F.boardSort === 'Interest') recruits.sort((a, b) => b.me - a.me || a.nr - b.nr);
+        else if (F.boardSort === 'Lead')
+          recruits.sort((a, b) => margin(b) - margin(a) || a.nr - b.nr);
+        else if (F.boardSort === 'Stars')
+          recruits.sort((a, b) => b.stars - a.stars || b.rt - a.rt || a.nr - b.nr);
+        else if (F.boardSort === 'National rank') recruits.sort((a, b) => a.nr - b.nr);
+        else if (F.boardSort === 'Position')
+          recruits.sort((a, b) => a.pos.localeCompare(b.pos) || a.nr - b.nr);
+        else
+          recruits.sort(
+            (a, b) =>
+              Number(!!a.st) - Number(!!b.st) ||
+              Number(a.ni) - Number(b.ni) ||
+              Number(!a.of) - Number(!b.of) ||
+              gap(a) - gap(b) ||
+              a.nr - b.nr,
+          );
+        return recruits;
+      }
       function autoBoard() {
-        let picks = suggestedRecruits().slice(0, 10);
+        let slots = Math.max(0, BOARD_LIMIT - boardCount()),
+          picks = suggestedRecruits().slice(0, slots);
         picks.forEach((r) => (r.t = 1));
-        if (picks.length) say('Added ' + picks.length + ' suggested recruits to your board.', 'Recruiting');
+        F.recruitingView = 'My board';
+        if (picks.length)
+          say(
+            'Added ' +
+              picks.length +
+              ' suggested recruits to your board (' +
+              boardCount() +
+              '/' +
+              BOARD_LIMIT +
+              ').',
+            'Recruiting',
+          );
         save();
         render();
       }
       function target(i) {
         let r = G.rec[i];
         if (!r.t && r.ni) return;
+        if (!r.t && boardCount() >= BOARD_LIMIT) {
+          say('Your recruiting board is full. Remove a recruit before adding another.', 'Recruiting');
+          save();
+          render();
+          return;
+        }
         r.t = r.t ? 0 : 1;
         save();
         render();
       }
       function recruiting() {
         if (P !== null && G.rec[P]) return profile(G.rec[P]);
-        if (tab === 'My board')
+        let views = ['All recruits', 'Suggested', 'My board'],
+          viewNav =
+            '<p>' +
+            views
+              .map((v) =>
+                btn(
+                  `F.recruitingView='${v}';F.pg=0;P=null;render()`,
+                  v === 'My board' ? `My board (${boardCount()}/${BOARD_LIMIT})` : v,
+                  0,
+                  F.recruitingView === v ? 'on' : '',
+                ),
+              )
+              .join('') +
+            '</p>',
+          boardFull = boardCount() >= BOARD_LIMIT,
+          header =
+            '<p>Board: ' +
+            boardCount() +
+            '/' +
+            BOARD_LIMIT +
+            '. Maximum 40 prospects.' +
+            (boardCount() > BOARD_LIMIT
+              ? ' This saved board is over the limit; remove prospects before adding more.'
+              : '') +
+            ' Week 5 commits require an offer, 70+ interest, and a 10-point lead. Scholarships: 40; class limit: 25.</p>' +
+            btn('autoBoard()', 'Fill the board', boardFull || !suggestedRecruits().length);
+        if (F.recruitingView === 'My board')
           return (
-            '<p>Starting Week 5, offered recruits can commit when your interest is 70+ and you lead by at least 10. Scholarships are limited to 40 offers and classes to 25 signees.</p>' +
-            btn('autoBoard()', 'Auto-populate board', !suggestedRecruits().length) +
-            grid(G.rec.filter((r) => r.t))
+            viewNav +
+            header +
+            sel(
+              'boardSort',
+              ['Closest to commit', 'Interest', 'Lead', 'Stars', 'National rank', 'Position'],
+              'Sort board',
+            ) +
+            grid(boardRecruits())
           );
-        if (tab === 'Suggested')
+        if (F.recruitingView === 'Suggested')
           return (
-            '<p>Recommended prospects balance talent, your recruiting position, home-state ties, and roster needs. Add players individually or fill your board with the top 10.</p>' +
-            btn('autoBoard()', 'Auto-populate board', !suggestedRecruits().length) +
-            grid(suggestedRecruits())
+            viewNav +
+            header +
+            '<p>Suggested prospects balance talent, interest, home-state ties, and roster needs.</p>' +
+            grid(suggestedRecruits().slice(0, 20))
           );
         let l = G.rec.filter(
           (r) =>
@@ -999,6 +1276,8 @@ Wake Forest|Matt Entz|74|9e7e38`
         let n = Math.max(1, Math.ceil(l.length / 20));
         F.pg = Math.min(F.pg, n - 1);
         return (
+          viewNav +
+          header +
           sel('stars', ['All', 5, 4, 3], 'Stars') +
           sel('pos', ['All', ...POS], 'Position') +
           sel('state', ['All', ...GEO.map((g) => g.c).sort()], 'State') +
@@ -1009,19 +1288,66 @@ Wake Forest|Matt Entz|74|9e7e38`
         );
       }
 
-      const N = { QB: 1, RB: 1, WR: 3, OL: 5, DL: 4, LB: 3, DB: 4 },
-        YR = ['', 'Fr', 'So', 'Jr', 'Sr'];
-      const man = (pos, ovr, yr, h) => ({
+      const MAX_SEASONS = 5,
+        MAX_AGE = 25,
+        BOARD_LIMIT = 40,
+        YR = ['', 'Fr', 'So', 'Jr', 'Sr', '5th'];
+      let playerSerial = 0;
+      const playerId = () => 'player-' + ++playerSerial;
+      function rosterProfile(team) {
+        let tier = ROSTER_CONFIG.prestigeTiers.find((x) => team.p >= x.minPrestige),
+          override = ROSTER_CONFIG.teamOverrides?.[team.n] || {},
+          homeState = HOME[team.n],
+          region = REGION_BY_STATE[homeState];
+        if (!tier) throw new Error('No roster profile for ' + team.n + '.');
+        return {
+          ...tier,
+          ...override,
+          positionBias: { ...(tier.positionBias || {}), ...(override.positionBias || {}) },
+          homeState,
+          regionalBag: (REGIONAL_BAGS[region] || []).filter((x) => x.c !== homeState),
+        };
+      }
+      function playerHometown(profile) {
+        let roll = Math.random();
+        if (profile.homeState && roll < profile.homeStateShare) return profile.homeState;
+        if (
+          roll < profile.homeStateShare + profile.regionalShare &&
+          profile.regionalBag.length
+        )
+          return pick(profile.regionalBag).c;
+        return pick(BAG).c;
+      }
+      const man = (pos, ovr, yr, h, team = school(), profile = rosterProfile(team)) => ({
+        id: playerId(),
         n: name(),
         pos,
         ovr: Math.max(40, Math.min(99, Math.round(ovr))),
         yr,
-        h: h || (Math.random() < 0.4 ? HOME[school().n] : pick(BAG).c),
+        age: 17 + yr,
+        seasonsUsed: yr - 1,
+        approvedWaiverSeasons: 0,
+        h: h || playerHometown(profile),
         out: 0,
         w: R(0, 3),
         m: R(55, 80),
       });
-      const at = (k) => G.players.filter((x) => x.pos === k),
+      const eligible = (x) =>
+          Number.isInteger(x.age) &&
+          x.age >= 0 &&
+          Number.isInteger(x.seasonsUsed) &&
+          x.seasonsUsed >= 0 &&
+          x.age < MAX_AGE &&
+          x.seasonsUsed < MAX_SEASONS + Math.max(0, x.approvedWaiverSeasons || 0),
+        seasonsRemaining = (x) =>
+          Math.max(
+            0,
+            Math.min(
+              MAX_SEASONS + Math.max(0, x.approvedWaiverSeasons || 0) - x.seasonsUsed,
+              MAX_AGE - x.age,
+            ),
+          ),
+        at = (k) => G.players.filter((x) => x.pos === k && eligible(x)),
         conf = () => CONF[school().n];
       function rate() {
         POS.forEach((k) => {
@@ -1039,7 +1365,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         });
       }
       const caps = () => ['QB', 'WR', 'OL', 'DL'].map((k) => at(k).find((x) => x.cap));
-      const starts = (x) => at(x.pos).indexOf(x) < N[x.pos];
+      const starts = (x) => eligible(x) && at(x.pos).indexOf(x) < N[x.pos];
       const WHY = [
         'wants a better NIL deal',
         'wants to win more',
@@ -1048,7 +1374,7 @@ Wake Forest|Matt Entz|74|9e7e38`
       ];
       let Q = null;
       function moods(win) {
-        G.players.forEach((x) => {
+        G.players.filter(eligible).forEach((x) => {
           let on = starts(x),
             d = (win ? 1 : -2) + (on ? 2 : x.w === 2 ? -5 : x.yr > 2 ? -2 : -1);
           if (x.w === 0) d += x.nil ? 1 : x.ovr >= 80 ? -3 : -1;
@@ -1072,7 +1398,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         });
       }
       function talk(t) {
-        let x = G.players.find((p) => p.n === Q),
+        let x = G.players.find((p) => p.id === Q),
           cost = t === 'coach' ? 2 : 1,
           g = 0;
         x.d = x.d || {};
@@ -1103,18 +1429,18 @@ Wake Forest|Matt Entz|74|9e7e38`
         render();
       }
       function talkTo(i) {
-        Q = G.players[i].n;
+        Q = G.players[i].id;
         render();
         scrollTo(0, 0);
       }
       function locker() {
-        let x = Q && G.players.find((p) => p.n === Q);
+        let x = Q && G.players.find((p) => p.id === Q);
         if (x) {
           let b = (t, l, c, no) =>
             btn(`talk('${t}')`, l + ' (' + c + ')', no || G.ap < c || (x.d || {})[t] === G.week);
           return (
             btn('Q=null;render()', 'Back to locker room') +
-            `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall, from ${x.h}. ${starts(x) ? 'Starter' : 'Backup'}.<br>Cares most about: <b>${x.known ? WANT[x.w] : 'unknown, meet with him'}</b>${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>Mood ${x.m}${bar(x.m, x.m < 35 ? 'r' : '')}<p>${x.m < 35 ? 'Transfer risk: he ' + WHY[x.w] + '.' : x.m < 50 ? 'He is restless.' : 'He is settled.'}</p>
+            `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall, age ${x.age}, ${seasonsRemaining(x)} eligibility season${seasonsRemaining(x) === 1 ? '' : 's'} left, from ${x.h}. ${starts(x) ? 'Starter' : 'Backup'}.<br>Cares most about: <b>${x.known ? WANT[x.w] : 'unknown, meet with him'}</b>${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>Mood ${x.m}${bar(x.m, x.m < 35 ? 'r' : '')}<p>${x.m < 35 ? 'Transfer risk: he ' + WHY[x.w] + '.' : x.m < 50 ? 'He is restless.' : 'He is settled.'}</p>
 ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0.4)}${b('play', 'Promise a start', 1, starts(x) || x.prom)}${b('plan', 'Share the title plan', 1)}${b('coach', 'Sit down with coach', 2)}<p>${x.last || ''}</p></div>`
           );
         }
@@ -1131,26 +1457,208 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           '</div>'
         );
       }
-      function makeRoster() {
-        let p = school().p;
-        G.players = POS.flatMap((k) =>
-          Array.from({ length: N[k] * 2 }, (_, i) =>
-            man(k, i < N[k] ? p + R(-9, 5) : p - 9 + R(-8, 3), i < N[k] ? R(2, 4) : R(1, 3)),
-          ).sort((a, b) => b.ovr - a.ovr),
-        );
+      function makeRoster(team = school()) {
+        let profile = rosterProfile(team);
+        return POS.flatMap((k) => {
+          let position = ROSTER_CONFIG.positions[k];
+          return Array.from({ length: ROSTER_SIZES[k] }, () => {
+            let yr = R(1, 5);
+            return man(
+              k,
+              team.p +
+                R(profile.ratingOffsets[0], profile.ratingOffsets[1]) +
+                position.ratingBias +
+                (profile.positionBias[k] || 0) +
+                (profile.ratingAdjustment || 0),
+              yr,
+              undefined,
+              team,
+              profile,
+            );
+          }).sort((a, b) => b.ovr - a.ovr);
+        });
       }
-      function offseason(signed, dev) {
-        let gone = G.players.filter((x) => x.yr < 4 && x.m < 35),
+      function completeRoster(players, team) {
+        let roster = players.filter((x) => x && typeof x === 'object');
+        roster.forEach((x) => {
+          if (typeof x.id !== 'string') x.id = playerId();
+          x.yr = Math.max(1, Math.min(5, Math.floor(Number(x.yr) || 1)));
+          if (!Number.isInteger(x.age)) x.age = 17 + x.yr;
+          x.age = Math.max(0, x.age);
+          if (!Number.isInteger(x.seasonsUsed)) x.seasonsUsed = x.yr - 1;
+          x.seasonsUsed = Math.max(0, x.seasonsUsed);
+          if (!Number.isInteger(x.approvedWaiverSeasons) || x.approvedWaiverSeasons < 0)
+            x.approvedWaiverSeasons = 0;
+          if (!Number.isInteger(x.m)) x.m = 60;
+          if (!Number.isInteger(x.w)) x.w = R(0, 3);
+          if (!Number.isInteger(x.out)) x.out = 0;
+        });
+        roster = roster.filter(eligible).slice(0, ROSTER_LIMIT);
+        let counts = Object.fromEntries(POS.map((k) => [k, roster.filter((x) => x.pos === k).length]));
+        let profile = roster.length < ROSTER_LIMIT ? rosterProfile(team) : null;
+        while (roster.length < ROSTER_LIMIT) {
+          let pos = POS.find((k) => counts[k] < ROSTER_SIZES[k]) || POS[roster.length % POS.length],
+            position = ROSTER_CONFIG.positions[pos],
+            yr = R(1, 5),
+            walkOn = Object.assign(
+              man(
+                pos,
+                team.p +
+                  R(profile.ratingOffsets[0], profile.ratingOffsets[1]) +
+                  position.ratingBias +
+                  (profile.positionBias[pos] || 0) +
+                  (profile.ratingAdjustment || 0) +
+                  ROSTER_CONFIG.walkOnRatingOffset,
+                yr,
+                undefined,
+                team,
+                profile,
+              ),
+              { walkOn: true },
+            );
+          roster.push(walkOn);
+          counts[pos]++;
+        }
+        return roster;
+      }
+      function ensureLeagueRosters() {
+        let savedRosters = G.rosters && typeof G.rosters === 'object' ? G.rosters : {},
+          legacyPlayers = Array.isArray(G.players) ? G.players : null,
+          migratingLegacy = G.rosterVersion !== 1 && !Object.keys(savedRosters).length;
+        playerSerial = Math.max(
+          playerSerial,
+          ...Object.values(savedRosters)
+            .filter(Array.isArray)
+            .flat()
+            .concat(legacyPlayers || [])
+            .map((x) => Number(String(x.id || '').replace('player-', '')) || 0),
+        );
+        G.rosters = Object.fromEntries(
+          SCHOOLS.map((team) => {
+            let players = Array.isArray(savedRosters[team.n])
+              ? savedRosters[team.n]
+              : team.n === school().n && legacyPlayers
+                ? legacyPlayers
+                : makeRoster(team);
+            return [team.n, completeRoster(players, team)];
+          }),
+        );
+        G.players = G.rosters[school().n];
+        if (migratingLegacy) {
+          (G.caps || []).forEach((c) => {
+            let player = G.players.find((x) => x.n === c.n);
+            if (player) {
+              player.cap = 1;
+              player.m = c.m;
+            }
+          });
+        }
+        G.rosterVersion = 1;
+        captains();
+        if (Array.isArray(G.rec))
+          G.rec.forEach((r) => {
+            if (r.st === 'won' && !r.committedTo) r.committedTo = school().n;
+            else if (r.st === 'lost' && !r.committedTo) r.committedTo = r.rv;
+          });
+      }
+      function expectedReturners(players) {
+        return players.filter(
+          (x) =>
+            eligible(x) &&
+            x.m >= 35 &&
+            x.age + 1 < MAX_AGE &&
+            x.seasonsUsed + 1 < MAX_SEASONS + x.approvedWaiverSeasons,
+        ).length;
+      }
+      function classSlots(teamName) {
+        if (!G.rosters[teamName]) return 0;
+        let players = G.rosters[teamName],
+          committed = G.rec.filter((r) => r.committedTo === teamName).length;
+        return Math.max(0, Math.min(25, ROSTER_LIMIT - expectedReturners(players)) - committed);
+      }
+      const recruitingSlots = (teamName) =>
+        Math.max(0, classSlots(teamName) - (teamName === school().n ? 4 : 0));
+      function commitRecruit(r, teamName) {
+        r.st = teamName === school().n ? 'won' : 'lost';
+        r.committedTo = teamName;
+      }
+      function assignCpuRecruits() {
+        let signed = G.rec.filter((r) => r.committedTo && r.committedTo !== school().n);
+        let signedCounts = {};
+        signed.forEach((r) => {
+          signedCounts[r.committedTo] ||= {};
+          signedCounts[r.committedTo][r.pos] = (signedCounts[r.committedTo][r.pos] || 0) + 1;
+        });
+        let teams = SCHOOLS.filter((team) => team.n !== school().n).map((team) => ({
+          team,
+          slots: classSlots(team.n),
+          needs: Object.fromEntries(
+            POS.map((pos) => [
+              pos,
+              Math.max(0, POSITION_TARGETS[pos] - (signedCounts[team.n]?.[pos] || 0)),
+            ]),
+          ),
+        }));
+        G.rec
+          .filter((r) => !r.st)
+          .sort((a, b) => b.rt - a.rt)
+          .forEach((r) => {
+            let target = null,
+              best = -Infinity;
+            teams.forEach((candidate) => {
+              if (!candidate.slots) return;
+              let team = candidate.team,
+                teamRegion = REGION_BY_STATE[HOME[team.n]],
+                recruitRegion = REGION_BY_STATE[r.h],
+                score =
+                  team.p * TEAM_FIT.prestigeWeight +
+                  (HOME[team.n] === r.h
+                    ? TEAM_FIT.sameStateBonus
+                    : teamRegion === recruitRegion
+                      ? TEAM_FIT.sameRegionBonus
+                      : 0) +
+                  Math.min(
+                    TEAM_FIT.maxPositionNeedBonus,
+                    candidate.needs[r.pos] * TEAM_FIT.positionNeedBonus,
+                  ) +
+                  (hash(r, team.n) % TEAM_FIT.variation) +
+                  (team.n === r.rv
+                    ? TEAM_FIT.rivalCommitBonus + r.them * TEAM_FIT.rivalInterestWeight
+                    : 0);
+              if (score > best) {
+                best = score;
+                target = candidate;
+              }
+            });
+            if (target) {
+              commitRecruit(r, target.team.n);
+              target.slots--;
+              target.needs[r.pos] = Math.max(0, target.needs[r.pos] - 1);
+            }
+          });
+      }
+      function incomingPlayer(r, team) {
+        return Object.assign(man(r.pos, 55 + r.stars * 5 + pot(r), 1, r.h, team), {
+          n: r.n,
+          age: r.age || 18,
+          seasonsUsed: 0,
+          approvedWaiverSeasons: 0,
+          stars: r.stars,
+          w: r.want,
+          m: 75,
+        });
+      }
+      function offseason(players, signed, dev, team) {
+        let gone = players.filter((x) => eligible(x) && x.m < 35),
           left = gone.map((x) => x.n + ' (' + WHY[x.w] + ')'),
-          grads = G.players.filter((x) => x.yr >= 4).length;
-        G.players = G.players.filter((x) => x.yr < 4 && x.m >= 35);
-        G.players.forEach((x) => {
+          staying = players.filter((x) => eligible(x) && x.m >= 35);
+        staying.forEach((x) => {
           x.nil = x.prom = 0;
           x.d = {};
           x.m = cl((x.m + 60) / 2);
-        });
-        G.players.forEach((x) => {
-          x.yr++;
+          x.age++;
+          x.seasonsUsed++;
+          x.yr = Math.min(5, x.yr + 1);
           x.out = 0;
           x.ovr = Math.min(
             99,
@@ -1159,34 +1667,23 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               Math.max(0, boost(['QB', 'RB', 'WR', 'OL'].includes(x.pos) ? 'OC' : 'DC', 68, 9)),
           );
         });
-        signed.forEach((r) =>
-          G.players.push(
-            Object.assign(man(r.pos, 55 + r.stars * 5 + pot(r), 1, r.h), {
-              n: r.n,
-              stars: r.stars,
-              w: r.want,
-              m: 75,
-            }),
-          ),
+        let eligiblePlayers = staying.filter(eligible),
+          grads = staying.length - eligiblePlayers.length,
+          newcomers = signed
+            .slice(0, ROSTER_LIMIT - eligiblePlayers.length)
+            .map((r) => incomingPlayer(r, team)),
+          roster = completeRoster(eligiblePlayers.concat(newcomers), team);
+        roster = POS.flatMap((k) =>
+          roster.filter((x) => x.pos === k).sort((a, b) => b.ovr - a.ovr),
         );
-        POS.forEach((k) => {
-          while (at(k).length < N[k] * 2)
-            G.players.push(man(k, school().p - 16 + R(-4, 6), R(1, 3)));
-          let keep = at(k)
-            .sort((a, b) => b.ovr - a.ovr)
-            .slice(0, N[k] * 2 + 2);
-          G.players = G.players.filter((x) => x.pos !== k).concat(keep);
-        });
-        rate();
-        captains();
-        return [left, grads];
+        return [roster, left, grads];
       }
-      function up(n) {
+      function up(id) {
         let l = G.players,
-          i = l.findIndex((x) => x.n === n),
+          i = l.findIndex((x) => x.id === id),
           j = i - 1;
-        while (j >= 0 && l[j].pos !== l[i].pos) j--;
-        if (j < 0) return;
+        while (j >= 0 && (!eligible(l[j]) || l[j].pos !== l[i].pos)) j--;
+        if (i < 0 || !eligible(l[i]) || j < 0) return;
         [l[i], l[j]] = [l[j], l[i]];
         rate();
         save();
@@ -1267,7 +1764,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         );
       }
       function injuries() {
-        G.players.forEach((x) => {
+        G.players.filter(eligible).forEach((x) => {
           if (x.out) {
             if (!--x.out) post(x.n + ' (' + x.pos + ') is cleared to return.', 'Injury');
           } else if (Math.random() < 0.012) {
@@ -1391,8 +1888,30 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           '.</p>'
         );
       }
+      function leagueRosterPage() {
+        let teamName = SCHOOLS.some((x) => x.n === F.team) ? F.team : school().n,
+          teamRoster = G.rosters[teamName] || [];
+        return (
+          `<label>School <select onchange="F.team=this.value;render()">${SCHOOLS.map((x) => `<option value="${x.n}" ${x.n === teamName ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label>` +
+          `<p>${teamName}: ${teamRoster.length} players (105-player maximum). Fictional roster; eligibility reflects each player's age and seasons used.</p>` +
+          tbl(
+            ['Player', 'Pos', 'Class', 'Age', 'Seasons left', 'OVR', 'Home', 'Status'],
+            teamRoster.filter(eligible).map((x) => [
+              x.n,
+              x.pos,
+              YR[x.yr],
+              x.age,
+              seasonsRemaining(x),
+              x.ovr,
+              x.h,
+              x.out ? 'Out ' + x.out + 'w' : 'Eligible',
+            ]),
+          )
+        );
+      }
       function program() {
         if (tab === 'Playoff') return bracket();
+        if (tab === 'League rosters') return leagueRosterPage();
         if (tab === 'Depth chart')
           return (
             `<p class="d">Bold players start. Use Move up to change the order. Team power ${Math.round(power())}, morale ${morale()}.</p><div class="grid">` +
@@ -1403,7 +1922,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
                 )
                   .map(
                     (x, i) =>
-                      `<div>${i < N[k] ? '<b>' : ''}${x.n}${i < N[k] ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.n}')`, 'Move up') : ''}</div>`,
+                      `<div>${i < N[k] ? '<b>' : ''}${x.n}${i < N[k] ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.id}')`, 'Move up') : ''}</div>`,
                   )
                   .join('')}</div>`,
             ).join('') +
@@ -1416,7 +1935,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           return (
             sel('rs', ['position', 'overall', 'class'], 'Sort') +
             tbl(
-              ['Player', 'Pos', 'Class', 'OVR', 'Home', 'Role', 'Status'],
+              ['Player', 'Pos', 'Class', 'Age', 'Seasons left', 'OVR', 'Home', 'Role', 'Status'],
               l.map((x) => {
                 let i = at(x.pos).indexOf(x),
                   c = x.cap;
@@ -1424,6 +1943,8 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
                   x.n + (c ? ' (C)' : ''),
                   x.pos,
                   YR[x.yr],
+                  x.age,
+                  seasonsRemaining(x),
                   x.ovr,
                   x.h,
                   i < N[x.pos] ? 'Starter' : 'Backup',
@@ -1541,7 +2062,10 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         }
         if (type === 'call' || type === 'visit' || type === 'campus') g += boost('REC', 68, 6);
         G.ap -= cost;
-        if (!r.ni) r.t = 1;
+        if (!r.ni) {
+          if (r.t || boardCount() < BOARD_LIMIT) r.t = 1;
+          else if (type === 'reach') note += '; your board is full, so he was not added';
+        }
         r.me = cl(r.me + g);
         r.k = [
           ...(r.k || []),
@@ -1651,6 +2175,14 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         render();
       }
       function play() {
+        if (G.players.some((x) => !eligible(x))) {
+          G.players = completeRoster(G.players.filter(eligible), school());
+          G.rosters[school().n] = G.players;
+          rate();
+          captains();
+          save();
+          return render();
+        }
         let po = G.week > 12,
           oppName = po ? nextPlayoffOpp() : G.sched[G.week - 1];
         let opp =
@@ -1680,7 +2212,6 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         G.boost = cl(G.boost + (win ? 2 : -3));
         moods(win);
         simulateRecruitingWeek(win);
-        let committed = G.rec.filter((r) => r.st === 'won').length;
         G.rec.forEach((r) => {
           if (r.st) return;
           if (r.t && !r.ni && !r.st && G.week > 6 && r.them > r.me + 30 && Math.random() < 0.3) {
@@ -1688,12 +2219,18 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             say(r.n + ' tells you he is no longer interested.', 'Recruiting');
           }
           if (G.week >= 5) {
-            if (r.t && r.of && !r.ni && committed < 25 && r.me >= 70 && r.me >= r.them + 10) {
-              r.st = 'won';
-              committed++;
+            if (
+              r.t &&
+              r.of &&
+              !r.ni &&
+              recruitingSlots(school().n) > 0 &&
+              r.me >= 70 &&
+              r.me >= r.them + 10
+            ) {
+              commitRecruit(r, school().n);
               say(r.n + ' commits to you!');
-            } else if (r.them >= 80 && r.them > r.me + 10) {
-              r.st = 'lost';
+            } else if (r.them >= 80 && r.them > r.me + 10 && classSlots(r.rv) > 0) {
+              commitRecruit(r, r.rv);
               r.t && say(r.n + ' commits to ' + r.rv + '.');
             }
           }
@@ -1734,17 +2271,41 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         let c = ratings(G.coach);
         G.done = true;
         G.event = null;
-        let committed = G.rec.filter((r) => r.st === 'won').length;
+        let slots = recruitingSlots(school().n);
         G.rec.forEach((r) => {
-          if (!r.st) {
-            let signed = r.t && r.of && !r.ni && r.me >= 45 && r.me > r.them && committed < 25;
-            r.st = signed ? 'won' : 'lost';
-            if (signed) committed++;
+          if (!r.st && slots > 0 && r.t && r.of && !r.ni && r.me >= 45 && r.me > r.them) {
+            commitRecruit(r, school().n);
+            slots--;
           }
         });
+        assignCpuRecruits();
         let signed = G.rec.filter((r) => r.st === 'won');
+        let signingsBySchool = Object.fromEntries(SCHOOLS.map((team) => [team.n, []]));
+        G.rec.forEach((r) => {
+          if (r.committedTo && signingsBySchool[r.committedTo])
+            signingsBySchool[r.committedTo].push(r);
+        });
         let hon = honors(),
-          [left, grads] = offseason(signed, c.dev);
+          left = [],
+          grads = 0;
+        SCHOOLS.forEach((team) => {
+          let teamSigned = signingsBySchool[team.n],
+            dev = team.n === school().n ? c.dev : ratings(team.coach).dev,
+            [players, transfers, graduates] = offseason(
+              G.rosters[team.n] || [],
+              teamSigned,
+              dev,
+              team,
+            );
+          G.rosters[team.n] = players;
+          if (team.n === school().n) {
+            left = transfers;
+            grads = graduates;
+          }
+        });
+        G.players = G.rosters[school().n];
+        rate();
+        captains();
         if (G.champ) G.tr.nat++;
         let moves = carousel();
         makePortal();
@@ -1844,7 +2405,15 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           .join('')}</div>${G && G.hist.length ? '<h2>Career</h2>' + G.hist.join('<br>') : ''}`;
       }
       function openTab(t) {
-        tab = t;
+        let recruitingViews = {
+          Rankings: 'All recruits',
+          Suggested: 'Suggested',
+          'My board': 'My board',
+        };
+        if (recruitingViews[t]) {
+          tab = 'Recruiting';
+          F.recruitingView = recruitingViews[t];
+        } else tab = t;
         P = null;
         Q = null;
         render();
@@ -1861,22 +2430,14 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           qb = at('QB').find((x) => !x.out) || at('QB')[0],
           best = [...G.players].sort((a, b) => b.ovr - a.ovr)[0],
           hurt = G.players.filter((x) => x.out).length,
-          sad = [...caps()].sort((a, b) => a.m - b.m)[0],
-          top = G.rec.filter((x) => !x.st && !x.ni)[0];
+          sad = [...caps()].sort((a, b) => a.m - b.m)[0];
         return (
           '<div class="grid">' +
           [
             [
-              'Rankings',
-              G.rec.length + ' recruits in the class.',
-              top
-                ? 'Top open and listening: ' + top.n + ', ' + top.pos + ' ' + top.stars + '★'
-                : 'No open recruits.',
-            ],
-            [
-              'My board',
-              board.length + ' on your board, ' + won + ' committed.',
-              G.rec.filter((x) => x.of).length + ' of 40 offers sent.',
+              'Recruiting',
+              G.rec.length + ' recruits; board ' + board.length + '/' + BOARD_LIMIT + '.',
+              won + ' committed; ' + G.rec.filter((x) => x.of).length + ' of 40 offers sent.',
             ],
             [
               'Relationships',
@@ -2013,13 +2574,12 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           '<p>' +
           [
             'Overview',
-            'Rankings',
-            'Suggested',
-            'My board',
+            'Recruiting',
             'Locker room',
             'Relationships',
             'Depth chart',
             'Roster',
+            'League rosters',
             'Standings',
             'Playoff',
             'Staff',
@@ -2029,7 +2589,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             .map((t) => btn(`tab='${t}';P=null;Q=null;render()`, t, 0, t === tab ? 'on' : ''))
             .join('') +
           '</p>';
-        if (['Rankings', 'Suggested', 'My board'].includes(tab)) h += recruiting();
+        if (tab === 'Recruiting') h += recruiting();
         if (tab === 'Relationships') {
           let card = (t, v, k, l, cost, note) =>
             `<div class="c"><b>${t}</b> ${v}${bar(v)}<p class="d">${note}</p>${btn(`manage('${k}')`, l + ' (' + cost + ')', G.ap < cost)}</div>`;
@@ -2088,7 +2648,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           await loadRecruitingData();
         } catch (e) {
           app.innerHTML =
-            '<h2>Data failed to load</h2><p>Run this folder from a local HTTP server (for example: <code>python3 -m http.server 8000</code>) so <code>./geo.json</code>, <code>./t247.json</code>, and <code>./recruiting.json</code> can be fetched.</p>';
+            '<h2>Data failed to load</h2><p>Run this folder from a local HTTP server (for example: <code>python3 -m http.server 8000</code>) so the JSON data files can be fetched.</p>';
           return;
         }
         try {
@@ -2096,7 +2656,10 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         } catch (e) {
           G = null;
         }
+        let rosterVersion = G && G.rosterVersion;
         init();
+        let removedFromBoard = G ? trimOverfullBoard() : 0;
+        if (G && (rosterVersion !== 1 || removedFromBoard)) save();
         if (G && Array.isArray(G.players) && G.players.length && G.players[0].w === undefined) {
           G.players.forEach((x) => {
             x.w = R(0, 3);

@@ -2,6 +2,23 @@
   "starCounts": {
     "five": 32
   },
+  "teamFit": {
+    "regions": {
+      "Southeast": ["AL", "FL", "GA", "KY", "MS", "NC", "SC", "TN", "VA", "WV"],
+      "SouthCentral": ["AR", "LA", "OK", "TX"],
+      "Midwest": ["IA", "IL", "IN", "KS", "MI", "MN", "MO", "ND", "NE", "OH", "SD", "WI"],
+      "Northeast": ["CT", "DE", "MA", "MD", "ME", "NH", "NJ", "NY", "PA", "RI", "VT"],
+      "West": ["AK", "AZ", "CA", "CO", "HI", "ID", "MT", "NM", "NV", "OR", "UT", "WA", "WY"]
+    },
+    "prestigeWeight": 0.25,
+    "sameStateBonus": 15,
+    "sameRegionBonus": 6,
+    "rivalCommitBonus": 10,
+    "rivalInterestWeight": 0.1,
+    "positionNeedBonus": 4,
+    "maxPositionNeedBonus": 12,
+    "variation": 36
+  },
   "wants": [
     "NIL money",
     "winning",

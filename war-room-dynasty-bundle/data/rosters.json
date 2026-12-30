@@ -1,0 +1,40 @@
+{
+  "rosterLimit": 105,
+  "positions": {
+    "QB": { "rosterSize": 4, "starters": 1, "recruitingTarget": 2, "ratingBias": 2 },
+    "RB": { "rosterSize": 8, "starters": 1, "recruitingTarget": 3, "ratingBias": 0 },
+    "WR": { "rosterSize": 15, "starters": 3, "recruitingTarget": 5, "ratingBias": 1 },
+    "OL": { "rosterSize": 20, "starters": 5, "recruitingTarget": 7, "ratingBias": 1 },
+    "DL": { "rosterSize": 18, "starters": 4, "recruitingTarget": 6, "ratingBias": 1 },
+    "LB": { "rosterSize": 15, "starters": 3, "recruitingTarget": 4, "ratingBias": 0 },
+    "DB": { "rosterSize": 25, "starters": 4, "recruitingTarget": 5, "ratingBias": 0 }
+  },
+  "prestigeTiers": [
+    {
+      "minPrestige": 85,
+      "ratingOffsets": [-18, 1],
+      "homeStateShare": 0.22,
+      "regionalShare": 0.32
+    },
+    {
+      "minPrestige": 75,
+      "ratingOffsets": [-20, -3],
+      "homeStateShare": 0.28,
+      "regionalShare": 0.34
+    },
+    {
+      "minPrestige": 60,
+      "ratingOffsets": [-22, -5],
+      "homeStateShare": 0.34,
+      "regionalShare": 0.36
+    },
+    {
+      "minPrestige": 0,
+      "ratingOffsets": [-26, -10],
+      "homeStateShare": 0.42,
+      "regionalShare": 0.38
+    }
+  ],
+  "walkOnRatingOffset": -14,
+  "teamOverrides": {}
+}
