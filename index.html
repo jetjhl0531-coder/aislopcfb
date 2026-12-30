@@ -526,22 +526,155 @@ Wake Forest|Matt Entz|74|9e7e38`
           });
         return { _p: 1, k: PACK_KEYS, t };
       };
+      const MAX_SAVE_SIZE = 20 * 1024 * 1024;
+      const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+      const isInt = (v, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+        Number.isSafeInteger(v) && v >= min && v <= max;
+      const isText = (v) => typeof v === 'string' && v.length > 0;
+      const isTeam = (v) => SCHOOLS.some((team) => team.n === v);
+      const isState = (v) => typeof v === 'string' && Object.hasOwn(REGION_BY_STATE, v);
+      const isFlag = (v) => v === true || v === false || v === 0 || v === 1;
+      const optional = (v, check) => v === undefined || check(v);
+      const listOf = (v, check, max = Infinity) =>
+        Array.isArray(v) && v.length <= max && v.every(check);
+      const textList = (v) => listOf(v, (x) => typeof x === 'string');
+
+      // Saves contain plain game data, never HTML. Reject markup/attribute delimiters
+      // and prototype-manipulating keys before unpacking or rendering any imported value.
+      // Apostrophes and ampersands in legitimate names (e.g. O'Brien, Texas A&M) are fine.
+      function checkSaveTree(v, depth = 0) {
+        if (depth > 32) throw new Error('Save is nested too deeply.');
+        if (typeof v === 'string') {
+          if (/[<"\u0000-\u001f]/.test(v)) throw new Error('Unsafe text in save.');
+        } else if (typeof v === 'number') {
+          if (!Number.isFinite(v)) throw new Error('Invalid number in save.');
+        } else if (v && typeof v === 'object') {
+          for (const [key, value] of Object.entries(v)) {
+            if (['__proto__', 'constructor', 'prototype'].includes(key) || /[<"\u0000-\u001f]/.test(key))
+              throw new Error('Unsafe key in save.');
+            checkSaveTree(value, depth + 1);
+          }
+        }
+      }
       const unpackSave = (g) => {
         if (g && g.rosters && g.rosters._p === 1) {
-          let keys = g.rosters.k,
-            out = {};
-          for (let team in g.rosters.t)
-            out[team] = g.rosters.t[team].map((row) => {
+          const { k: keys, t: teams } = g.rosters;
+          if (!Array.isArray(keys) || keys.length !== PACK_KEYS.length ||
+              !keys.every((k, i) => k === PACK_KEYS[i]) || !isRecord(teams))
+            throw new Error('Invalid packed roster format.');
+          let out = {};
+          for (const [team, rows] of Object.entries(teams)) {
+            if (!isTeam(team) || !Array.isArray(rows) || rows.length > ROSTER_LIMIT)
+              throw new Error('Invalid packed roster.');
+            out[team] = rows.map((row) => {
+              if (!Array.isArray(row) || row.length < keys.length || row.length > keys.length + 1)
+                throw new Error('Invalid packed player.');
+              const extra = row[keys.length];
+              if (extra !== undefined && (!isRecord(extra) || Object.keys(extra).some((k) => keys.includes(k))))
+                throw new Error('Invalid packed player fields.');
               let p = {};
               keys.forEach((k, i) => {
                 if (row[i] !== null) p[k] = row[i];
               });
-              return row.length > keys.length ? Object.assign(p, row[keys.length]) : p;
+              return Object.assign(p, extra);
             });
+          }
           g.rosters = out;
         }
         return g;
       };
+      // Validate the shapes and types used by game calculations and HTML/handler
+      // interpolation. Fields added by older roster migrations may be absent.
+      function verifySave(g) {
+        const rating = (v) => isInt(v, 0, 100),
+          week = (v) => isInt(v, 0, 20),
+          want = (v) => isInt(v, 0, 3),
+          flag = (v) => optional(v, isFlag),
+          finite = (v) => typeof v === 'number' && Number.isFinite(v),
+          player = (p) => isRecord(p) && isText(p.n) && POS.includes(p.pos) &&
+            rating(p.ovr) && isInt(p.yr, 1, 5) && isState(p.h) &&
+            optional(p.id, (id) => typeof id === 'string' && /^player-[1-9][0-9]*$/.test(id) &&
+              isInt(Number(id.slice(7)), 1, Number.MAX_SAFE_INTEGER - 1000000)) &&
+            optional(p.age, (v) => isInt(v, 0, 100)) &&
+            optional(p.seasonsUsed, isInt) && optional(p.approvedWaiverSeasons, isInt) &&
+            optional(p.out, week) && optional(p.w, want) && optional(p.m, rating) &&
+            optional(p.prom, week) && flag(p.cap) && flag(p.nil) && flag(p.known) &&
+            flag(p.walkOn) && optional(p.last, (v) => typeof v === 'string') &&
+            optional(p.d, (v) => isRecord(v) && Object.values(v).every(week)),
+          roster = (v) => listOf(v, player, ROSTER_LIMIT) &&
+            new Set(v.filter((p) => p.id !== undefined).map((p) => p.id)).size ===
+              v.filter((p) => p.id !== undefined).length,
+          recruit = (r, i) => isRecord(r) && isText(r.n) && POS.includes(r.pos) &&
+            isState(r.h) && isText(r.city) && isTeam(r.rv) &&
+            isInt(r.stars, 3, 5) && isInt(r.rt, 0, 1000) &&
+            r.nr === i + 1 && isInt(r.pr, 1) && isInt(r.sr, 1) &&
+            want(r.want) && rating(r.me) && rating(r.them) && finite(r.ask) && r.ask >= 0 &&
+            ['', 'won', 'lost'].includes(r.st) && optional(r.committedTo, isTeam) &&
+            optional(r.k, textList) && flag(r.t) && flag(r.ni) && flag(r.of) &&
+            flag(r.paid) && flag(r.sc) && optional(r.known, (v) => isFlag(v) || isInt(v)) &&
+            optional(r.age, (v) => isInt(v, 16, 25)) &&
+            [r.lw, r.cw, r.pw, r.tries].every((v) => optional(v, (n) => isInt(n))),
+          record = (v) => Array.isArray(v) && v.length === 4 && v.every((x) => isInt(x)),
+          teamList = (v) => listOf(v, isTeam) && new Set(v).size === v.length,
+          pairs = (v) => listOf(v, (p) => Array.isArray(p) && p.length === 2 && teamList(p), 8),
+          bracket = (b) => isRecord(b) && teamList(b.seeds) && b.seeds.length === 24 &&
+            isInt(b.round, 1, 6) && isInt(b.me, -1, 23) &&
+            pairs(b.r1) && pairs(b.r2) && pairs(b.r3) && pairs(b.r4) &&
+            optional(b.r5, pairs) && optional(b.champ, isTeam) &&
+            [b.r1, b.r2, b.r3, b.r4, b.r5][Math.min(b.round, 5) - 1]?.length ===
+              [8, 8, 4, 2, 1][Math.min(b.round, 5) - 1],
+          event = (e) => isRecord(e) && isText(e.t) && listOf(e.o,
+            (o) => Array.isArray(o) && o.length === 2 && isText(o[0]) && isRecord(o[1]) &&
+              Object.entries(o[1]).every(([k, v]) =>
+                ['nil', 'cap', 'trust', 'ad', 'boost', 'ap', 'r'].includes(k) ? finite(v) :
+                  k === 'rid' && isInt(v, 0, g.rec.length - 1)) &&
+              (!o[1].r || isInt(o[1].rid, 0, g.rec.length - 1)), 10),
+          trophies = (t) => isRecord(t) && isInt(t.nat) && textList(t.conf) &&
+            textList(t.awards) && textList(t.picks) && optional(t.classes, textList) &&
+            Array.isArray(t.riv) && t.riv.length === 2 && t.riv.every((v) => isInt(v)),
+          portalPlayer = (x) => isRecord(x) && isText(x.n) && POS.includes(x.pos) &&
+            isInt(x.yr, 1, 5) && rating(x.ovr) && want(x.w) && isTeam(x.from) &&
+            isState(x.h) && ['', 'Signed', 'Said no', 'No roster spot'].includes(x.s) &&
+            optional(x.age, (v) => isInt(v, 16, 25)) &&
+            optional(x.seasonsUsed, isInt) && optional(x.approvedWaiverSeasons, isInt);
+        if (!isRecord(g) || !isInt(g.s, 0, SCHOOLS.length - 1) || !isInt(g.year, 1) ||
+            !isText(g.coach) || !isInt(g.week, 1, 17) || !isInt(g.ap, 0, 20) ||
+            !finite(g.nil) || g.nil < 0 || ![g.trust, g.ad, g.boost].every(rating) ||
+            ![g.w, g.l, g.po].every((v) => isInt(v)) || !isFlag(g.done) || !flag(g.fired) ||
+            !roster(g.players) || !Array.isArray(g.rec) || !g.rec.length ||
+            g.rec.length > 3000 || !g.rec.every(recruit) ||
+            !isRecord(g.std) || !SCHOOLS.every((team) => record(g.std[team.n])) ||
+            !listOf(g.sched, isTeam, 12) || g.sched.length !== 12 ||
+            !textList(g.hist) || !textList(g.log) ||
+            !listOf(g.news, (x) => isRecord(x) && week(x.w) && isText(x.t) && isText(x.tag)) ||
+            !optional(g.roster, (v) => isRecord(v) && Object.entries(v).every(([k, n]) => POS.includes(k) && rating(n))) ||
+            !optional(g.rosters, (v) => isRecord(v) &&
+              Object.entries(v).every(([team, players]) => isTeam(team) && roster(players))) ||
+            !optional(g.staff, (v) => isRecord(v) && Object.entries(v).every(([k, x]) =>
+              Object.hasOwn(POOL, k) && isRecord(x) && isText(x.n) && rating(x.r) && finite(x.c))) ||
+            !optional(g.hc, (v) => isRecord(v) && Object.entries(v).every(([k, c]) =>
+              /^(0|[1-9][0-9]*)$/.test(k) && isInt(Number(k), 0, SCHOOLS.length - 1) && isText(c))) ||
+            !optional(g.tr, trophies) || !flag(g.champ) ||
+            !optional(g.caps, (v) => listOf(v, (x) => isRecord(x) && isText(x.n) && rating(x.m))) ||
+            !(g.event == null || event(g.event)) ||
+            !(g.champs == null || (isRecord(g.champs) && Object.entries(g.champs).every(([c, team]) =>
+              c !== 'Independent' && isTeam(team) && CONF[team] === c))) ||
+            !(g.bracket == null || bracket(g.bracket)) ||
+            (!g.done && g.week > 12 && (!g.bracket || g.bracket.round > 5)) ||
+            !optional(g.offers, teamList) || !optional(g.portal, (v) => listOf(v, portalPlayer, 24)) ||
+            !optional(g.tp, (v) => isInt(v, 0, 8)) ||
+            !optional(g.cands, (v) => listOf(v, (x) => isRecord(x) && isTeam(x.n) && isText(x.coach), 3)) ||
+            !optional(g.report, textList) || (g.done && (!g.report || !g.cands)))
+          throw new Error('File does not match a War Room save.');
+        return g;
+      }
+      function parseSave(text) {
+        if (typeof text !== 'string' || text.length > MAX_SAVE_SIZE)
+          throw new Error('Save file is too large.');
+        const parsed = JSON.parse(text);
+        checkSaveTree(parsed);
+        return verifySave(unpackSave(parsed));
+      }
       const serializeSave = (g) => JSON.stringify(g && g.rosters ? { ...g, rosters: packRosters(g.rosters) } : g);
       const warnSave = (on) => {
         let el = document.getElementById('saveWarn');
@@ -561,8 +694,10 @@ Wake Forest|Matt Entz|74|9e7e38`
             G.rosters[SCHOOLS[G.s].n] = G.players;
           localStorage.warroom2 = serializeSave(G);
           warnSave(false);
+          return true;
         } catch (e) {
           warnSave(true);
+          return false;
         }
       };
       function exportSave() {
@@ -597,28 +732,21 @@ Wake Forest|Matt Entz|74|9e7e38`
       function importSave(el) {
         let file = el.files && el.files[0];
         if (!file) return;
+        const fail = (reason = 'invalid or unsupported War Room save') => {
+          saveMsg = 'Import failed: ' + reason + '. Your current dynasty was kept.';
+          el.value = '';
+          render();
+        };
+        if (file.size > MAX_SAVE_SIZE) return fail('save exceeds 20 MB');
         let reader = new FileReader();
+        reader.onerror = () => fail('could not read the file');
         reader.onload = () => {
+          const previous = G, serial = playerSerial, coaches = SCHOOLS.map((x) => x.coach);
+          let reason;
           try {
-            let parsed = unpackSave(JSON.parse(reader.result));
-            let valid =
-              parsed &&
-              typeof parsed === 'object' &&
-              Number.isInteger(parsed.s) &&
-              SCHOOLS[parsed.s] &&
-              typeof parsed.year === 'number' &&
-              Array.isArray(parsed.players) &&
-              Array.isArray(parsed.rec) &&
-              parsed.std &&
-              typeof parsed.std === 'object';
-            if (!valid) {
-              saveMsg = 'Import failed: file does not match a War Room save.';
-              return render();
-            }
-            G = parsed;
+            G = parseSave(reader.result);
             init();
             let removed = trimOverfullBoard();
-            save();
             saveMsg =
               'Imported ' +
               school().n +
@@ -627,9 +755,16 @@ Wake Forest|Matt Entz|74|9e7e38`
               ') save.' +
               (removed ? ' Removed ' + removed + ' prospects to meet the 40-player board limit.' : '');
             render();
+            if (!save()) {
+              reason = 'browser storage is full or blocked';
+              throw new Error(reason);
+            }
+            el.value = '';
           } catch (e) {
-            saveMsg = 'Import failed: invalid JSON file.';
-            render();
+            G = previous;
+            playerSerial = serial;
+            SCHOOLS.forEach((x, i) => (x.coach = coaches[i]));
+            fail(reason);
           }
         };
         reader.readAsText(file);
@@ -1541,9 +1676,7 @@ Wake Forest|Matt Entz|74|9e7e38`
       // Player development, captains, morale, and locker-room conversations.
       function rate() {
         POS.forEach((k) => {
-          let l = at(k)
-            .filter((x) => !x.out)
-            .slice(0, N[k]);
+          let l = starters(k);
           G.roster[k] = cl(
             l.reduce((a, x) => a + x.ovr, 0) / N[k] + ((N[k] - l.length) * 50) / N[k],
           );
@@ -1555,7 +1688,9 @@ Wake Forest|Matt Entz|74|9e7e38`
         });
       }
       const caps = () => ['QB', 'WR', 'OL', 'DL'].map((k) => at(k).find((x) => x.cap));
-      const starts = (x) => eligible(x) && at(x.pos).indexOf(x) < N[x.pos];
+      const starters = (pos, roster = G.players) =>
+        roster.filter((x) => x.pos === pos && eligible(x) && !x.out).slice(0, N[pos]);
+      const starts = (x, roster = G.players) => starters(x.pos, roster).includes(x);
       const WHY = [
         'wants a better NIL deal',
         'wants to win more',
@@ -1939,33 +2074,21 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         G.news.length = Math.min(G.news.length, 80);
       }
       function recap(win, a, b, opp) {
-        let q = at('QB').find((x) => !x.out) || at('QB')[0],
-          r = at('RB').find((x) => !x.out) || at('RB')[0],
-          w = pick(at('WR').slice(0, 3)),
-          d = pick([...at('DL').slice(0, 4), ...at('LB').slice(0, 3), ...at('DB').slice(0, 4)]);
+        let q = starters('QB')[0],
+          r = starters('RB')[0],
+          w = pick(starters('WR')),
+          d = pick([...starters('DL'), ...starters('LB'), ...starters('DB')]),
+          lines = [
+            q && q.n + ' threw for ' + R(win ? 210 : 140, win ? 360 : 270) + ' yards and ' + R(win ? 1 : 0, win ? 4 : 2) + ' TD',
+            r && r.n + ' ran for ' + R(45, 150),
+            w && w.n + ' had ' + R(3, 10) + ' catches',
+            d && d.n + ' made ' + R(4, 12) + ' tackles',
+          ].filter(Boolean);
         post(
           (win
             ? school().n + ' beats ' + opp.n + ' ' + a + '-' + b
             : school().n + ' falls to ' + opp.n + ' ' + a + '-' + b) +
-            '. ' +
-            q.n +
-            ' threw for ' +
-            R(win ? 210 : 140, win ? 360 : 270) +
-            ' yards and ' +
-            R(win ? 1 : 0, win ? 4 : 2) +
-            ' TD, ' +
-            r.n +
-            ' ran for ' +
-            R(45, 150) +
-            ', ' +
-            w.n +
-            ' had ' +
-            R(3, 10) +
-            ' catches and ' +
-            d.n +
-            ' made ' +
-            R(4, 12) +
-            ' tackles.',
+            '.' + (lines.length ? ' ' + lines.join(', ') + '.' : ''),
           'Game',
         );
       }
@@ -2011,10 +2134,13 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
       function field() {
         let all = [...SCHOOLS].sort((a, b) => score(b) - score(a)),
           P4 = ['ACC', 'Big Ten', 'Big 12', 'SEC'],
-          autos = P4.map((c) =>
-            G.champs ? SCHOOLS.find((x) => x.n === G.champs[c]) : table(c)[0],
-          ).concat(all.find((x) => !P4.includes(CONF[x.n]) && CONF[x.n] !== 'Independent')),
-          atl = all.filter((x) => !autos.includes(x)).slice(0, 19);
+          conferences = [...new Set(Object.values(CONF))].filter((c) => c !== 'Independent'),
+          champion = (c) =>
+            SCHOOLS.find((x) => x.n === G.champs?.[c] && CONF[x.n] === c) || table(c)[0],
+          g6 = conferences.filter((c) => !P4.includes(c)).map(champion)
+            .filter(Boolean).sort((a, b) => score(b) - score(a))[0],
+          autos = [...P4.map(champion), g6].filter(Boolean),
+          atl = all.filter((x) => !autos.includes(x)).slice(0, 24 - autos.length);
         const f = all.filter((x) => autos.includes(x) || atl.includes(x));
         f.autos = autos;
         f.out = all.filter((x) => !f.includes(x)).slice(0, 4);
@@ -2128,8 +2254,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           x = roster.find((p) => p.id === Q);
         if (!x)
           return btn('Q=null;render()', 'Back') + '<p>This player is no longer on this roster.</p>';
-        let positionPlayers = roster.filter((p) => p.pos === x.pos && eligible(p)),
-          role = eligible(x) && positionPlayers.indexOf(x) < N[x.pos] ? 'Starter' : 'Backup',
+        let role = starts(x, roster) ? 'Starter' : 'Backup',
           remaining = seasonsRemaining(x),
           status = !eligible(x)
             ? 'Out of eligibility'
@@ -2156,7 +2281,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
                 )
                   .map(
                     (x, i) =>
-                      `<div>${i < N[k] ? '<b>' : ''}${playerLink(x)}${i < N[k] ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.id}')`, 'Move up') : ''}</div>`,
+                      `<div>${starts(x) ? '<b>' : ''}${playerLink(x)}${starts(x) ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.id}')`, 'Move up') : ''}</div>`,
                   )
                   .join('')}</div>`,
             ).join('') +
@@ -2171,8 +2296,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             tbl(
               ['Player', 'Pos', 'Class', 'Age', 'Seasons left', 'OVR', 'Home', 'Role', 'Status'],
               l.map((x) => {
-                let i = at(x.pos).indexOf(x),
-                  c = x.cap;
+                let c = x.cap;
                 return [
                   playerLink(x, x.n + (c ? ' (C)' : '')),
                   x.pos,
@@ -2181,7 +2305,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
                   seasonsRemaining(x),
                   x.ovr,
                   x.h,
-                  i < N[x.pos] ? 'Starter' : 'Backup',
+                  starts(x) ? 'Starter' : 'Backup',
                   x.out ? 'Out ' + x.out + 'w' : 'Mood ' + x.m,
                 ];
               }),
@@ -2744,7 +2868,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           c = conf(),
           place = table(c).findIndex((x) => x.n === me) + 1,
           rank = poll().findIndex((x) => x.n === me) + 1,
-          qb = at('QB').find((x) => !x.out) || at('QB')[0],
+          qb = starters('QB')[0],
           best = [...G.players].sort((a, b) => b.ovr - a.ovr)[0],
           hurt = G.players.filter((x) => x.out).length,
           sad = [...caps()].sort((a, b) => a.m - b.m)[0];
@@ -2774,7 +2898,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             [
               'Depth chart',
               'Team power ' + Math.round(power()) + ', morale ' + morale() + '.',
-              'Starting QB: ' + qb.n + ' (' + qb.ovr + ').',
+              qb ? 'Starting QB: ' + qb.n + ' (' + qb.ovr + ').' : 'No healthy starting QB.',
             ],
             [
               'Roster',
@@ -2977,14 +3101,18 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             '<h2>Data failed to load</h2><p>Run this folder from a local HTTP server (for example: <code>python3 -m http.server 8000</code>) so the JSON data files can be fetched.</p>';
           return;
         }
+        let rosterVersion, removedFromBoard = 0;
         try {
-          G = unpackSave(JSON.parse(localStorage.warroom2 || 'null'));
+          G = localStorage.warroom2 ? parseSave(localStorage.warroom2) : null;
+          rosterVersion = G && G.rosterVersion;
+          init();
+          removedFromBoard = G ? trimOverfullBoard() : 0;
         } catch (e) {
           G = null;
+          SCHOOLS.forEach((x, i) => (x.coach = ORIG[i]));
+          playerSerial = 0;
+          saveMsg = 'Stored dynasty could not be loaded. It was not overwritten.';
         }
-        let rosterVersion = G && G.rosterVersion;
-        init();
-        let removedFromBoard = G ? trimOverfullBoard() : 0;
         if (G && (rosterVersion !== 1 || removedFromBoard)) save();
         if (G && Array.isArray(G.players) && G.players.length && G.players[0].w === undefined) {
           G.players.forEach((x) => {
