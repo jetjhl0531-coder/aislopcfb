@@ -1323,6 +1323,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           return (
             viewNav +
             header +
+            autoPanel() +
             sel(
               'boardSort',
               ['Closest to commit', 'Interest', 'Lead', 'Stars', 'National rank', 'Position'],
@@ -2102,7 +2103,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         return '';
       }
       // Apply recruiting actions and update prospect interest.
-      function act(i, type) {
+      function act(i, type, batch) {
         let r = G.rec[i],
           c = ratings(G.coach),
           cost = { call: 1, visit: 3, campus: 3, nil: 1, offer: 1, scout: 1, reach: 2 }[type] || 2,
@@ -2183,9 +2184,83 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           ...(r.k || []),
           'Week ' + G.week + ': ' + note + (g ? ' (' + (g > 0 ? '+' : '') + g + ')' : ''),
         ].slice(-8);
-        say(r.n + ': ' + note + '.', 'Recruiting');
+        if (!batch) {
+          say(r.n + ': ' + note + '.', 'Recruiting');
+          save();
+          render();
+        }
+        return true;
+      }
+      // Spend weekly actions on the board automatically. Each round gives every open
+      // prospect at most one action, closest to committing first: calls to learn
+      // priorities, then offers, then matching pitches, then NIL and visits.
+      function autoPlan(limit) {
+        let start = G.ap,
+          floor = Math.max(0, G.ap - Math.max(0, Math.floor(limit) || G.ap)),
+          used = {},
+          gap = (r) => Math.max(0, 70 - r.me) + Math.max(0, 10 - (r.me - r.them)),
+          locked = (r) => r.of && r.me >= 70 && r.me - r.them >= 10,
+          list = () =>
+            G.rec
+              .filter((r) => r.t && !r.st && !r.ni && !locked(r))
+              .sort((a, b) => gap(a) - gap(b) || a.nr - b.nr),
+          offers = () => G.rec.filter((x) => x.of).length,
+          choose = (r) => {
+            let room = G.ap - floor;
+            if (r.them - r.me > 35) return null;
+            if (!r.known && r.lw !== G.week && room >= 1) return ['call', 1];
+            if (!r.of && offers() < 40 && room >= 1) return ['offer', 1];
+            if (r.known && r.pw !== G.week && room >= 2) return ['p' + r.want, 2, 'pitch'];
+            if (r.want === 0 && !r.paid && G.nil >= r.ask && room >= 1) return ['nil', 1];
+            if (r.lw !== G.week && room >= 1) return ['call', 1];
+            if (r.want === 3 && G.trust >= 55 && room >= 3) return ['visit', 3];
+            if (room >= 3) return ['campus', 3];
+            return null;
+          };
+        for (let round = 0; round < 10 && G.ap > floor; round++) {
+          let did = false;
+          for (let r of list()) {
+            if (G.ap <= floor) break;
+            let a = choose(r),
+              before = G.ap;
+            if (!a) continue;
+            act(G.rec.indexOf(r), a[0], true);
+            if (G.ap < before) {
+              did = true;
+              used[a[2] || a[0]] = (used[a[2] || a[0]] || 0) + 1;
+            }
+          }
+          if (!did) break;
+        }
+        let spent = start - G.ap,
+          parts = Object.entries(used).map(([k, v]) => v + ' ' + k + (v > 1 && k !== 'nil' ? 's' : ''));
+        F.autoMsg = spent
+          ? 'Auto-assigned ' + spent + ' action' + (spent > 1 ? 's' : '') + ': ' + parts.join(', ') + '.'
+          : 'Nothing to do: every open prospect on your board is covered, uninterested, or already set to commit.';
+        F.autoKey = G.year + ':' + G.week;
+        if (spent) say(F.autoMsg, 'Recruiting');
         save();
         render();
+      }
+      function autoPanel() {
+        let open = G.rec.filter((r) => r.t && !r.st && !r.ni).length;
+        return (
+          '<div class="c"><h3>Auto-assign actions</h3><p class="d">Works through your board closest-to-commit first: calls, then offers, then pitches that match what each recruit wants, then NIL and campus visits. Skips uninterested recruits and anyone already set to commit.</p><label>Spend up to <input id="autoLimit" type="number" min="1" max="' +
+          Math.max(1, G.ap) +
+          '" value="' +
+          Math.max(1, G.ap) +
+          '" style="width:5em"> of ' +
+          G.ap +
+          ' actions</label> ' +
+          btn(
+            "autoPlan(+document.getElementById('autoLimit').value)",
+            'Auto-assign',
+            G.ap < 1 || !open,
+            'main',
+          ) +
+          (F.autoMsg && F.autoKey === G.year + ':' + G.week ? '<p><b>' + F.autoMsg + '</b></p>' : '') +
+          '</div>'
+        );
       }
       function simulateRecruitingWeek(win) {
         let form = Math.max(-4, Math.min(4, G.w - G.l)),
