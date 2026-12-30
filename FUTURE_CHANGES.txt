@@ -41,6 +41,10 @@ RECENTLY IMPLEMENTED
   load in order on GitHub Pages, with no build step or change to save format
   or simulation rules.
 
+- Unified game data: moved the school catalog, configuration loader and all
+  four JSON files into top-level data/. Updated script paths and regression
+  tests; configuration values and save format are unchanged.
+
 PLANNED (NOT IMPLEMENTED)
 
 Architecture phase 2 (incremental, before major additions when practical):

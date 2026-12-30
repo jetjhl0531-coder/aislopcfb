@@ -23,10 +23,10 @@
       // Load geography, recruiting, and roster configuration used by the game.
       async function loadRecruitingData() {
         const [geo, t247, rec, rosters] = await Promise.all([
-          fetch('./war-room-dynasty-bundle/data/geo.json').then((r) => r.json()),
-          fetch('./war-room-dynasty-bundle/data/t247.json').then((r) => r.json()),
-          fetch('./war-room-dynasty-bundle/data/recruiting.json').then((r) => r.json()),
-          fetch('./war-room-dynasty-bundle/data/rosters.json').then((r) => r.json()),
+          fetch('./data/geo.json').then((r) => r.json()),
+          fetch('./data/t247.json').then((r) => r.json()),
+          fetch('./data/recruiting.json').then((r) => r.json()),
+          fetch('./data/rosters.json').then((r) => r.json()),
         ]);
         const validPositions =
           rosters &&

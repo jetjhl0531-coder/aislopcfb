@@ -12,13 +12,17 @@ const scripts = scriptPaths.map(file => new vm.Script(fs.readFileSync(path.resol
 
 async function game(storage = {}) {
   const app = { innerHTML: '' };
+  const fetched = [];
   const context = vm.createContext({
     document: {
       getElementById: id => id === 'app' ? app : null,
       documentElement: { style: { setProperty() {} }, setAttribute(k,v){this[k]=v;}, removeAttribute(k){delete this[k];} },
     },
     localStorage: storage,
-    fetch: async url => ({ json: async () => JSON.parse(fs.readFileSync(path.resolve(root, url), 'utf8')) }),
+    fetch: async url => {
+      fetched.push(url);
+      return { json: async () => JSON.parse(fs.readFileSync(path.resolve(root, url), 'utf8')) };
+    },
     scrollTo() {},
     setTimeout,
     FileReader: class {
@@ -29,21 +33,36 @@ async function game(storage = {}) {
   // Load each classic script in the same global context and in the exact order
   // used by GitHub Pages. Await the final asynchronous boot script.
   for (const script of scripts) await script.runInContext(context);
-  return { run: expression => vm.runInContext(expression, context), app, storage, context };
+  return { run: expression => vm.runInContext(expression, context), app, storage, context, fetched };
 }
 
 test('HTML loads every JavaScript file exactly once in declared order, with boot last', async () => {
   const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
     entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
-  const files = walk(path.join(root, 'js')).filter(file => file.endsWith('.js'))
+  const files = ['js', 'data'].flatMap(dir => walk(path.join(root, dir)))
+    .filter(file => file.endsWith('.js'))
     .map(file => './' + path.relative(root, file).split(path.sep).join('/')).sort();
   assert.deepEqual([...scriptPaths].sort(), files);
+  assert.equal(scriptPaths[0], './data/catalog.js');
+  assert.equal(scriptPaths[3], './data/loader.js');
   assert.equal(scriptPaths.at(-1), './js/main.js');
   assert.ok(html.includes('href="./css/styles.css"'));
   assert.ok(fs.statSync(path.join(root, 'css/styles.css')).size > 0);
   assert.equal(/<style>|<script>/.test(html), false);
   const { run, app } = await game();
   assert.equal(run('typeof start === "function" && typeof play === "function" && typeof importSave === "function"'), true);
+  assert.ok(app.innerHTML.includes('War Room'));
+});
+
+test('startup loads all four configuration files from the top-level data directory', async () => {
+  const { run, app, fetched } = await game();
+  const expected = ['./data/geo.json', './data/t247.json', './data/recruiting.json', './data/rosters.json'];
+  assert.deepEqual(fetched, expected);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'data')).sort(),
+    [...expected.map(file => path.basename(file)), 'catalog.js', 'loader.js'].sort());
+  assert.equal(fs.existsSync(path.join(root, 'js/data')), false);
+  assert.equal(fs.existsSync(path.join(root, 'war-room-dynasty-bundle')), false);
+  assert.equal(run('GEO.length > 0 && Object.keys(T247).length > 0 && WANT.length > 0 && ROSTER_LIMIT === 105'), true);
   assert.ok(app.innerHTML.includes('War Room'));
 });
 

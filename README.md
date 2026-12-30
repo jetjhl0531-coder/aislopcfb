@@ -44,9 +44,6 @@ js/
     state.js                        Shared dynasty state and interface filters
     utils.js                        Randomness, formatting, lookup, logs
     save.js                         Save validation, packing, import/export
-  data/
-    catalog.js                      Schools, coaches, conferences, rivalries
-    loader.js                       JSON configuration loading and validation
   systems/
     dynasty.js                      Career and season lifecycle
     simulation.js                   Game outcomes, weekly simulation, injuries
@@ -68,7 +65,9 @@ js/
     rosters.js                      Roster, player and locker room views
     league.js                       Schedule, scoreboard, poll, playoff views
     career.js                       Staff, portal, trophies, conference history
-war-room-dynasty-bundle/data/
+data/
+  catalog.js                        Schools, coaches, conferences, rivalries
+  loader.js                         JSON configuration loading and validation
   geo.json                          States, regions, recruit locations
   t247.json                         Historical recruiting index and star counts
   recruiting.json                   Recruiting and CPU fit configuration
@@ -81,7 +80,8 @@ FUTURE_CHANGES.txt                  Ideas for future development
 ### Architecture and development
 
 The first refactor separates game systems and interface screens into files
-without changing game rules, save keys, data URLs or browser storage. There is
+without changing game rules, save keys or browser storage. The catalog, configuration loader and JSON files all live in the top-level
+data/ directory. There is
 no build system, dependency installation or backend required. GitHub Pages
 still serves the same static game.
 
@@ -178,9 +178,9 @@ import buttons to move one.
   use **League rosters** to inspect any school's players.
 - Roster position sizes, starter counts, recruiting targets, prestige-based
   ratings, hometown shares, and walk-on ratings are data-driven in
-  `war-room-dynasty-bundle/data/rosters.json`. CPU recruiting fit weights and
+  `data/rosters.json`. CPU recruiting fit weights and
   state-region groupings are configured in
-  `war-room-dynasty-bundle/data/recruiting.json`.
+  `data/recruiting.json`.
 - CPU recruiting classes are assigned to their signing schools and join those
   teams' rosters after the season.
 - Review player positions, ratings, class years, ages, remaining eligibility,
