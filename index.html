@@ -511,15 +511,62 @@ Wake Forest|Matt Entz|74|9e7e38`
       }
 
       // Save the current dynasty and support validated JSON backup import/export.
+      // Rosters for all schools dominate the save size, so they are stored as arrays
+      // of values without repeating field names. Older object-style saves still load.
+      const PACK_KEYS = ['id', 'n', 'pos', 'ovr', 'yr', 'age', 'seasonsUsed', 'approvedWaiverSeasons', 'h', 'out', 'w', 'm', 'cap'];
+      const packRosters = (rosters) => {
+        let t = {};
+        for (let team in rosters)
+          t[team] = rosters[team].map((p) => {
+            let row = PACK_KEYS.map((k) => (p[k] === undefined ? null : p[k])),
+              extra = {};
+            for (let k in p) if (!PACK_KEYS.includes(k)) extra[k] = p[k];
+            if (Object.keys(extra).length) row.push(extra);
+            return row;
+          });
+        return { _p: 1, k: PACK_KEYS, t };
+      };
+      const unpackSave = (g) => {
+        if (g && g.rosters && g.rosters._p === 1) {
+          let keys = g.rosters.k,
+            out = {};
+          for (let team in g.rosters.t)
+            out[team] = g.rosters.t[team].map((row) => {
+              let p = {};
+              keys.forEach((k, i) => {
+                if (row[i] !== null) p[k] = row[i];
+              });
+              return row.length > keys.length ? Object.assign(p, row[keys.length]) : p;
+            });
+          g.rosters = out;
+        }
+        return g;
+      };
+      const serializeSave = (g) => JSON.stringify(g && g.rosters ? { ...g, rosters: packRosters(g.rosters) } : g);
+      const warnSave = (on) => {
+        let el = document.getElementById('saveWarn');
+        if (!el && on) {
+          el = document.createElement('div');
+          el.id = 'saveWarn';
+          el.setAttribute('role', 'alert');
+          el.style.cssText = 'background:#b3261e;color:#fff;padding:10px 14px;font:600 14px sans-serif;position:sticky;top:0;z-index:9';
+          el.textContent = 'Could not save: browser storage is full or blocked. Go Home and export a backup so you do not lose progress.';
+          document.body.prepend(el);
+        }
+        if (el) el.hidden = !on;
+      };
       const save = () => {
         try {
           if (G && G.rosters && Array.isArray(G.players) && SCHOOLS[G.s])
             G.rosters[SCHOOLS[G.s].n] = G.players;
-          localStorage.warroom2 = JSON.stringify(G);
-        } catch (e) {}
+          localStorage.warroom2 = serializeSave(G);
+          warnSave(false);
+        } catch (e) {
+          warnSave(true);
+        }
       };
       function exportSave() {
-        let data = localStorage.warroom2 || (G ? JSON.stringify(G) : '');
+        let data = localStorage.warroom2 || (G ? serializeSave(G) : '');
         if (!data) {
           saveMsg = 'No dynasty save to export.';
           return render();
@@ -553,7 +600,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         let reader = new FileReader();
         reader.onload = () => {
           try {
-            let parsed = JSON.parse(reader.result);
+            let parsed = unpackSave(JSON.parse(reader.result));
             let valid =
               parsed &&
               typeof parsed === 'object' &&
@@ -1075,6 +1122,72 @@ Wake Forest|Matt Entz|74|9e7e38`
         );
       }
       // Summarize career achievements and recorded program trophies.
+      // Recruiting class rankings: every school's commits for the current class, scored by rating.
+      Object.assign(F, { crConf: 'All', crShow: 'Top 25', crTeam: '' });
+      const classPts = (r) => +(Math.pow(Math.max(1, (r.rt - 800) / 10), 1.6) / 6).toFixed(1),
+        classFor = (team) => G.rec.filter((r) => r.committedTo === team);
+      // Before signing day only your own commits exist, so other schools use their 2022-23
+      // recruiting baseline (scaled to match typical final classes) and your class adds an
+      // estimate for the recruits on your board. On signing day every class is actual.
+      function expectedAdds() {
+        let slots = recruitingSlots(school().n);
+        return G.rec
+          .filter((r) => r.t && !r.st && !r.ni)
+          .map((r) => ({ r, e: classPts(r) * Math.max(0, Math.min(0.9, (r.me - r.them + 25) / 50)) * (r.of ? 1 : 0.5) }))
+          .sort((a, b) => b.e - a.e)
+          .slice(0, slots);
+      }
+      function classTable(final = G.done) {
+        let me = school().n,
+          adds = final ? [] : expectedAdds(),
+          rows = SCHOOLS.map((x, idx) => {
+            let t = T247[x.n],
+              mineRow = x.n === me;
+            if (final || mineRow) {
+              let l = classFor(x.n),
+                c = (k) => l.filter((r) => r.stars === k).length;
+              return {
+                x, idx, n: l.length, s5: c(5), s4: c(4), s3: c(3),
+                avg: l.length ? Math.round(l.reduce((a, r) => a + r.rt, 0) / l.length) : 0,
+                pts: +(l.reduce((a, r) => a + classPts(r), 0) + adds.reduce((a, d) => a + d.e, 0)).toFixed(1),
+              };
+            }
+            let a5 = t ? t[1] : 0, a4 = t ? t[2] : Math.round(x.p / 40), a3 = t ? t[3] : 6;
+            return { x, idx, n: 0, s5: a5, s4: a4, s3: a3, avg: 0, pts: +((a5 * 20 + a4 * 11 + a3 * 4) * 0.9).toFixed(1), proj: true };
+          });
+        rows.sort((a, b) => b.pts - a.pts || b.n - a.n || a.x.n.localeCompare(b.x.n));
+        rows.forEach((r, i) => (r.rank = i + 1));
+        rows.final = !!final;
+        return rows;
+      }
+      const myClass = () => classTable().find((r) => r.x.n === school().n);
+      function recordClass() {
+        let t = classTable(true), m = t.find((r) => r.x.n === school().n);
+        G.tr.classes = G.tr.classes || [];
+        G.tr.classes.push(G.year + ': No. ' + m.rank + ' class, ' + m.n + ' signees (' + m.s5 + ' five-star, ' + m.s4 + ' four-star), ' + m.pts + ' points. Best: ' + t[0].x.n + '.');
+        return 'Your recruiting class ranked No. ' + m.rank + ' of ' + t.length + ' (' + m.pts + ' points). ' + t[0].x.n + ' had the top class.';
+      }
+      function viewClass(i) { F.crTeam = i === '' ? '' : String(i); render(); scrollTo(0, 0); }
+      function classPage() {
+        let t = classTable(), me = t.find((r) => r.x.n === school().n);
+        if (F.crTeam !== '') {
+          let x = SCHOOLS[+F.crTeam], l = classFor(x.n).sort((a, b) => b.rt - a.rt);
+          return btn("viewClass('')", 'Back to rankings') + '<h2>' + x.n + ' class</h2><p class="d">' + l.length + (classTable().final ? ' signees.' : ' commits so far.') + '</p>' +
+            (l.length ? tbl(['Recruit', 'Pos', 'Stars', 'Rating', 'Home', 'Nat. rank', 'Pts'], l.map((r) => [r.n, r.pos, '★'.repeat(r.stars), (r.rt / 1000).toFixed(3), r.city + ', ' + r.h, '#' + r.nr, classPts(r)])) : '<p>' + (classTable().final ? 'No signees.' : 'This class is projected until signing day.') + '</p>');
+        }
+        let confs = ['All', ...[...new Set(Object.values(CONF))].sort()],
+          list = t.filter((r) => F.crConf === 'All' || CONF[r.x.n] === F.crConf),
+          shown = F.crShow === 'All' ? list : list.slice(0, 25),
+          pin = !shown.includes(me) && (F.crConf === 'All' || CONF[me.x.n] === F.crConf);
+        let row = (r) => [r.rank, '<a href="#" onclick="viewClass(' + r.idx + ');return false">' + mine(r.x.n) + '</a>', CONF[r.x.n], r.proj ? '–' : r.n, r.s5, r.s4, r.s3, r.avg ? (r.avg / 1000).toFixed(3) : '–', r.pts];
+        return '<h2>Class rankings</h2>' +
+          (t.final
+            ? '<p class="d">Final class rankings. Points weight each recruit by rating, so stars and quality both count. Click a school to see its class.</p>'
+            : '<p class="d">Projected rankings. Other schools use 2022-23 recruiting data scaled to typical results. Your class counts your commits plus the recruits on your board, weighted by how likely each is to sign, so it moves as you recruit. Final rankings are set on signing day. Click a school to see its class.</p>') +
+          '<div class="c"><b>Your class: No. ' + me.rank + ' of ' + t.length + '</b><br>' + (t.final ? me.n + ' signees, ' + me.s5 + ' five-star, ' + me.s4 + ' four-star, ' + me.pts + ' points' : me.n + ' commits so far, ' + me.pts + ' projected points' + (G.rec.some((r) => r.t && !r.st && !r.ni) ? '' : '. Add recruits to your board to project your class')) + '<br>Conference rank: No. ' + (t.filter((r) => CONF[r.x.n] === CONF[me.x.n]).indexOf(me) + 1) + ' in the ' + CONF[me.x.n] + '. Top class: ' + t[0].x.n + '.</div>' +
+          sel('crConf', confs, 'Conference') + sel('crShow', ['Top 25', 'All'], 'Show') +
+          tbl(['#', 'School', 'Conf', t.final ? 'Signees' : 'Commits', t.final ? '5★' : '5★ (avg)', t.final ? '4★' : '4★ (avg)', t.final ? '3★' : '3★ (avg)', 'Avg', 'Points'], shown.map(row).concat(pin ? [['…', '', '', '', '', '', '', '', ''], row(me)] : []));
+      }
       function trophies() {
         let t = G.tr,
           l = (h, a) =>
@@ -1084,6 +1197,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           l('Conference titles', t.conf) +
           l('Awards', t.awards) +
           l('Draft picks', t.picks.slice(-30)) +
+          l('Recruiting classes', (t.classes || []).slice(-12)) +
           l('Seasons', G.hist)
         );
       }
@@ -1542,6 +1656,10 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         );
       }
       // Build team rosters and maintain league-wide roster records.
+      // Weak programs start with better rosters than a straight prestige scale gives them, and
+      // incoming freshmen start slightly lower, so one recruiting class cannot replace a whole roster.
+      const TUNE = { lift: 0.45, signee: 52 };
+      const rosterAnchor = (p) => (p < 62 ? p + (62 - p) * TUNE.lift : p);
       function makeRoster(team = school()) {
         let profile = rosterProfile(team);
         return POS.flatMap((k) => {
@@ -1550,7 +1668,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             let yr = R(1, 5);
             return man(
               k,
-              team.p +
+              rosterAnchor(team.p) +
                 R(profile.ratingOffsets[0], profile.ratingOffsets[1]) +
                 position.ratingBias +
                 (profile.positionBias[k] || 0) +
@@ -1725,7 +1843,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
       }
       // Convert signees to roster players and process offseason movement.
       function incomingPlayer(r, team) {
-        return Object.assign(man(r.pos, 55 + r.stars * 5 + pot(r), 1, r.h, team), {
+        return Object.assign(man(r.pos, TUNE.signee + r.stars * 5 + pot(r), 1, r.h, team), {
           n: r.n,
           age: r.age || 18,
           seasonsUsed: 0,
@@ -1876,6 +1994,10 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           'National',
         );
         post(table(conf())[0].n + ' leads the ' + conf() + '.', 'National');
+        if (G.week === 6 || G.week === 10) {
+          let ct = classTable(), m = ct.find((r) => r.x.n === school().n);
+          post('Class rankings: ' + ct[0].x.n + ' is projected to have the top class (' + ct[0].pts + ' points). ' + school().n + ' is No. ' + m.rank + '.', 'Recruiting');
+        }
       }
       const tbl = (head, rows) =>
         '<div style="overflow-x:auto"><table><tr>' +
@@ -2470,7 +2592,8 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           }
         });
         assignCpuRecruits();
-        let signed = G.rec.filter((r) => r.st === 'won');
+        let signed = G.rec.filter((r) => r.st === 'won'),
+          classLine = recordClass();
         let signingsBySchool = Object.fromEntries(SCHOOLS.map((team) => [team.n, []]));
         G.rec.forEach((r) => {
           if (r.committedTo && signingsBySchool[r.committedTo])
@@ -2536,7 +2659,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               ' is your new head coach.',
           );
         }
-        G.report.push(...hon, ...moves);
+        G.report.push(classLine, ...hon, ...moves);
         G.champ = false;
         G.fired = G.ad < 20;
         G.cands = market();
@@ -2634,6 +2757,11 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               won + ' committed; ' + G.rec.filter((x) => x.of).length + ' of 40 offers sent.',
             ],
             [
+              'Class rankings',
+              'Your class: No. ' + myClass().rank + ' of ' + SCHOOLS.length + (classTable().final ? '.' : ' (projected).'),
+              myClass().pts + ' points; top class: ' + classTable()[0].x.n + '.',
+            ],
+            [
               'Relationships',
               'Coach trust ' + G.trust + ', AD ' + G.ad + ', boosters ' + G.boost + '.',
               'Lowest captain mood: ' + sad.n + ' (' + sad.m + ').',
@@ -2728,14 +2856,14 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           h += `<h2>Season review</h2>${G.report.map((t) => '<p>' + t + '</p>').join('')}<p>AD confidence: ${G.ad}</p>`;
           h +=
             btn("rev='Summary';render()", 'Summary') +
-            ['Portal', 'Staff', 'Trophies']
+            ['Portal', 'Staff', 'Classes', 'Trophies']
               .map((t) => btn(`rev='${t}';render()`, t, 0, rev === t ? 'on' : ''))
               .join('');
           if (rev !== 'Summary') {
             app.innerHTML =
               btn("go('home')", 'Home') +
               h +
-              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : trophies());
+              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : trophies());
             return;
           }
           if (G.offers && G.offers.length)
@@ -2770,6 +2898,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           [
             'Overview',
             'Recruiting',
+            'Class rankings',
             'Locker room',
             'Relationships',
             'Depth chart',
@@ -2824,8 +2953,10 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         h +=
           tab === 'Staff'
             ? staffPage()
-            : tab === 'Trophies'
-              ? trophies()
+            : tab === 'Class rankings'
+              ? classPage()
+              : tab === 'Trophies'
+                ? trophies()
               : tab === 'Overview'
                 ? overview()
                 : tab === 'Locker room'
@@ -2847,7 +2978,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           return;
         }
         try {
-          G = JSON.parse(localStorage.warroom2 || 'null');
+          G = unpackSave(JSON.parse(localStorage.warroom2 || 'null'));
         } catch (e) {
           G = null;
         }
