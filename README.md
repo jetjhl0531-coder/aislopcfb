@@ -65,12 +65,14 @@ import buttons to move one.
 - Start at one of the available schools, each with its own prestige, coach,
   conference, colors, and home state.
 - Search by school or coach, filter by conference, and sort by school,
-  conference, prestige, the 2022-23 recruiting index, or state.
-- The 2022-23 recruiting index and rounded 5-/4-/3-star averages are derived
-  from recruit-level [historical data](https://github.com/trentbellinger/CollegeFootballRecruiting/blob/723ff6a165ebeb552fbaf10c164a7e0c1463e564/CFB_Recruits_Data.csv):
-  schools are ranked by the sum of recruit ratings across both classes. This
-  is not an official 247Sports team ranking. Delaware has no records in this
-  source window and appears last with zero counts.
+  conference, prestige, recruiting strength, or state.
+- Recruiting strength is a fictional 35–99 rating. Its starting values are
+  seeded from [historical recruiting data](https://github.com/trentbellinger/CollegeFootballRecruiting/blob/723ff6a165ebeb552fbaf10c164a7e0c1463e564/CFB_Recruits_Data.csv),
+  ranked by total recruit ratings. It is not an official recruiting ranking.
+  After each season, actual recruiting class rankings and playoff success
+  change every school's strength by up to four points. Prestige and recruiting
+  strength together affect initial recruit interest, weekly rival interest,
+  CPU recruiting assignments and the projected quality of future classes.
 - Coach names are real; generated players, ratings, events, and game results
   are fictional.
 
@@ -159,8 +161,23 @@ import buttons to move one.
 - Play a 12-game regular season one week at a time. Each week provides action
   points for recruiting and program management, and may bring an event or
   injury.
-- Game outcomes reflect roster strength, player morale, coaching, staff, and
-  home field. Other schools play simulated games as well.
+- All programs use their healthy starters at each position, player morale,
+  and head coach to determine team power. Your staff and coach relationship
+  also contribute. A missing starter is rated at 50; injuries, development and
+  recruiting change power over time. Games use the same win probability model,
+  with a small home-field advantage in the regular season.
+- CPU schools play each other in regular-season games and conference title
+  games. The complete national playoff is simulated even if your team misses
+  the field or is eliminated.
+- Program prestige starts at its original school rating. Each offseason,
+  every school's prestige changes based on its win percentage relative to
+  expectations, conference titles, playoff qualification and a national title.
+  Changes are capped at four points per year, within a range of 35 to 99.
+  Prestige influences recruiting, NIL and staff budgets, goals, and the
+  coaching carousel. The Programs screen displays current prestige, the
+  latest annual changes, recruiting strength and team power for every school.
+- Existing dynasty saves inherit each school's original prestige and recruiting strength until their
+  next completed season, without resetting rosters or career history.
 - Follow conference standings, the national poll, weekly news, and a projected
   24-team playoff field. Conference champions and at-large teams qualify; the
   top eight seeds receive first-round byes.

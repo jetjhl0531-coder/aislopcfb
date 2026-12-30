@@ -79,6 +79,11 @@ test('real generated saves load in packed and object format, including midseason
   assert.equal(restored.run('school().n'), 'Texas A&M');
   run('while (!G.done) { if (G.event) choose(0); play(); }');
   assert.equal(run('parseSave(serializeSave(G)).done'), true);
+  assert.equal(run('G.bracket.round'), 6);
+  assert.ok(run('isTeam(G.bracket.champ)'));
+  assert.equal(run('G.prestigeYear'), 2027);
+  assert.equal(run('Object.keys(G.prestige).length'), run('SCHOOLS.length'));
+  assert.equal(run('G.report.some(t => t.startsWith("National champion:"))'), true);
   assert.equal(run('parseSave(JSON.stringify(G)).done'), true);
   const offseason = await game({ warroom2: storage.warroom2 });
   assert.equal(offseason.run('G.done'), true);
@@ -102,6 +107,10 @@ test('unsafe or invalid imports leave existing in-memory and stored dynasty inta
     make('g.rosters.t.Alabama[0].push(JSON.parse(\'{"__proto__":{"bad":1}}\'))'),
     make('g.rosters.t.Alabama[0] = null'),
     make('g.staff = []'),
+    make('g.prestige.Alabama = 1000'),
+    make('g.prestigeChanges.Alabama = 5'),
+    make('g.recruitStrength.Alabama = 1000'),
+    make('g.recruitStrengthChanges.Alabama = -5'),
     make('g.hc[0] = {}'),
     make('g.offers = ["not a school"]'),
     '{broken',
@@ -131,4 +140,115 @@ test('invalid saved browser storage is rejected without overwriting the backup',
   assert.equal(run('G'), null);
   assert.match(storage.warroom2, /onerror/);
   assert.match(run('saveMsg'), /not overwritten/);
+});
+
+test('CPU power and win odds respond to actual roster quality and injuries, not prestige alone', async () => {
+  const { run } = await game();
+  run(`start(0); var cpu = SCHOOLS[1], peer = SCHOOLS[2];
+    var cpuStart = teamPower(cpu), chanceStart = winChance(cpu, peer);
+    G.rosters[cpu.n].forEach(x => { x.ovr = 99; x.out = 0; });`);
+  assert.ok(run('teamPower(cpu) > cpuStart'));
+  assert.ok(run('winChance(cpu, peer) > chanceStart'));
+  assert.equal(run('prestige(cpu)'), 94);
+  const healthy = run('teamPower(cpu)');
+  run('G.rosters[cpu.n].forEach(x => x.out = 1)');
+  assert.ok(run('teamPower(cpu) < ' + healthy));
+  assert.equal(run('positionRating("QB", G.rosters[cpu.n])'), 50);
+  run('G.rosters[cpu.n].forEach(x => x.out = 0); G.prestige[cpu.n] = 35;');
+  assert.equal(run('teamPower(cpu)'), healthy);
+  assert.ok(Math.abs(run('winChance(cpu, peer) + winChance(peer, cpu)') - 1) < 1e-10);
+});
+
+test('regular season CPU games are paired and record one win and one loss per game', async () => {
+  const { run } = await game();
+  run('start(0); var opp = SCHOOLS[1]; mark(school().n, true, false); mark(opp.n, false, false); around(opp);');
+  assert.equal(run('Object.values(G.std).reduce((n, r) => n + r[2] - r[3], 0)'), 0);
+  assert.equal(run('Object.values(G.std).every(r => r[2] + r[3] <= 1)'), true);
+  assert.ok(run('Object.values(G.std).filter(r => r[2] + r[3] === 1).length') >= run('SCHOOLS.length - 1'));
+  run('G.week=8; mark(school().n, false, true); mark(opp.n, true, true); around(opp);');
+  assert.equal(run('Object.values(G.std).reduce((n, r) => n + r[0] - r[1], 0)'), 0);
+  assert.equal(run('Object.values(G.std).every(r => r[2] + r[3] <= 2)'), true);
+});
+
+test('prestige changes for every program, persists in saves, and resets in a new dynasty', async () => {
+  const { run, storage } = await game();
+  run(`start(0); var weak = SCHOOLS.find(x=>x.p===45), strong = SCHOOLS[2];
+    var original = prestige(school());
+    G.std[weak.n] = [8,0,12,0]; G.std[strong.n] = [0,8,0,12];
+    G.std[school().n] = [8,0,12,0];
+    var baselineWeak = prestige(weak), baselineStrong = prestige(strong);
+    G.champs = {[CONF[weak.n]]:weak.n};
+    G.bracket = {seeds:[weak.n],champ:weak.n};
+    updatePrestige();`);
+  assert.equal(run('prestige(weak) - baselineWeak'), 4);
+  assert.equal(run('prestige(strong) - baselineStrong'), -4);
+  assert.ok(run('prestige(school()) > original'));
+  assert.equal(run('SCHOOLS.every(x => Math.abs(G.prestigeChanges[x.n]) <= 4 && prestige(x) >= 35 && prestige(x) <= 99)'), true);
+  assert.equal(run('var snapshot=JSON.stringify(G.prestige); updatePrestige(); snapshot === JSON.stringify(G.prestige)'), true);
+  assert.equal(run('programsPage().includes("Program rankings")'), true);
+  // Save a real bracket state; old saves with no prestige fields initialize at baseline.
+  run('G.bracket=null; save();');
+  const restored = await game({warroom2: storage.warroom2});
+  assert.equal(restored.run('prestige(school())'), run('prestige(school())'));
+  const legacy = JSON.parse(storage.warroom2);
+  delete legacy.prestige; delete legacy.prestigeChanges; delete legacy.prestigeYear;
+  const old = await game({warroom2: JSON.stringify(legacy)});
+  assert.equal(old.run('SCHOOLS.every(team => prestige(team) === team.p)'), true);
+  assert.equal(old.run('G.players.length'), 105);
+  run('start(0)');
+  assert.equal(run('SCHOOLS.every(team => prestige(team) === team.p)'), true);
+});
+
+test('playoff final identifies the actual opponent and does not resimulate a human loss', async () => {
+  const { run } = await game();
+  run(`start(0); G.std[school().n]=[8,0,12,0]; initBracket();
+    G.bracket.round=5; G.bracket.r5=[[school().n, SCHOOLS[1].n]];`);
+  assert.equal(run('nextPlayoffOpp()'), run('SCHOOLS[1].n'));
+  run('advanceBracket(false)');
+  assert.equal(run('G.bracket.champ'), run('SCHOOLS[1].n'));
+  assert.equal(run('G.bracket.round'), 6);
+});
+
+test('changing prestige and roster strength survive multiple complete seasons', async () => {
+  const { run } = await game();
+  run('start(SCHOOLS.findIndex(x=>x.n==="Ohio State"));');
+  for (let i = 0; i < 3; i++) {
+    run('for (let guard=0; !G.done && guard<25; guard++) { if (G.event) choose(0); play(); }');
+    assert.equal(run('G.done'), true);
+    assert.equal(run('G.bracket.round'), 6);
+    assert.equal(run('G.prestigeYear'), 2027 + i);
+    assert.equal(run('G.recruitStrengthYear'), 2027 + i);
+    assert.equal(run('SCHOOLS.every(team => recruitingStrength(team) >= 35 && recruitingStrength(team) <= 99 && Math.abs(G.recruitStrengthChanges[team.n]) <= 4)'), true);
+    assert.equal(run('SCHOOLS.every(team => Number.isFinite(teamPower(team)) && G.rosters[team.n].length===ROSTER_LIMIT)'), true);
+    assert.equal(run('parseSave(serializeSave(G)).year'), 2027 + i);
+    assert.equal(run('SCHOOLS.every(team => prestige(team) >= 35 && prestige(team) <= 99 && Math.abs(G.prestigeChanges[team.n]) <= 4)'), true);
+    if (i < 2) run('next()');
+  }
+  assert.ok(run('SCHOOLS.some(team => prestige(team) !== team.p)'));
+});
+
+test('recruiting strength reflects signing-day class and playoff outcomes, and migrates old saves', async () => {
+  const { run, storage, app } = await game();
+  run('start(0); var rebuild=SCHOOLS.find(x=>x.p===45); var elite=SCHOOLS[1];');
+  const initial = run('recruitingStrength(rebuild)');
+  run(`G.rec.slice(0,20).forEach(r=>commitRecruit(r,rebuild.n));
+    G.bracket={seeds:[rebuild.n],r4:[[rebuild.n,elite.n]],champ:rebuild.n};
+    updateRecruitingStrength();`);
+  assert.equal(run('classTable(true)[0].x.n'), run('rebuild.n'));
+  assert.equal(run('recruitingStrength(rebuild)'), Math.min(99, initial+4));
+  assert.equal(run('var rs=JSON.stringify(G.recruitStrength); updateRecruitingStrength(); JSON.stringify(G.recruitStrength)===rs'), true);
+  run('G.recruitStrength[rebuild.n]=40; var lowAppeal=recruitingAppeal(rebuild), lowFive=recruitingWeights(rebuild)[0]; G.recruitStrength[rebuild.n]=90;');
+  assert.ok(run('recruitingAppeal(rebuild)>lowAppeal && recruitingWeights(rebuild)[0]>lowFive'));
+  run('G.bracket=null; save();');
+  const restored = await game({warroom2:storage.warroom2});
+  assert.equal(restored.run('recruitingStrength(SCHOOLS.find(x=>x.p===45))'),90);
+  const legacy=JSON.parse(storage.warroom2);
+  delete legacy.recruitStrength; delete legacy.recruitStrengthChanges; delete legacy.recruitStrengthYear;
+  const migrated=await game({warroom2:JSON.stringify(legacy)});
+  assert.equal(migrated.run('SCHOOLS.every(team=>recruitingStrength(team)===initialRecruitingStrength(team))'),true);
+  run('go("pick");');
+  assert.ok(app.innerHTML.includes('Recruiting strength'));
+  assert.ok(!app.innerHTML.includes('2022-23'));
+  run('start(0);');
+  assert.equal(run('SCHOOLS.every(team=>recruitingStrength(team)===initialRecruitingStrength(team))'),true);
 });

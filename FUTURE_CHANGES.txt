@@ -1,30 +1,48 @@
-War Room - Future Changes
+War Room - Development Roadmap
 
-Ideas for future development. These are not implemented yet.
+RECENTLY IMPLEMENTED
 
-1. Watch games
+- Clickable player profiles from rosters and depth charts (game recap links and
+  individual game history are still planned).
+- Automatic recruiting board filling and action assignment.
+- Recruiting class rankings, smaller saves, and recruiting balance adjustments.
+- Correct playoff automatic bids, injury-aware starter selection, save import
+  validation, and automated regression tests.
+- Roster-based game power for all schools, including CPU recruiting and
+  development, injuries, coaching, and full postseason simulation.
+- Dynamic program prestige with annual changes based on season results and
+  postseason achievements.
+- Dynamic recruiting strength, replacing the old static recruiting index.
+  Recruiting class rankings and playoff success influence next year's strength
+  and recruiting competitiveness. Both ratings are visible on the Programs
+  screen, alongside team power.
+
+PLANNED (NOT IMPLEMENTED)
+
+1. Player and team statistics
+   Build ratings-driven individual performances, box scores, season and career
+   stats, league leaders, school records, and award comparisons.
+
+2. League-wide schedules and tiebreakers
+   Build a full schedule for every team with conference rotation, home/away
+   balance, bye weeks, head-to-head tiebreakers, and strength of schedule.
+   The current CPU pairing system is a simplified interim simulation.
+
+3. Watch games
    Add a game-day view with an interactive play-by-play or drive-by-drive
-   broadcast, live score and clock,
-
-2. Clickable player profiles
-   Make player names open a profile from rosters, the depth chart, and game
-   recaps. Show player details, ratings, eligibility, and game history.
-
-3. Player and team statistics
-   Add box scores, track season and career stats, and show league leaders,
-   school records, and award comparisons.
+   broadcast, live score and clock.
 
 4. Connect games to the rest of the dynasty
-   Make player performances and game events visible in recruiting, morale,
-   development, and season reviews.
+   Make actual player performances visible in recruiting, morale, development,
+   recaps, player profiles, and season reviews.
 
 5. Player development choices
    Let the GM choose training focuses and see how they affect player ratings
    and growth over time.
 
 6. Dynasty yearbook
-   Make past schedules, results, champions, award winners, and recruiting
-   classes easy to revisit.
+   Make past schedules, results, champions, award winners, prestige trends,
+   recruiting strength trends, and recruiting classes easy to revisit.
 
 7. Recruiting decisions
    Add signing-day deadlines and clearer consequences for promises and missed
@@ -38,6 +56,6 @@ Ideas for future development. These are not implemented yet.
    Expand portal recruiting with deeper player profiles, team-fit information,
    competing offers, and a clearer offseason signing window.
 
-10. Add current Offensive coordinators and dcs into the game.
-
-11. schedules
+10. Coaching staffs
+    Add current offensive and defensive coordinators, school-specific CPU
+    staffs, and a more detailed staff hiring and development model.
