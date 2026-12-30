@@ -1,0 +1,92 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { game, fresh, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
+
+test('recruiting needs reflect commitments and projected returners, roster sorting and development persist',async()=>{
+  const {run}=await game();
+  run('start(0);var r=G.rec.find(x=>x.pos==="QB");var before=positionNeeds().QB;commitRecruit(r,school().n);');
+  assert.equal(run('positionNeeds().QB.commits'),run('before.commits+1'));
+  assert.equal(run('positionNeeds().QB.projected'),run('before.projected+1'));
+  assert.ok(run('needsPage().includes("Recruiting needs & commitments")'));
+  assert.ok(run('rosterView(G.players,"overall","All").every((x,i,l)=>!i||l[i-1].ovr>=x.ovr)'));
+  assert.ok(run('rosterView(G.players,"age (youngest)","QB").every((x,i,l)=>x.pos==="QB"&&(!i||l[i-1].age<=x.age))'));
+  run('var old=Object.fromEntries(G.players.map(p=>[p.id,{ovr:p.ovr,starter:starts(p)}]));var developed=offseason(G.players,[],80,school())[0];G.players=developed;G.rosters[school().n]=developed;');
+  assert.ok(run('G.players.filter(p=>old[p.id]).every(p=>p.priorOvr===old[p.id].ovr&&!!p.returningStarter===old[p.id].starter)'));
+  assert.ok(run('developmentPage().includes("Prior OVR")'));
+  assert.ok(run('returningSummary().includes("returning starters")'));
+  assert.ok(run('parseSave(serializeSave(G)).players.some(p=>p.priorOvr!==undefined)'));
+});
+
+test('generated recruits are nationally ranked, valid and sorted by rating', async () => {
+  const {run}=await fresh();
+  assert.ok(run('G.rec.length>=2200&&G.rec.length<=2800'));
+  assert.ok(run('G.rec.every((r,i,a)=>r.nr===i+1&&POS.includes(r.pos)&&isState(r.h)&&isTeam(r.rv)&&r.rv!==school().n&&(!i||a[i-1].rt>=r.rt))'));
+  assert.equal(run('G.rec.filter(r=>r.stars===5).length'), run('STAR_COUNTS.five'));
+});
+
+test('automatic board filling is capped, excludes uninterested recruits and is idempotent', async () => {
+  const {run}=await fresh();
+  run('autoBoard(); autoBoard()');
+  assert.equal(run('boardCount()'),40);
+  assert.ok(run('G.rec.filter(r=>r.t).every(r=>!r.ni&&!r.st)'));
+  run('target(G.rec.findIndex(r=>!r.t&&!r.ni));');
+  assert.equal(run('boardCount()'),40);
+  run('target(G.rec.findIndex(r=>r.t));');
+  assert.equal(run('boardCount()'),39);
+});
+
+test('legacy overfull boards are trimmed to the highest-priority 40', async () => {
+  const {run}=await fresh();
+  run('G.rec.slice(0,55).forEach(r=>r.t=1)');
+  assert.equal(run('trimOverfullBoard()'),15);
+  assert.equal(run('boardCount()'),40);
+  assert.equal(run('trimOverfullBoard()'),0);
+});
+
+test('scholarship offers respect the 40-offer season cap', async () => {
+  const {run}=await fresh();
+  run('G.rec.slice(0,40).forEach(r=>r.of=1); G.rec[40].ni=0; G.rec[40].of=0; act(40,"offer",true)');
+  assert.equal(run('G.rec.filter(r=>r.of).length'),40);
+  assert.equal(run('G.rec[40].of'),0);
+  assert.equal(run('G.ap'),20);
+});
+
+test('NIL offer charges the exact amount once and rejects unaffordable offers', async () => {
+  const {run}=await fresh();
+  run('var a=G.rec[0]; a.ni=0; a.paid=false; G.nil=a.ask-.1; act(0,"nil",true);');
+  assert.equal(run('a.paid'),false);
+  assert.equal(run('G.ap'),20);
+  run('G.nil=a.ask; act(0,"nil",true); act(0,"nil",true)');
+  assert.equal(run('G.nil'),0);
+  assert.equal(run('G.ap'),19);
+  assert.equal(run('a.paid'),true);
+});
+
+test('insufficient actions and committed recruits cannot consume recruiting budget', async () => {
+  const {run}=await fresh();
+  run('G.rec[0].ni=0; G.ap=1; act(0,"campus",true)');
+  assert.equal(run('G.ap'),1);
+  run('commitRecruit(G.rec[0],school().n); act(0,"call",true)');
+  assert.equal(run('G.ap'),1);
+});
+
+test('auto planning honors its action budget and the board and offer caps', async () => {
+  const {run}=await fresh();
+  run('autoBoard(); autoPlan(7)');
+  assert.ok(run('G.ap>=13&&G.ap<20&&G.nil>=0&&boardCount()<=40&&G.rec.filter(r=>r.of).length<=40'));
+});
+
+test('CPU signing day respects school class limits and preserves existing commitments', async () => {
+  const {run}=await fresh();
+  run('var r=G.rec[0]; commitRecruit(r,school().n); var limits=Object.fromEntries(SCHOOLS.map(t=>[t.n,classSlots(t.n)+classFor(t.n).length])); assignCpuRecruits()');
+  assert.equal(run('r.committedTo'),run('school().n'));
+  assert.ok(run('SCHOOLS.every(t=>classFor(t.n).length<=limits[t.n])'));
+  assert.ok(run('G.rec.every(r=>!r.committedTo||isTeam(r.committedTo))'));
+});
+
+test('class rankings count each signed recruit exactly once and sort by points', async () => {
+  const {run}=await fresh();
+  run('G.rec.slice(0,10).forEach(r=>commitRecruit(r,school().n)); G.rec.slice(10,15).forEach(r=>commitRecruit(r,SCHOOLS.find(t=>t.n!==school().n).n)); var rows=classTable(true)');
+  assert.equal(run('rows.reduce((s,r)=>s+r.n,0)'),15);
+  assert.ok(run('rows.every((r,i)=>r.rank===i+1&&r.n===r.s5+r.s4+r.s3&&(!i||rows[i-1].pts>=r.pts))'));
+});

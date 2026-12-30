@@ -1,0 +1,83 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { game, fresh, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
+
+test('playoff auto bids select conference champions, not higher-ranked G6 runners-up or independents', async () => {
+  const { run } = await game();
+  run(`G = { s: 0, std: Object.fromEntries(SCHOOLS.map(x => [x.n, [0,0,0,0]])) };
+    G.std['Boise State'] = [7,1,12,0];
+    G.std['Oregon State'] = [8,0,10,2];
+    G.std['Notre Dame'] = [0,0,12,0];`);
+  assert.equal(run("field().autos.some(x => x.n === 'Oregon State')"), true);
+  assert.equal(run("field().autos.some(x => x.n === 'Boise State')"), false);
+  assert.equal(run("field().autos.some(x => x.n === 'Notre Dame')"), false);
+  run(`G.champs = Object.fromEntries([...new Set(Object.values(CONF))]
+    .filter(c => c !== 'Independent').map(c => [c, table(c)[0].n]));
+    G.champs['Pac-12'] = 'Boise State';`);
+  assert.equal(run("field().autos.some(x => x.n === 'Boise State')"), true);
+  assert.equal(run("field().autos.some(x => x.n === 'Oregon State')"), false);
+  assert.equal(run('field().autos.length'), 5);
+  assert.equal(run('new Set(field().map(x => x.n)).size'), 24);
+  run('initBracket()');
+  assert.equal(run('G.bracket.r1.flat().length'), 16);
+});
+
+test('playoff final identifies the actual opponent and does not resimulate a human loss', async () => {
+  const { run } = await game();
+  run(`start(0); G.std[school().n]=[8,0,12,0]; initBracket();
+    G.bracket.round=5; G.bracket.r5=[[school().n, SCHOOLS[1].n]];`);
+  assert.equal(run('nextPlayoffOpp()'), run('SCHOOLS[1].n'));
+  run('advanceBracket(false)');
+  assert.equal(run('G.bracket.champ'), run('SCHOOLS[1].n'));
+  assert.equal(run('G.bracket.round'), 6);
+});
+
+test('conference standings award automatic bids without extra games and simulation stops at postseason or finish',async()=>{
+  const {run}=await game();
+  run('start(SCHOOLS.findIndex(x=>x.n==="Ohio State"));');
+  await run('simulateGames("regular")');
+  assert.ok(run('G.done||G.week===13'));
+  assert.equal(run('G.results.flat().length'),828);
+  assert.equal(run('Object.values(G.std).every(r=>r[2]+r[3]===12)'),true);
+  assert.equal(run('G.postseason.some(r=>r[0]===0)'),false);
+  assert.equal(run('Object.keys(G.champs).length'),run('Object.keys(CONF_GAMES).length-1'));
+  assert.equal(run('G.conferenceHistory.length'),1);
+  assert.equal(run('G.bracket.autos.length'),5);
+  assert.ok(run('G.bracket.autos.every(n=>Object.values(G.champs).includes(n))'));
+  assert.ok(run('G.done||Object.entries(G.champs).every(([c,n])=>table(c)[0].n===n)'));
+  await run('simulateGames("season")');
+  assert.equal(run('G.done'),true);
+  assert.equal(run('G.postseason.length'),23);
+  assert.equal(run('simMode'),null);
+  assert.equal(run('parseSave(serializeSave(G)).done'),true);
+  run('next()');
+  assert.equal(run('G.conferenceHistory.length'),1);
+  assert.equal(run('G.conferenceHistory[0].year'),2027);
+  assert.equal(run('Object.keys(G.pollHistory).join()'),'0');
+  assert.equal(run('G.finalStandings'),undefined);
+});
+
+test('first-round pairings include precisely seeds 9 through 24 and eight byes', async () => {
+  const {run}=await fresh();
+  run('initBracket()');
+  assert.ok(run('G.bracket.seeds.length===24&&new Set(G.bracket.seeds).size===24'));
+  assert.ok(run('G.bracket.r1.every((p,i)=>p[0]===G.bracket.seeds[23-i]&&p[1]===G.bracket.seeds[8+i])'));
+  assert.ok(run('G.bracket.r1.flat().every(t=>!G.bracket.seeds.slice(0,8).includes(t))'));
+});
+
+test('playoff advances exactly one winner per matchup until one champion remains', async () => {
+  const {run}=await fresh();
+  run('initBracket(); while(G.bracket.round<6)advanceBracket(false)');
+  assert.equal(run('G.postseason.length'),23);
+  assert.ok(run('[8,8,4,2,1].every((n,i)=>G.postseason.filter(r=>r[0]===i+1).length===n)'));
+  assert.ok(run('G.postseason.every(r=>r[1]!==r[2]&&r[3]!==r[4])'));
+  assert.ok(run('G.bracket.seeds.includes(G.bracket.champ)'));
+  assert.ok(run('G.postseason.filter(r=>r[0]>1).every(r=>r.slice(1,3).every(t=>G.bracket.seeds.slice(0,8).includes(t)&&r[0]===2||G.postseason.some(p=>p[0]===r[0]-1&&p[p[3]>p[4]?1:2]===t)))'));
+});
+
+test('managed playoff score is recorded in correct home/away ordering', async () => {
+  const {run}=await fresh();
+  run('initBracket(); var other=SCHOOLS.find(t=>t.n!==school().n).n; G.bracket.round=5; G.bracket.r5=[[other,school().n]]; advanceBracket(true,[35,17])');
+  assert.equal(run('G.bracket.champ'),run('school().n'));
+  assert.equal(run('G.postseason[0].slice(3).join()'),'17,35');
+});

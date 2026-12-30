@@ -72,7 +72,9 @@ data/
   t247.json                         Historical recruiting index and star counts
   recruiting.json                   Recruiting and CPU fit configuration
   rosters.json                      Roster sizes, starters, rating settings
-tests/bugfix.test.cjs                Regression tests and script-order check
+tests/                              Regression tests grouped by game system
+  helpers.cjs                       Seeded browser-script test harness
+.github/workflows/tests.yml         Automatic tests on pushes and pull requests
 .vscode/                            F5 launch and server tasks
 FUTURE_CHANGES.txt                  Ideas for future development
 ```
@@ -97,8 +99,22 @@ bindings at the top level; use functions invoked after startup.
 Run the regression suite from the repository root:
 
 ```sh
-node --test tests/bugfix.test.cjs
+node --test --test-concurrency=2 tests/*.test.cjs
 ```
+
+The suite includes startup/data, recruiting, scheduling, playoff, roster,
+simulation, dynasty, save, balance, management, UI render and performance tests.
+It exercises the browser scripts in a seeded Node VM (no dependencies).
+The ten-season test reloads saved dynasties each year, checks all league rosters,
+records and postseason results, and reports the largest save. Performance tests
+report timings rather than enforcing hardware-dependent speed thresholds.
+The UI tests exercise generated markup and navigation functions, not a real
+browser layout; test mobile layout and browser interaction separately.
+
+Run a specific group, e.g. `node --test tests/recruiting.test.cjs`.
+GitHub Actions runs the complete suite on pushes and pull requests using Node 24.
+The workflow does not deploy the game or change its existing GitHub Pages setup.
+
 
 The test harness reads the script list from the HTML and runs each file in
 a separate script evaluation in one VM context, mirroring ordered classic-script

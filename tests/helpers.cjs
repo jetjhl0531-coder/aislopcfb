@@ -1,0 +1,54 @@
+// Shared deterministic VM harness. Loads the real browser scripts in order.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const scriptPaths = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(m => m[1]);
+const scripts = scriptPaths.map(file => new vm.Script(fs.readFileSync(path.resolve(root, file), 'utf8'), { filename: file }));
+
+async function game(storage = {}, { seed = 123456789, readData = url => JSON.parse(fs.readFileSync(path.resolve(root, url), 'utf8')) } = {}) {
+  const app = { innerHTML: '' };
+  const fetched = [];
+  const context = vm.createContext({
+    document: {
+      getElementById: id => id === 'app' ? app : null,
+      documentElement: { style: { setProperty() {} }, setAttribute(k,v){this[k]=v;}, removeAttribute(k){delete this[k];} },
+    },
+    localStorage: storage,
+    fetch: async url => {
+      fetched.push(url);
+      return { json: async () => readData(url) };
+    },
+    scrollTo() {},
+    setTimeout,
+    FileReader: class {
+      readAsText(file) { this.result = file.text; this.onload(); }
+    },
+  });
+  vm.runInContext("let testSeed = " + (seed >>> 0) + "; Math.random = () => ((testSeed = (Math.imul(testSeed, 1664525) + 1013904223) >>> 0) / 4294967296);", context);
+  // Load each classic script in the same global context and in the exact order
+  // used by GitHub Pages. Await the final asynchronous boot script.
+  for (const script of scripts) await script.runInContext(context);
+  return { run: expression => vm.runInContext(expression, context), app, storage, context, fetched };
+}
+
+async function fresh(team = 'Ohio State', seed = 123456789) {
+  const g = await game({}, { seed });
+  g.run(`start(SCHOOLS.findIndex(x => x.n === ${JSON.stringify(team)}));`);
+  return g;
+}
+
+function completeSeason(run) {
+  run(`for (let guard=0; !G.done && guard<25; guard++) {
+    if (G.event) {
+      const i=G.event.o.findIndex(([,e])=>G.nil+(e.nil||0)>=0&&G.ap+(e.ap||0)>=0);
+      if (i<0) throw Error('No affordable event choice');
+      choose(i);
+    }
+    play();
+  }`);
+}
+
+module.exports = { game, fresh, completeSeason, root, html, scriptPaths };

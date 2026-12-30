@@ -45,6 +45,11 @@ RECENTLY IMPLEMENTED
   four JSON files into top-level data/. Updated script paths and regression
   tests; configuration values and save format are unchanged.
 
+- Expanded regression coverage into independent system test files with a
+  shared deterministic harness. Added long-term dynasty, recruiting, roster,
+  finance, playoff, scheduling, UI-render and save-size checks and automatic
+  GitHub Actions testing on pushes and pull requests.
+
 PLANNED (NOT IMPLEMENTED)
 
 Architecture phase 2 (incremental, before major additions when practical):
