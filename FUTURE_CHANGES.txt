@@ -1,0 +1,39 @@
+War Room - Future Changes
+
+Ideas for future development. These are not implemented yet.
+
+1. Watch games
+   Add a game-day view with an interactive play-by-play or drive-by-drive
+   broadcast, live score and clock,
+
+2. Clickable player profiles
+   Make player names open a profile from rosters, the depth chart, and game
+   recaps. Show player details, ratings, eligibility, and game history.
+
+3. Player and team statistics
+   Add box scores, track season and career stats, and show league leaders,
+   school records, and award comparisons.
+
+4. Connect games to the rest of the dynasty
+   Make player performances and game events visible in recruiting, morale,
+   development, and season reviews.
+
+5. Player development choices
+   Let the GM choose training focuses and see how they affect player ratings
+   and growth over time.
+
+6. Dynasty yearbook
+   Make past schedules, results, champions, award winners, and recruiting
+   classes easy to revisit.
+
+7. Recruiting decisions
+   Add signing-day deadlines and clearer consequences for promises and missed
+   recruiting targets.
+
+8. Team identity
+   Let coaching style and play style influence game outcomes, player
+   development, and recruiting.
+
+9. Transfer portal
+   Expand portal recruiting with deeper player profiles, team-fit information,
+   competing offers, and a clearer offseason signing window.

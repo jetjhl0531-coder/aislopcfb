@@ -95,6 +95,19 @@
         opacity: 0.4;
         cursor: default;
       }
+      button.player-link {
+        background: transparent;
+        border: 0;
+        color: var(--ink);
+        font: inherit;
+        margin: 0;
+        padding: 0;
+        text-decoration: underline;
+        text-decoration-color: var(--dim);
+      }
+      button.player-link:hover {
+        text-decoration-color: var(--ink);
+      }
       .main,
       .on {
         background: var(--ink);
@@ -1433,6 +1446,14 @@ Wake Forest|Matt Entz|74|9e7e38`
         render();
         scrollTo(0, 0);
       }
+      function playerLink(x, label = x.n) {
+        return btn(`viewPlayer('${x.id}')`, label, 0, 'player-link');
+      }
+      function viewPlayer(id) {
+        Q = id;
+        render();
+        scrollTo(0, 0);
+      }
       function locker() {
         let x = Q && G.players.find((p) => p.id === Q);
         if (x) {
@@ -1897,7 +1918,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           tbl(
             ['Player', 'Pos', 'Class', 'Age', 'Seasons left', 'OVR', 'Home', 'Status'],
             teamRoster.filter(eligible).map((x) => [
-              x.n,
+              playerLink(x),
               x.pos,
               YR[x.yr],
               x.age,
@@ -1909,7 +1930,28 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           )
         );
       }
+      function playerProfile() {
+        let teamName =
+            tab === 'League rosters' && SCHOOLS.some((x) => x.n === F.team) ? F.team : school().n,
+          roster = G.rosters[teamName] || [],
+          x = roster.find((p) => p.id === Q);
+        if (!x)
+          return btn('Q=null;render()', 'Back') + '<p>This player is no longer on this roster.</p>';
+        let positionPlayers = roster.filter((p) => p.pos === x.pos && eligible(p)),
+          role = eligible(x) && positionPlayers.indexOf(x) < N[x.pos] ? 'Starter' : 'Backup',
+          remaining = seasonsRemaining(x),
+          status = !eligible(x)
+            ? 'Out of eligibility'
+            : x.out
+              ? 'Injured: ' + x.out + ' week' + (x.out === 1 ? '' : 's')
+              : 'Eligible to play';
+        return (
+          btn('Q=null;render()', 'Back to ' + tab.toLowerCase()) +
+          `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
+        );
+      }
       function program() {
+        if (Q) return playerProfile();
         if (tab === 'Playoff') return bracket();
         if (tab === 'League rosters') return leagueRosterPage();
         if (tab === 'Depth chart')
@@ -1922,7 +1964,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
                 )
                   .map(
                     (x, i) =>
-                      `<div>${i < N[k] ? '<b>' : ''}${x.n}${i < N[k] ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.id}')`, 'Move up') : ''}</div>`,
+                      `<div>${i < N[k] ? '<b>' : ''}${playerLink(x)}${i < N[k] ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.id}')`, 'Move up') : ''}</div>`,
                   )
                   .join('')}</div>`,
             ).join('') +
@@ -1940,7 +1982,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
                 let i = at(x.pos).indexOf(x),
                   c = x.cap;
                 return [
-                  x.n + (c ? ' (C)' : ''),
+                  playerLink(x, x.n + (c ? ' (C)' : '')),
                   x.pos,
                   YR[x.yr],
                   x.age,

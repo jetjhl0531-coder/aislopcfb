@@ -77,6 +77,8 @@ server root by itself shows a directory listing; that is expected.
   teams' rosters after the season.
 - Review player positions, ratings, class years, ages, remaining eligibility,
   home states, moods, injuries, and captain status on the roster.
+- Click a player name on the roster, depth chart, or League rosters to open a
+  profile with eligibility, role, health, mood, and player details.
 - Arrange the depth chart by moving players up. Healthy starters contribute
   most to team strength.
 - Manage player morale in the locker room with one-on-ones, NIL raises, playing
