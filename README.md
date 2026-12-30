@@ -4,19 +4,59 @@ War Room is a single-player college-football dynasty game. You are the general
 manager: build a roster, recruit players, manage the people around the program,
 and try to win conference and national championships.
 
-## Run the game
+## Play online
 
-Serve the repository root over HTTP so the game can load its JSON data files:
+The game is hosted with GitHub Pages: <https://jetjhl0531-coder.github.io/aislopcfb/>.
+Pushing to `main` updates the live site within a couple of minutes. If an update
+doesn't appear, your browser may have cached the old page; hard refresh
+(**Cmd+Shift+R** on Mac, **Ctrl+Shift+R** on Windows) or add `?v=2` to the
+address.
+
+## Run the game locally
+
+The game loads its data from JSON files, so it has to be served over HTTP.
+Opening `index.html` directly from your file system (a `file://` address) does
+not work because browsers block those requests.
+
+From the repository root, start a server:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/>.
-In VS Code, select **Launch War Room** under **Run and Debug** and press **F5**.
-The built-in JavaScript debugger starts the server task and opens the game.
+Then open <http://localhost:8000/>. Stop the server with **Ctrl+C**.
 
-In GitHub Codespaces, open port 8000 from the **Ports** panel and open its forwarded URL.
+- **VS Code:** select **Launch War Room** under **Run and Debug** and press
+  **F5**. The built-in JavaScript debugger starts the server task and opens the
+  game.
+- **GitHub Codespaces:** run the command above, open port 8000 from the
+  **Ports** panel, and open its forwarded URL.
+
+## Project layout
+
+```
+index.html                              The whole game: markup, styles, and script
+war-room-dynasty-bundle/data/
+  geo.json                              States, regions, and recruit locations
+  t247.json                             Historical recruiting index and star counts
+  recruiting.json                       Class size, CPU recruiting fit weights, regions
+  rosters.json                          Roster sizes, starters, and rating settings
+.vscode/                                F5 launch and server tasks
+FUTURE_CHANGES.txt                      Ideas for future development
+```
+
+The game keeps saves in your browser, separate for each address. A dynasty
+started on the live site is not shared with `localhost`; use the export and
+import buttons to move one.
+
+## About the data
+
+- Coach names are real, assigned to schools as a snapshot from December 2026.
+  Some may not match a school's current staff.
+- Prestige ratings, coach ratings, recruits, players, rosters, events, and game
+  results are fictional or invented for gameplay.
+- The project is not affiliated with or endorsed by the NCAA, 247Sports, or any
+  school or conference.
 
 ## Features
 
@@ -155,3 +195,9 @@ In GitHub Codespaces, open port 8000 from the **Ports** panel and open its forwa
 - Export a JSON backup from the home screen, or import a valid War Room save.
 - Starting a new dynasty replaces the current browser save; export it first if
   you want to keep it.
+
+## Roadmap
+
+Planned ideas, such as watchable games, player and team statistics, training
+focuses, a dynasty yearbook, and real coordinators for each school, are tracked
+in [`FUTURE_CHANGES.txt`](FUTURE_CHANGES.txt).
