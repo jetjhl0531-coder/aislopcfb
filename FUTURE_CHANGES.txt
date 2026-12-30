@@ -16,6 +16,16 @@ RECENTLY IMPLEMENTED
   Recruiting class rankings and playoff success influence next year's strength
   and recruiting competitiveness. Both ratings are visible on the Programs
   screen, alongside team power.
+- A complete shared 12-game calendar for every school: conference-specific
+  game counts, protected rivalries, rotating matchups, six home and six away,
+  and balanced conference home/away splits. Weekly scores populate a single
+  record ledger. Conference standings use win percentage and head-to-head
+  when all tied schools played one another; common conference opponents, overall record and opponent win
+  rate break remaining ties. Ratings, standings and playoff links open team
+  records and schedules, including postseason results.
+- Calibrated player morale for human and CPU teams, reduced backup frustration,
+  injury-aware playing time promises, accurate transfer/graduation counts,
+  and preseason AD goals based on scheduled opponents and team strength.
 
 PLANNED (NOT IMPLEMENTED)
 
@@ -23,10 +33,12 @@ PLANNED (NOT IMPLEMENTED)
    Build ratings-driven individual performances, box scores, season and career
    stats, league leaders, school records, and award comparisons.
 
-2. League-wide schedules and tiebreakers
-   Build a full schedule for every team with conference rotation, home/away
-   balance, bye weeks, head-to-head tiebreakers, and strength of schedule.
-   The current CPU pairing system is a simplified interim simulation.
+2. Advanced scheduling and conference rules
+   Add real calendar dates, bye weeks, future opponent contracts, multi-year
+   conference rotation, protected rivalry dates, conference-specific full
+   tiebreaker rules, realignment, and more detailed strength of schedule.
+   The league currently uses a generated 12-week schedule without bye weeks;
+   conference counts follow the game's fictional 2027 alignment.
 
 3. Watch games
    Add a game-day view with an interactive play-by-play or drive-by-drive

@@ -80,6 +80,9 @@ test('real generated saves load in packed and object format, including midseason
   run('while (!G.done) { if (G.event) choose(0); play(); }');
   assert.equal(run('parseSave(serializeSave(G)).done'), true);
   assert.equal(run('G.bracket.round'), 6);
+  assert.equal(run('G.postseason.filter(r=>r[0]>0).length'),23);
+  assert.equal(run('G.postseason.filter(r=>r[0]===0).length'),Object.keys(JSON.parse(run('JSON.stringify(CONF_GAMES)'))).length-1);
+  assert.equal(run('G.postseason.filter(r=>r[0]===5).every(r=>r[r[3]>r[4]?1:2]===G.bracket.champ)'),true);
   assert.ok(run('isTeam(G.bracket.champ)'));
   assert.equal(run('G.prestigeYear'), 2027);
   assert.equal(run('Object.keys(G.prestige).length'), run('SCHOOLS.length'));
@@ -159,17 +162,73 @@ test('CPU power and win odds respond to actual roster quality and injuries, not 
   assert.ok(Math.abs(run('winChance(cpu, peer) + winChance(peer, cpu)') - 1) < 1e-10);
 });
 
-test('regular season CPU games are paired and record one win and one loss per game', async () => {
+test('every school has 12 distinct games, protected rivalry, and correct conference/home balance across calendars', async () => {
   const { run } = await game();
-  run('start(0); var opp = SCHOOLS[1]; mark(school().n, true, false); mark(opp.n, false, false); around(opp);');
-  assert.equal(run('Object.values(G.std).reduce((n, r) => n + r[2] - r[3], 0)'), 0);
-  assert.equal(run('Object.values(G.std).every(r => r[2] + r[3] <= 1)'), true);
-  assert.ok(run('Object.values(G.std).filter(r => r[2] + r[3] === 1).length') >= run('SCHOOLS.length - 1'));
-  run('G.week=8; mark(school().n, false, true); mark(opp.n, true, true); around(opp);');
-  assert.equal(run('Object.values(G.std).reduce((n, r) => n + r[0] - r[1], 0)'), 0);
-  assert.equal(run('Object.values(G.std).every(r => r[2] + r[3] <= 2)'), true);
+  run('start(0)');
+  for(let i=0;i<20;i++) {
+    run('G.leagueSchedule=makeSchedule(); G.sched=G.leagueSchedule.map(w=>w.find(p=>p.includes(school().n)).find(n=>n!==school().n));');
+    assert.equal(run('scheduleValid(G)'),true);
+    assert.equal(run(`SCHOOLS.every(t=>{
+      const games=G.leagueSchedule.flat().filter(p=>p.includes(t.n));
+      const confGames=games.filter(p=>conferenceGame(...p));
+      const home=confGames.filter(p=>p[0]===t.n).length;
+      const count=confGames.length, target=CONF_GAMES[CONF[t.n]];
+      return (CONF[t.n]==='ACC' ? count===8||count===9 : count===target)
+        && Math.abs(2*home-count)<=1
+        && (!RIV[t.n]||games.some(p=>p.includes(RIV[t.n])));
+    })`),true);
+  }
 });
-
+test('league results and conference standings match each scheduled game exactly', async () => {
+  const { run } = await game();
+  run('start(0); for(let i=0;i<8;i++){if(G.event) choose(0);play();}');
+  assert.equal(run('G.results.slice(0,8).every(w=>w.length===SCHOOLS.length/2)'),true);
+  assert.equal(run('Object.values(G.std).reduce((n,r)=>n+r[2]-r[3],0)'),0);
+  assert.equal(run(`SCHOOLS.every(t=>{
+    const r=[0,0,0,0];
+    G.results.flat().filter(p=>p.slice(0,2).includes(t.n)).forEach(p=>{
+      const win=p[0]===t.n?p[2]>p[3]:p[3]>p[2];
+      r[win?2:3]++;if(conferenceGame(p[0],p[1]))r[win?0:1]++;
+    });
+    return String(r)===String(G.std[t.n])&&r[2]+r[3]===8;
+  })`),true);
+  assert.equal(run('scheduleValid(G)'),true);
+  assert.equal(run('schedulePage().includes("Upcoming")'),true);
+  assert.equal(run('schedulePage().includes("Conference")'),true);
+  assert.equal(run('programsPage().includes("openTeam(")'),true);
+  run('openTeam(SCHOOLS.findIndex(x=>x.n==="Michigan"));');
+  assert.equal(run('tab'), 'Schedule');
+  assert.equal(run('F.scheduleTeam'), 'Michigan');
+  assert.ok(run('schedulePage().includes("Michigan · 2027") && schedulePage().includes("Regular-season record:")'));
+  assert.ok(run('schedulePage().includes("openTeam(")'));
+  assert.throws(()=>run('var invalid=JSON.parse(serializeSave(G)); invalid.leagueSchedule[0][1]=invalid.leagueSchedule[0][0];parseSave(JSON.stringify(invalid))'));
+});
+test('conference standings use win percentage and head-to-head before overall record', async () => {
+  const { run } = await game();
+  run(`start(0);G.std['Ohio State']=[8,1,12,0];G.std['Michigan']=[8,1,9,3];
+    G.results[0]=[['Michigan','Ohio State',24,17]];`);
+  assert.equal(run('table("Big Ten")[0].n'),'Michigan');
+  run('G.std["Ohio State"]=[9,0,12,0];');
+  assert.equal(run('table("Big Ten")[0].n'),'Ohio State');
+});
+test('normal backups and injured players retain morale; graduating players are not transfer losses', async () => {
+  const {run}=await game();
+  run(`start(0);var backup=G.players.filter(x=>!starts(x)&&x.seasonsUsed===0)[0];
+    backup.w=2;backup.m=60;var injured=G.players.find(x=>starts(x));
+    injured.w=2;injured.m=60;injured.out=3;injured.prom=1;
+    for(let i=0;i<12;i++)moods(true);`);
+  assert.ok(run('backup.m>=50 && injured.m>=50 && injured.prom>1'));
+  run('var senior=G.players.find(x=>!canReturn(x));senior.m=0;var out=offseason(G.players,[],70,school());');
+  assert.equal(run('out[1].some(x=>x.startsWith(senior.n+" ("))'),false);
+});
+test('legacy schedules and goals migrate at the next season boundary', async () => {
+  const {run}=await game();
+  run('start(0);var old=JSON.parse(serializeSave(G));delete old.leagueSchedule;delete old.results;delete old.seasonGoal;delete old.postseason;');
+  assert.equal(run('parseSave(JSON.stringify(old)).leagueSchedule'),undefined);
+  run('G=parseSave(JSON.stringify(old));init();newSeason();');
+  assert.equal(run('scheduleValid(G)'),true);
+  assert.ok(run('goal()>=2 && goal()<=11'));
+});
 test('prestige changes for every program, persists in saves, and resets in a new dynasty', async () => {
   const { run, storage } = await game();
   run(`start(0); var weak = SCHOOLS.find(x=>x.p===45), strong = SCHOOLS[2];

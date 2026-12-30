@@ -646,6 +646,11 @@ Wake Forest|Matt Entz|74|9e7e38`
             g.rec.length > 3000 || !g.rec.every(recruit) ||
             !isRecord(g.std) || !SCHOOLS.every((team) => record(g.std[team.n])) ||
             !listOf(g.sched, isTeam, 12) || g.sched.length !== 12 ||
+            !optional(g.postseason, (v)=>listOf(v,r=>Array.isArray(r)&&r.length===5&&
+              isInt(r[0],0,5)&&isTeam(r[1])&&isTeam(r[2])&&r[1]!==r[2]&&
+              isInt(r[3],0,200)&&isInt(r[4],0,200)&&r[3]!==r[4],40)) ||
+            !scheduleValid(g) || !optional(g.seasonGoal, (v) => isInt(v,2,11)) ||
+            !optional(g.missedGoals, (v) => isInt(v,0)) ||
             !textList(g.hist) || !textList(g.log) ||
             !listOf(g.news, (x) => isRecord(x) && week(x.w) && isText(x.t) && isText(x.tag)) ||
             !optional(g.roster, (v) => isRecord(v) && Object.entries(v).every(([k, n]) => POS.includes(k) && rating(n))) ||
@@ -822,33 +827,34 @@ Wake Forest|Matt Entz|74|9e7e38`
           ap: 20,
           nil: +(p / 7 + G.boost / 20).toFixed(1),
         });
-        let mix = shuffle,
-          inC = conf() !== 'Independent',
-          league = inC ? mix(near().filter((x) => CONF[x.n] === conf())).slice(0, 8) : [];
-        G.sched = mix(
-          near()
-            .filter((x) => !inC || CONF[x.n] !== conf())
-            .slice(0, 30),
-        )
-          .slice(0, 12 - league.length)
-          .concat(league)
-          .map((x) => x.n);
-        let rv = RIV[school().n];
-        if (rv && !G.sched.includes(rv)) G.sched[inC && CONF[rv] === conf() ? 11 : 0] = rv;
+        G.leagueSchedule = makeSchedule();
+        G.sched = G.leagueSchedule.map((week) => week.find((game) => game.includes(school().n)).find((n) => n !== school().n));
+        G.results = Array.from({length: 12}, () => []);
+        G.postseason = [];
+        G.fired = false;
         G.std = Object.fromEntries(SCHOOLS.map((x) => [x.n, [0, 0, 0, 0]]));
         G.news = [];
         G.sc = 0;
         F.sc = '';
+        F.scheduleTeam = school().n;
         ensureLeagueRosters();
         rate();
         captains();
+        G.seasonGoal = seasonExpectation();
         G.rec = makeRecruits();
         G.log = ['Season ' + G.year + ' opens. The AD expects ' + goal() + ' wins.'];
         save();
         render();
       }
       // Shared calculations for season goals, team strength, and activity logs.
-      const goal = () => Math.max(5, Math.round((prestige(school()) - 55) / 4));
+      const goal = () => G.seasonGoal ?? Math.max(2, Math.round(2 + (prestige(school()) - 35) / 9));
+      function seasonExpectation() {
+        const expected = G.leagueSchedule.reduce((sum, week) => {
+          const [h, a] = week.find((pair) => pair.includes(school().n));
+          return sum + winChance(school(), schoolByName(h === school().n ? a : h), h === school().n ? 3 : -3);
+        }, 0);
+        return Math.max(2, Math.min(11, Math.round(expected * .75 + (2 + (prestige(school()) - 35) / 9) * .25)));
+      }
       const rosterMorale = (roster) => {
         let active = roster.filter(eligible);
         return active.length ? cl(active.reduce((a, x) => a + x.m, 0) / active.length) : 0;
@@ -902,6 +908,7 @@ Wake Forest|Matt Entz|74|9e7e38`
         by: 'rank',
         pg: 0,
         team: '',
+        scheduleTeam: '',
       };
       const sel = (k, list, lab) =>
         `<label>${lab} <select onchange="F.${k}=this.value;F.pg=0;render()">${list.map((v) => `<option value="${v}" ${F[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select></label> `;
@@ -1046,6 +1053,162 @@ Wake Forest|Matt Entz|74|9e7e38`
             ];
           }),
       );
+      // Generate a single league calendar. Conference targets follow the game's
+      // 2027 alignment, including seven Pac-12 games and no independent league games.
+      const CONF_GAMES = {'SEC':9, 'Big Ten':9, 'Big 12':9, 'ACC':9, 'American':8,
+        'CUSA':8, 'MAC':8, 'Mountain West':8, 'Pac-12':7, 'Sun Belt':8, 'Independent':0};
+      const schoolByName = (name) => SCHOOLS.find((x) => x.n === name);
+      const matchupKey = (a,b) => [a,b].sort().join('|');
+      const conferenceGame = (a,b) => CONF[a] !== 'Independent' && CONF[a] === CONF[b];
+      function circleRounds(names) {
+        const n = names.length + names.length % 2, ring = Array(n).fill(null), used = new Set();
+        let k = 0;
+        // First round contains every protected intra-conference rivalry.
+        for (const a of shuffle([...names])) {
+          const b = RIV[a];
+          if (names.includes(b) && !used.has(a) && !used.has(b)) {
+            ring[k] = a; ring[n-1-k] = b; k++; used.add(a); used.add(b);
+          }
+        }
+        const rest = shuffle(names.filter((a) => !used.has(a)));
+        for (let i=k; i<n-k; i++) ring[i] = rest.pop() || null;
+        return Array.from({length:n-1}, () => {
+          const pairs = [];
+          for(let i=0;i<n/2;i++) if(ring[i] && ring[n-1-i]) pairs.push([ring[i],ring[n-1-i]]);
+          ring.splice(1,0,ring.pop());
+          return pairs;
+        });
+      }
+      // Backtracking with most-constrained-team first avoids duplicate games.
+      function matchTeams(names, allowed, prefer) {
+        let budget = 18000;
+        function search(left) {
+          if (!left.length) return [];
+          if (--budget < 0) return null;
+          let a, options;
+          for(const x of left) {
+            const choices = left.filter(y => y !== x && allowed(x,y));
+            if (!choices.length) return null;
+            if(!options || choices.length < options.length) {a=x;options=choices;}
+            if(options.length===1) break;
+          }
+          options = shuffle(options);
+          if(prefer) options = options.map(b=>[b,prefer(a,b)+Math.random()*18]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+          for(const b of options) {
+            const result=search(left.filter(x=>x!==a&&x!==b));
+            if(result) return [[a,b],...result];
+            if(budget<0) break;
+          }
+          return null;
+        }
+        return search(shuffle([...names]));
+      }
+      function makeSchedule() {
+        const names = SCHOOLS.map(x=>x.n), previous=new Set((G?.leagueSchedule||[]).flat().map(p=>matchupKey(...p)));
+        const teamMap=Object.fromEntries(SCHOOLS.map(x=>[x.n,x]));
+        for(let attempt=0;attempt<50;attempt++) {
+          const weeks=Array.from({length:12},()=>[]), used=new Set();
+          const add=(w,p)=>{weeks[w].push(p);used.add(matchupKey(...p));};
+          for(const [a,b] of Object.entries(RIV)) if(a<b && !conferenceGame(a,b)) add(0,[a,b]);
+          let conferenceComplete=true;
+          for(const [c,target] of Object.entries(CONF_GAMES)) {
+            if(!target) continue;
+            const teams=names.filter(n=>CONF[n]===c), rounds=circleRounds(teams).slice(0,target);
+            // Stagger open conference dates so nonconference teams have partners.
+            const dates=target===9?[11,3,4,5,6,7,8,9,10]:
+              target===8?[11,4,5,6,7,8,9,10]:[11,4,6,7,8,9,10];
+            if(c==='Mountain West') dates[2]=3; // share the Pac-12's open week
+            rounds.forEach((pairs,i)=>pairs.forEach(p=>add(dates[i],p)));
+            // Odd membership creates one bye per round. Pair those schools on an
+            // earlier open date to bring MAC to eight and ACC to eight or nine.
+            if(teams.length%2) {
+              const short=teams.filter(n=>rounds.filter(r=>r.some(p=>p.includes(n))).length<target);
+              let extra=null;
+              for(const drop of (short.length%2?shuffle([...short]):[null])) {
+                extra=matchTeams(short.filter(n=>n!==drop),(a,b)=>!used.has(matchupKey(a,b)));
+                if(extra) break;
+              }
+              if(!extra){conferenceComplete=false;break;}
+              extra.forEach(p=>add(2,p));
+            }
+          }
+          // Confirm league rounds were all installed before attempting OOC games.
+          if(!conferenceComplete) continue;
+          let valid=true;
+          for(const w of [11,5,3,4,6,7,8,9,10,2,0,1]) {
+            const occupied=new Set(weeks[w].flat()), free=names.filter(n=>!occupied.has(n));
+            const pairs=matchTeams(free,(a,b)=>!conferenceGame(a,b)&&!used.has(matchupKey(a,b)),
+              (a,b)=>Math.abs(prestige(teamMap[a])-prestige(teamMap[b]))*.6+
+                (REGION_BY_STATE[HOME[a]]===REGION_BY_STATE[HOME[b]]?0:6)+(previous.has(matchupKey(a,b))?12:0));
+            if(!pairs){valid=false;break;}
+            pairs.forEach(p=>add(w,p));
+          }
+          if(!valid) continue;
+          // Pair conference edges with each other at every vertex and likewise
+          // nonconference edges. If both groups are odd, pair their last edges.
+          // Orient the resulting closed walks: exactly 6 home/away overall and
+          // conference home/away counts differ by at most one.
+          const adj=Object.fromEntries(names.map(n=>[n,[]])), edges=[];
+          weeks.forEach((games,w)=>games.forEach(([a,b],i)=>{
+            const edge={a,b,w,i,done:false,next:{}};edges.push(edge);adj[a].push(edge);adj[b].push(edge);
+          }));
+          for(const n of names) {
+            const league=shuffle(adj[n].filter(e=>conferenceGame(e.a,e.b)));
+            const nonleague=shuffle(adj[n].filter(e=>!conferenceGame(e.a,e.b)));
+            const list=[...league,...nonleague];
+            for(let k=0;k<list.length;k+=2) {
+              list[k].next[n]=list[k+1];list[k+1].next[n]=list[k];
+            }
+          }
+          for(const first of edges) {
+            let edge=first,a=first.a;
+            while(!edge.done) {
+              edge.done=true;
+              const b=edge.a===a?edge.b:edge.a;
+              weeks[edge.w][edge.i]=[a,b];edge=edge.next[b];a=b;
+            }
+          }
+          return weeks;
+        }
+        throw new Error('Unable to build a complete conference schedule.');
+      }
+      function scheduledGame(name, week=G.week) {
+        return G.leagueSchedule?.[week-1]?.find(p=>p.includes(name));
+      }
+      function scheduleValid(g) {
+        if(g.leagueSchedule===undefined) return g.results===undefined;
+        const names=SCHOOLS.map(x=>x.n), used=new Set(), homes=Object.fromEntries(names.map(n=>[n,0])),
+          confCounts=Object.fromEntries(names.map(n=>[n,[0,0]]));
+        if(!Array.isArray(g.leagueSchedule)||g.leagueSchedule.length!==12||!Array.isArray(g.results)||g.results.length!==12) return false;
+        for(let w=0;w<12;w++) {
+          const games=g.leagueSchedule[w], results=g.results[w];
+          if(!Array.isArray(games)||games.length!==names.length/2||!Array.isArray(results)) return false;
+          const seen=new Set();
+          for(const pair of games) {
+            if(!Array.isArray(pair)||pair.length!==2) return false;
+            const [a,b]=pair, key=matchupKey(a,b);
+            if(a===b||!isTeam(a)||!isTeam(b)||seen.has(a)||seen.has(b)||used.has(key)) return false;
+            seen.add(a);seen.add(b);used.add(key);homes[a]++;
+            if(conferenceGame(a,b)){confCounts[a][0]++;confCounts[b][1]++;}
+          }
+          const me=names[g.s], matchup=games.find(p=>p.includes(me));
+          if(!matchup||matchup.find(n=>n!==me)!==g.sched[w]) return false;
+          if(results.length!==((w+1<g.week||g.done)?games.length:0)) return false;
+          const recorded=new Set();
+          for(const r of results) {
+            if(!Array.isArray(r)||r.length!==4) return false;
+            const [a,b,x,y]=r,key=matchupKey(a,b);
+            if(recorded.has(key)||!games.some(p=>p[0]===a&&p[1]===b)||!isInt(x,0,200)||!isInt(y,0,200)||x===y) return false;
+            recorded.add(key);
+          }
+        }
+        return names.every(n=>{
+          const [h,a]=confCounts[n], target=CONF_GAMES[CONF[n]], count=h+a;
+          return homes[n]===6&&Math.abs(h-a)<=1&&
+            (count===target||(CONF[n]==='ACC'&&count===target-1))&&
+            (!RIV[n]||used.has(matchupKey(n,RIV[n])));
+        });
+      }
       function init() {
         if (!G) return;
         G.roster = G.roster || {};
@@ -1115,12 +1278,18 @@ Wake Forest|Matt Entz|74|9e7e38`
               mark(me, win, false);
               mark(o.n, !win, false);
               win ? G.w++ : G.l++;
+              moods(win,school()); moods(!win,o);
               if (win) G.tr.conf.push(G.year + ' ' + c);
               post(c + ' title game: ' + w.n + ' beats ' + (win ? o.n : me) + '.', 'Game');
             } else {
               w = beat(a, b) ? a : b;
               mark(a.n, w === a, false);
               mark(b.n, w === b, false);
+              moods(w===a,a);moods(w===b,b);
+            }
+            if(G.postseason) {
+              const high=R(20,38), low=Math.max(3,high-R(1,17));
+              G.postseason.push([0,a.n,b.n,w===a?high:low,w===a?low:high]);
             }
             G.champs[c] = w.n;
           });
@@ -1218,6 +1387,7 @@ Wake Forest|Matt Entz|74|9e7e38`
           players: null,
           offers: [],
           fired: false,
+          missedGoals: 0,
           year: G.year + 1,
         });
         newSeason();
@@ -1740,28 +1910,28 @@ Wake Forest|Matt Entz|74|9e7e38`
         'never bonded with the coach',
       ];
       let Q = null;
-      function moods(win) {
-        G.players.filter(eligible).forEach((x) => {
-          let on = starts(x),
-            d = (win ? 1 : -2) + (on ? 2 : x.w === 2 ? -5 : x.yr > 2 ? -2 : -1);
-          if (x.w === 0) d += x.nil ? 1 : x.ovr >= 80 ? -3 : -1;
-          if (x.w === 1) d += win ? 2 : -3;
-          if (x.w === 2 && on) d += 2;
-          if (x.w === 3) d += G.trust >= 60 ? 2 : -3;
-          if (x.prom) {
-            if (on) {
-              x.prom = 0;
-              d += 5;
-            } else if (G.week >= x.prom) {
-              x.prom = 0;
-              d -= 22;
-              post(x.n + ' says you broke your playing time promise.', 'Program');
-            }
+      function moods(win, team=school(), chance=.5) {
+        const managed=team.n===school().n, roster=managed?G.players:G.rosters[team.n];
+        if(!roster) return;
+        const depth=Object.fromEntries(POS.map(pos=>[pos,roster.filter(x=>x.pos===pos&&eligible(x)&&!x.out)]));
+        roster.filter(eligible).forEach(x=>{
+          const i=depth[x.pos].indexOf(x), on=i>=0&&i<N[x.pos], rotation=i>=0&&i<2*N[x.pos], young=x.seasonsUsed<=1;
+          let d=win?1:-(.5+chance);
+          if(!x.out) {
+            d+=on?1:young?0:rotation?-.6:-1.3;
+            if(x.w===2) d+=on?1:young?-.3:rotation?-1.5:-3.2;
           }
-          let was = x.m;
-          x.m = cl(x.m + d + (60 - x.m) * 0.05);
-          if (was >= 35 && x.m < 35)
-            post(x.n + ' (' + x.pos + ') is unhappy and ' + WHY[x.w] + '.', 'Program');
+          if(x.w===0) d+=x.nil?1:x.ovr>=80?-1.2:-.4;
+          if(x.w===1) d+=win?1:-chance*2;
+          if(x.w===3) d+=(managed?G.trust:60)>=60?.7:-1.5;
+          if(x.prom) {
+            if(on){x.prom=0;d+=5;}
+            else if(x.out) x.prom=Math.min(20,x.prom+1);
+            else if(G.week>=x.prom){x.prom=0;d-=22;if(managed)post(x.n+' says you broke your playing time promise.','Program');}
+          }
+          const was=x.m;
+          x.m=cl(x.m+d+(60-x.m)*.08);
+          if(managed&&was>=35&&x.m<35) post(x.n+' ('+x.pos+') is unhappy and '+WHY[x.w]+'.','Program');
         });
       }
       function talk(t) {
@@ -1942,14 +2112,10 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           });
       }
       // Track recruiting class limits and assign CPU signees to their schools.
+      const canReturn = x => eligible(x) && x.age+1<MAX_AGE &&
+        x.seasonsUsed+1<MAX_SEASONS+x.approvedWaiverSeasons;
       function expectedReturners(players) {
-        return players.filter(
-          (x) =>
-            eligible(x) &&
-            x.m >= 35 &&
-            x.age + 1 < MAX_AGE &&
-            x.seasonsUsed + 1 < MAX_SEASONS + x.approvedWaiverSeasons,
-        ).length;
+        return players.filter(x=>canReturn(x)&&x.m>=35).length;
       }
       function classSlots(teamName) {
         if (!G.rosters[teamName]) return 0;
@@ -2031,9 +2197,9 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         });
       }
       function offseason(players, signed, dev, team) {
-        let gone = players.filter((x) => eligible(x) && x.m < 35),
+        let gone = players.filter((x) => canReturn(x) && x.m < 35),
           left = gone.map((x) => x.n + ' (' + WHY[x.w] + ')'),
-          staying = players.filter((x) => eligible(x) && x.m >= 35);
+          staying = players.filter((x) => eligible(x) && !gone.includes(x));
         staying.forEach((x) => {
           x.nil = x.prom = 0;
           x.d = {};
@@ -2082,14 +2248,19 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           upsets = [], leftovers = [];
         function game(a, b) {
           const aPower = teamPower(a), bPower = teamPower(b),
-            aWon = beat(a, b, 3), win = aWon ? a : b, lose = aWon ? b : a,
+            chance = 1/(1+Math.exp(-(aPower-bPower+3)/8)), aWon = Math.random()<chance, win = aWon ? a : b, lose = aWon ? b : a,
             isConf = CONF[a.n] !== 'Independent' && CONF[a.n] === CONF[b.n];
           mark(win.n, true, isConf);
           mark(lose.n, false, isConf);
+          const high=R(20,38), low=Math.max(3,high-R(1,17));
+          if(G.leagueSchedule) G.results[G.week-1].push([a.n,b.n,aWon?high:low,aWon?low:high]);
+          moods(aWon,a,chance);moods(!aWon,b,1-chance);
           const gap = aWon ? bPower - aPower : aPower - bPower;
           if (gap > 9) upsets.push([gap, win.n, lose.n]);
         }
-        if (G.week >= 5) {
+        if(G.leagueSchedule) {
+          for(const [a,b] of G.leagueSchedule[G.week-1]) if(a!==school().n&&b!==school().n) game(schoolByName(a),schoolByName(b));
+        } else if (G.week >= 5) {
           [...new Set(Object.values(CONF))].forEach((c) => {
             const teams = shuffle(others.filter((x) => CONF[x.n] === c));
             if (c === 'Independent') return leftovers.push(...teams);
@@ -2107,14 +2278,56 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         upsets.sort((a, b) => b[0] - a[0]).slice(0, 2)
           .forEach((u) => post('Upset: ' + u[1] + ' knocks off ' + u[2] + '.', 'National'));
       }
-      const score = (x) => prestige(x) * 0.5 + (G.std[x.n][2] - G.std[x.n][3]) * 5,
-        poll = () => [...SCHOOLS].sort((a, b) => score(b) - score(a)).slice(0, 25);
-      const table = (c) =>
-        SCHOOLS.filter((x) => CONF[x.n] === c).sort((a, b) => {
-          let r = G.std[a.n],
-            q = G.std[b.n];
-          return q[0] - q[1] - (r[0] - r[1]) || q[2] - q[3] - (r[2] - r[3]) || prestige(b) - prestige(a);
-        });
+      const pct = (w,l) => w+l ? w/(w+l) : .5;
+      function strengthOfSchedule(name) {
+        if(!G.results) return .5;
+        let wins=0,losses=0;
+        for(const week of G.results) {
+          const r=week.find(p=>p[0]===name||p[1]===name);
+          if(!r) continue;
+          const home=r[0]===name, opp=r[home?1:0], won=home?r[2]>r[3]:r[3]>r[2];
+          let [, , w,l]=G.std[opp];
+          const title=G.postseason?.find(p=>p[0]===0&&(p[1]===opp||p[2]===opp));
+          if(title) {
+            if(title[title[3]>title[4]?1:2]===opp) w--;else l--;
+          }
+          wins+=w-(won?0:1);losses+=l-(won?1:0);
+        }
+        return pct(wins,losses);
+      }
+      const score = x => prestige(x)*(G.results?.some(w=>w.length)? .2:.5) +
+        (G.std[x.n][2]-G.std[x.n][3])*5+(strengthOfSchedule(x.n)-.5)*30;
+      const rankedTeams = () => SCHOOLS.map(x=>[x,score(x)]).sort((a,b)=>b[1]-a[1]||a[0].n.localeCompare(b[0].n)).map(x=>x[0]);
+      const poll = () => rankedTeams().slice(0,25);
+      function table(c) {
+        const overall=x=>pct(...G.std[x.n].slice(2)), confPct=x=>pct(...G.std[x.n].slice(0,2));
+        const teams=SCHOOLS.filter(x=>CONF[x.n]===c).sort((a,b)=>confPct(b)-confPct(a));
+        const ordered=[];
+        while(teams.length) {
+          const first=teams.shift(), tied=[first];
+          while(teams.length&&confPct(teams[0])===confPct(first)) tied.push(teams.shift());
+          const names=new Set(tied.map(x=>x.n)), mini=Object.fromEntries(tied.map(x=>[x.n,0]));
+          const games=(G.results||[]).flat().filter(r=>names.has(r[0])&&names.has(r[1]));
+          const complete=games.length===tied.length*(tied.length-1)/2;
+          if(complete) games.forEach(r=>mini[r[r[2]>r[3]?0:1]]++);
+          const commonWins=Object.fromEntries(tied.map(x=>[x.n,0]));
+          if(tied.length>1&&G.results) {
+            const leagueResults=G.results.flat().filter(r=>conferenceGame(r[0],r[1]));
+            const played=Object.fromEntries(tied.map(x=>[x.n,leagueResults.filter(r=>r[0]===x.n||r[1]===x.n)]));
+            const common=SCHOOLS.filter(x=>!names.has(x.n)&&tied.every(t=>played[t.n].some(r=>r[0]===x.n||r[1]===x.n)));
+            for(const t of tied) for(const o of common) {
+              const r=played[t.n].find(r=>r[0]===o.n||r[1]===o.n);
+              if(r[r[2]>r[3]?0:1]===t.n)commonWins[t.n]++;
+            }
+          }
+          // Head-to-head mini-table, common conference opponents, overall
+          // record, schedule strength, and finally prestige.
+          tied.sort((a,b)=>mini[b.n]-mini[a.n]||commonWins[b.n]-commonWins[a.n]||overall(b)-overall(a)||
+            strengthOfSchedule(b.n)-strengthOfSchedule(a.n)||prestige(b)-prestige(a)||a.n.localeCompare(b.n));
+          ordered.push(...tied);
+        }
+        return ordered;
+      }
       function post(t, tag) {
         G.news.unshift({ w: G.week, t, tag });
         G.news.length = Math.min(G.news.length, 80);
@@ -2181,10 +2394,18 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         rows.map((r) => '<tr><td>' + r.join('<td>')).join('') +
         '</table></div>';
       const mine = (n) => (n === school().n ? '<b>' + n + '</b>' : n);
+      const teamLink = n => '<a href="#" onclick="openTeam('+SCHOOLS.findIndex(x=>x.n===n)+');return false">'+mine(n)+'</a>';
+      function openTeam(i) {
+        if(!SCHOOLS[i]) return;
+        F.scheduleTeam=SCHOOLS[i].n;
+        if(G.done){rev='Schedule';render();scrollTo(0,0);}
+        else openTab('Schedule');
+      }
+
       // 24-team format from the 2027 season: P4 champions, best G6, 19 at-large; seeds 1-8 get byes
       // Select postseason teams and advance the playoff bracket.
       function field() {
-        let all = [...SCHOOLS].sort((a, b) => score(b) - score(a)),
+        let all = rankedTeams(),
           P4 = ['ACC', 'Big Ten', 'Big 12', 'SEC'],
           conferences = [...new Set(Object.values(CONF))].filter((c) => c !== 'Independent'),
           champion = (c) =>
@@ -2227,13 +2448,19 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         let m = arr.find((p) => p.includes(me));
         return m ? (m[0] === me ? m[1] : m[0]) : null;
       }
-      function advanceBracket(meWon) {
+      function advanceBracket(meWon, playedScore) {
         let b = G.bracket,
           me = school().n;
-        const resolve = (pairs) =>
-          pairs.map(([a, c]) =>
-            a === me || c === me ? (meWon ? me : a === me ? c : a) : simOther(a, c),
-          );
+        const resolve = pairs => pairs.map(([a,c])=>{
+          const managed=a===me||c===me, winner=managed?(meWon?me:a===me?c:a):simOther(a,c);
+          if(G.postseason) {
+            const high=R(20,38),low=Math.max(3,high-R(1,17));
+            let x=winner===a?high:low,y=winner===a?low:high;
+            if(managed&&playedScore) [x,y]=a===me?playedScore:[playedScore[1],playedScore[0]];
+            G.postseason.push([b.round,a,c,x,y]);
+          }
+          return winner;
+        });
         if (b.round === 1) {
           let w = resolve(b.r1);
           b.r2 = Array.from({ length: 8 }, (_, k) => [b.seeds[7 - k], w[k]]);
@@ -2259,12 +2486,16 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         }
       }
       function bracket() {
-        let f = field(),
-          me = f.findIndex((x) => x.n === school().n),
-          tm = (i) => '#' + (i + 1) + ' ' + mine(f[i].n),
+        let f = field();
+        if(G.bracket) {
+          const autos=f.autos,out=f.out;
+          f=G.bracket.seeds.map(schoolByName);f.autos=autos;f.out=out;
+        }
+        let me = f.findIndex((x) => x.n === school().n),
+          tm = (i) => '#' + (i + 1) + ' ' + teamLink(f[i].n),
           info = (x, i) => [
             i + 1,
-            mine(x.n),
+            teamLink(x.n),
             G.std[x.n][2] + '-' + G.std[x.n][3],
             CONF[x.n],
             f.autos.includes(x) ? 'Automatic' : 'At-large',
@@ -2273,7 +2504,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           `<h2>${G.week > 12 ? 'Playoff field' : 'Projected playoff, if the season ended today'}</h2><p>${me < 0 ? school().n + ' is out of the field.' : school().n + ' is the No. ' + (me + 1) + ' seed' + (me < 8 ? ' with a first-round bye.' : '.')}</p><h3>First-round matchups</h3><div class="grid">${Array.from({ length: 8 }, (_, k) => `<div class="c">${tm(23 - k)} at ${tm(8 + k)}<br><span class="d">Winner plays ${tm(7 - k)}</span></div>`).join('')}</div><h3>Seeds</h3>` +
           tbl(['Seed', 'Team', 'Record', 'Conf', 'Bid'], f.map(info)) +
           '<p>First four out: ' +
-          f.out.map((x) => mine(x.n)).join(', ') +
+          f.out.map((x) => teamLink(x.n)).join(', ') +
           '.</p>'
         );
       }
@@ -2286,7 +2517,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         return '<h2>Program rankings</h2><p class="d">Prestige tracks program results. Recruiting strength tracks class quality and playoff success. Both change each offseason. Power reflects the current healthy lineup and coaching.</p>' +
           sel('programSort', ['prestige', 'recruiting strength', 'power'], 'Sort by') +
           tbl(['#', 'Program', 'Conference', 'Prestige', 'Recruiting strength', 'Power'], teams.map(({team, power}, i) =>
-            [i + 1, mine(team.n), CONF[team.n], prestigeLabel(team), recruitingStrengthLabel(team), power]));
+            [i + 1, teamLink(team.n), CONF[team.n], prestigeLabel(team), recruitingStrengthLabel(team), power]));
       }
       // League-wide roster browsing and player-profile screens.
       function leagueRosterPage() {
@@ -2295,7 +2526,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           team = SCHOOLS.find((x) => x.n === teamName);
         return (
           `<label>School <select onchange="F.team=this.value;render()">${SCHOOLS.map((x) => `<option value="${x.n}" ${x.n === teamName ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label>` +
-          `<p>${teamName}: prestige ${prestigeLabel(team)} · recruiting strength ${recruitingStrengthLabel(team)} · team power ${teamPower(team)} · ${teamRoster.length} players (105-player maximum). Fictional roster; eligibility reflects each player's age and seasons used.</p>` +
+          `<p>${teamLink(teamName)}: prestige ${prestigeLabel(team)} · recruiting strength ${recruitingStrengthLabel(team)} · team power ${teamPower(team)} · ${teamRoster.length} players (105-player maximum). Fictional roster; eligibility reflects each player's age and seasons used.</p>` +
           tbl(
             ['Player', 'Pos', 'Class', 'Age', 'Seasons left', 'OVR', 'Home', 'Status'],
             teamRoster.filter(eligible).map((x) => [
@@ -2330,12 +2561,40 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
         );
       }
+      function schedulePage() {
+        const name=F.scheduleTeam||school().n, team=schoolByName(name), [cw,cl,w,l]=G.std[name];
+        const postseason=(G.postseason||[]).filter(r=>r[1]===name||r[2]===name);
+        const playoff=postseason.filter(r=>r[0]>0);
+        const won=r=>r[1]===name?r[3]>r[4]:r[4]>r[3];
+        const pw=playoff.filter(won).length, pl=playoff.length-pw;
+        const heading='<h2>'+name+' · '+G.year+'</h2>'+sel('scheduleTeam',SCHOOLS.map(x=>x.n).sort(),'Team')+
+          '<p><b>Overall '+(w+pw)+'–'+(l+pl)+'</b> · '+CONF[name]+(CONF[name]==='Independent'?'':' '+cw+'–'+cl+' · No. '+(table(CONF[name]).findIndex(x=>x.n===name)+1)+' in conference')+
+          ' · Prestige '+prestigeLabel(team)+' · Recruiting strength '+recruitingStrengthLabel(team)+'</p>';
+        if(!G.leagueSchedule) return heading+'<p>Full league schedules will become available next season.</p>'+
+          (name===school().n?tbl(['Week','Opponent'],G.sched.map((n,i)=>[i+1,teamLink(n)])):'');
+        const rows=G.leagueSchedule.map((week,i)=>{
+          const [h,a]=week.find(p=>p.includes(name)), home=h===name, opp=home?a:h;
+          const result=G.results[i].find(r=>r[0]===h&&r[1]===a);
+          const my=result?.[home?2:3], their=result?.[home?3:2];
+          return [i+1,home?'Home':'Away',teamLink(opp),CONF[opp],conferenceGame(name,opp)?'Conference':'Nonconference',result?(my>their?'W ':'L ')+my+'–'+their:'Upcoming'];
+        });
+        const regular=rows.filter(r=>r[5].startsWith('W ')).length, losses=rows.filter(r=>r[5].startsWith('L ')).length;
+        const postRows=postseason.map(r=>{
+          const home=r[1]===name, opp=r[home?2:1], my=r[home?3:4], their=r[home?4:3];
+          return [r[0]===0?'Conference title':'Playoff round '+r[0],teamLink(opp),(my>their?'W ':'L ')+my+'–'+their];
+        });
+        return heading+'<h3>Regular-season record: '+regular+'–'+losses+'</h3><p>'+
+          rows.filter(r=>r[4]==='Conference').length+' conference games · 6 home / 6 away · Opponent win rate '+Math.round(strengthOfSchedule(name)*100)+'%</p>'+
+          tbl(['Week','Site','Opponent','Conference','Game','Result'],rows)+
+          (postRows.length?'<h3>Postseason</h3>'+tbl(['Round','Opponent','Result'],postRows):'');
+      }
       // Program overview and in-season management screens.
       function program() {
         if (Q) return playerProfile();
         if (tab === 'Playoff') return bracket();
         if (tab === 'League rosters') return leagueRosterPage();
         if (tab === 'Programs') return programsPage();
+        if (tab === 'Schedule') return schedulePage();
         if (tab === 'Depth chart')
           return (
             `<p class="d">Bold players start. Use Move up to change the order. Team power ${Math.round(power())}, morale ${morale()}.</p><div class="grid">` +
@@ -2387,16 +2646,16 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               .map((v) => `<option ${v === c ? 'selected' : ''}>${v}</option>`)
               .join('')}</select></label><h3>${c}</h3>` +
             tbl(
-              ['Team', 'Conf', 'Overall', 'Power', 'Prestige'],
+              ['Team', 'Conf', 'Pre-playoff', 'Power', 'Prestige', 'SOS'],
               table(c).map((x) => {
                 let r = G.std[x.n];
-                return [mine(x.n), r[0] + '-' + r[1], r[2] + '-' + r[3], teamPower(x), prestigeLabel(x)];
+                return [teamLink(x.n), r[0] + '-' + r[1], r[2] + '-' + r[3], teamPower(x), prestigeLabel(x), Math.round(strengthOfSchedule(x.n)*100)+'%'];
               }),
             ) +
             '<h3>Top 25</h3>' +
             tbl(
-              ['#', 'Team', 'Record', 'Power', 'Prestige'],
-              poll().map((x, i) => [i + 1, mine(x.n), G.std[x.n][2] + '-' + G.std[x.n][3], teamPower(x), prestigeLabel(x)]),
+              ['#', 'Team', 'Pre-playoff', 'Power', 'Prestige'],
+              poll().map((x, i) => [i + 1, teamLink(x.n), G.std[x.n][2] + '-' + G.std[x.n][3], teamPower(x), prestigeLabel(x)]),
             )
           );
         }
@@ -2688,8 +2947,10 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           oppName = po ? nextPlayoffOpp() : G.sched[G.week - 1];
         let opp =
             SCHOOLS.find((s) => s.n === oppName) || pick(field().filter((x) => x.n !== school().n)),
-          home = !po && G.week % 2;
-        let win = beat(school(), opp, po ? 0 : home ? 3 : -3),
+          fixture=scheduledGame(school().n),
+          home = !po && (fixture ? fixture[0]===school().n : G.week % 2);
+        let chance=winChance(school(),opp,po?0:home?3:-3),
+          win = Math.random()<chance,
           a = R(20, 38),
           b = Math.max(3, a - R(1, 17));
         win ? G.w++ : G.l++;
@@ -2697,7 +2958,9 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         if (!po) {
           mark(school().n, win, lg);
           mark(opp.n, !win, lg);
+          if(fixture) G.results[G.week-1].push([...fixture,home===win?a:b,home===win?b:a]);
           around(opp);
+          moods(!win,opp,1-chance);
         }
         if (opp.n === RIV[school().n]) G.tr.riv[win ? 0 : 1]++;
         recap(win, win ? a : b, win ? b : a, opp);
@@ -2709,9 +2972,9 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             opp.n,
           'Game',
         );
-        G.ad = cl(G.ad + (win ? 3 : -5));
+        G.ad = cl(G.ad + (win ? 2+(1-chance)*3 : -(1+chance*3)));
         G.boost = cl(G.boost + (win ? 2 : -3));
-        moods(win);
+        moods(win,school(),chance);
         simulateRecruitingWeek(win);
         G.rec.forEach((r) => {
           if (r.st) return;
@@ -2737,7 +3000,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           }
         });
         if (po) {
-          advanceBracket(win);
+          advanceBracket(win,[win?a:b,win?b:a]);
           if (!win) return finish();
           G.po++;
           if (G.bracket.round > 5) {
@@ -2864,8 +3127,10 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         if (G.champ) G.tr.nat++;
         let moves = carousel();
         makePortal();
-        let diff = G.w - goal();
-        G.ad = cl(G.ad + diff * 6 + (G.champ ? 30 : 0));
+        const regularWins=G.results?G.results.flat().filter(r=>(r[0]===school().n&&r[2]>r[3])||(r[1]===school().n&&r[3]>r[2])).length:Math.min(G.w,12);
+        let diff = regularWins - goal();
+        G.missedGoals=diff < -1 ? (G.missedGoals||0)+1 : 0;
+        G.ad = cl(G.ad + diff * 3 + (G.champ ? 30 : 0));
         updatePrestige();
         updateRecruitingStrength();
         G.hist.push(
@@ -2885,7 +3150,8 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           'National champion: ' + G.bracket.champ + '.',
           'Program prestige: ' + prestigeLabel(school()) + '.',
           'Recruiting strength: ' + recruitingStrengthLabel(school()) + '.',
-          grads + ' seniors graduated.',
+          grads + ' players exhausted eligibility.',
+          'Regular-season goal: ' + goal() + ' wins; achieved ' + regularWins + '.',
           conf() === 'Independent' ? '' : table(conf())[0].n + ' finished atop the ' + conf() + '.',
           'You signed ' +
             signed.length +
@@ -2907,7 +3173,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         }
         G.report.push(classLine, ...hon, ...moves);
         G.champ = false;
-        G.fired = G.ad < 20;
+        G.fired = G.ad < 20 && (G.missedGoals>=2 || (prestige(school())>=80 && G.ad<15));
         G.cands = market();
         save();
         render();
@@ -3102,14 +3368,14 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           h += `<h2>Season review</h2>${G.report.map((t) => '<p>' + t + '</p>').join('')}<p>AD confidence: ${G.ad}</p>`;
           h +=
             btn("rev='Summary';render()", 'Summary') +
-            ['Portal', 'Staff', 'Classes', 'Trophies', 'Programs']
+            ['Portal', 'Staff', 'Classes', 'Trophies', 'Programs', 'Schedule']
               .map((t) => btn(`rev='${t}';render()`, t, 0, rev === t ? 'on' : ''))
               .join('');
           if (rev !== 'Summary') {
             app.innerHTML =
               btn("go('home')", 'Home') +
               h +
-              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : rev === 'Programs' ? programsPage() : trophies());
+              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : rev === 'Programs' ? programsPage() : rev === 'Schedule' ? schedulePage() : trophies());
             return;
           }
           if (G.offers && G.offers.length)
@@ -3136,7 +3402,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           app.innerHTML = btn("go('home')", 'Home') + h + '<h3>Career</h3>' + G.hist.join('<br>');
           return;
         }
-        h += `<div class="row"><b>${G.week > 12 ? 'Playoff round ' + (G.po + 1) + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + ' vs ' + G.sched[G.week - 1]}</b><span>Actions ${G.ap}/20</span><span>NIL ${money(G.nil)}</span><span>Goal ${goal()} wins</span>${btn('play()', 'Play game', G.event, 'main')}</div>`;
+        h += `<div class="row"><b>${G.week > 12 ? 'Playoff round ' + (G.po + 1) + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + (scheduledGame(school().n)?.[1]===school().n?' at ':' vs ') + G.sched[G.week - 1]}</b><span>Actions ${G.ap}/20</span><span>NIL ${money(G.nil)}</span><span>Goal ${goal()} wins</span>${btn('play()', 'Play game', G.event, 'main')}</div>`;
         if (G.event)
           h += `<div class="c"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o, i) => btn(`choose(${i})`, o[0], (o[1].nil < 0 && G.nil < -o[1].nil) || (o[1].ap < 0 && G.ap < -o[1].ap))).join('')}</div>`;
         h +=
@@ -3152,6 +3418,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
             'League rosters',
             'Programs',
             'Standings',
+            'Schedule',
             'Playoff',
             'Staff',
             'Trophies',
@@ -3180,7 +3447,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               'ad',
               'Lunch',
               2,
-              'Below 20 after a season, you are fired.',
+              'Repeated missed goals and confidence below 20 can cost your job; elite programs may act sooner.',
             ) +
             card('Boosters', G.boost, 'boost', 'Dinner', 3, 'Raises NIL money now and next year.') +
             caps()
@@ -3191,7 +3458,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
                   'p' + i,
                   'Meet',
                   2,
-                  "Below 40 at season's end, he transfers.",
+                  "Below 35 at season's end, eligible returners transfer.",
                 ),
               )
               .join('') +

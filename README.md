@@ -166,9 +166,25 @@ import buttons to move one.
   also contribute. A missing starter is rated at 50; injuries, development and
   recruiting change power over time. Games use the same win probability model,
   with a small home-field advantage in the regular season.
-- CPU schools play each other in regular-season games and conference title
-  games. The complete national playoff is simulated even if your team misses
-  the field or is eliminated.
+- All schools share one 12-week schedule with no repeat regular-season
+  opponents, six home and six away games, protected rivalries, and balanced
+  conference home/away splits. The game's 2027 alignment uses nine SEC,
+  Big Ten and Big 12 games, eight or nine ACC games, eight American, CUSA,
+  MAC, Mountain West and Sun Belt games, seven Pac-12 games, and no
+  conference games for independents. Opponents rotate, with regional and
+  competitive preferences for nonconference matchups. This is a generated
+  calendar, not the real-world published schedule; bye weeks are planned.
+- Click schools in the standings, program rankings, playoff field, and
+  schedules to see their record, conference standing and individual results.
+  The national playoff and conference championships are simulated in full.
+  Conference standings use conference win percentage, complete head-to-head
+  mini-tables, common conference opponents, overall percentage, opponent win rate, and prestige. Polls
+  also consider opponent win rate. Existing saves retain their current
+  season calendar and receive the new schedule next year.
+- Preseason AD goals account for roster strength and schedule difficulty.
+  Repeated poor seasons may lead to firing; elite programs can act sooner.
+  CPU and human teams use the same weekly morale rules, including more
+  patience for younger backups and injured players.
 - Program prestige starts at its original school rating. Each offseason,
   every school's prestige changes based on its win percentage relative to
   expectations, conference titles, playoff qualification and a national title.
