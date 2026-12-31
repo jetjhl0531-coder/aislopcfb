@@ -155,10 +155,10 @@
         }
       }
 
-      let simMode=null,simStop=false;
+      let simMode=null,simStop=false,simProgress={done:0,total:1};
       async function simulateGames(mode, autoRecruit=false) {
         if(simMode||G.done) return;
-        simMode=mode;simStop=false;render();
+        simMode=mode;simStop=false;simProgress={done:0,total:Math.max(1,Math.max(0,13-G.week)+(mode==='regular'?0:G.week<=12?5:Math.max(0,6-(G.bracket?.round||1))))};render();
         let lastRecruitWeek=0;
         try {
           for(let guard=0;guard<25&&!G.done&&!simStop&&(mode!=='regular'||G.week<=12);guard++) {
@@ -168,7 +168,8 @@
               choose(choice);
             }
             if(autoRecruit&&G.week<=12&&G.week!==lastRecruitWeek){lastRecruitWeek=G.week;simulateAutoRecruit();}
-            play();
+            const beforeGames=G.w+G.l;play();
+            simProgress.done=Math.min(simProgress.total,simProgress.done+G.w+G.l-beforeGames);if(G.done)simProgress.total=simProgress.done;render();
             await new Promise(resolve=>setTimeout(resolve,0));
           }
         } finally {simMode=null;render();}

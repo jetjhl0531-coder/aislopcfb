@@ -59,6 +59,8 @@ test('event choice clamps budgets and relationship ratings and clears the event'
 test('simulation stop flag halts automatic play and releases the simulation lock', async () => {
   const {run}=await fresh();
   const pending=run('simulateGames("season")');
+  assert.equal(run('simProgress.done'),1);
+  assert.ok(run('simProgress.total>=simProgress.done'));
   run('simStop=true');
   await pending;
   assert.equal(run('G.week'),2);

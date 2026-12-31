@@ -87,11 +87,48 @@
           F.decision==='Weeks 9-12'?w>=9&&w<=12:w===13;
       };
       const watchButton=(r)=>btn('toggleWatch('+(r.nr-1)+')',r.watch?'Watching':'Watch',G.done,r.watch?'on':'');
+      function battleStatus(r) {
+        return r.st==='won'?'Committed':r.st?'Lost':r.ni?'Not interested':
+          r.me-r.them>10?'Leading':r.me-r.them>=-10?'Competitive':'Trailing';
+      }
+      function toggleRecruitCompare(i) {
+        if(!G.rec[i])return;
+        F.compareRecruits=F.compareRecruits.includes(i)?F.compareRecruits.filter(n=>n!==i):[...F.compareRecruits.slice(-1),i];render();
+      }
+      const compareRecruitButton=r=>btn('toggleRecruitCompare('+(r.nr-1)+')',F.compareRecruits.includes(r.nr-1)?'Selected':'Compare',false,F.compareRecruits.includes(r.nr-1)?'on':'');
+      function recruitComparison() {
+        const list=F.compareRecruits.map(i=>G.rec[i]).filter(Boolean);
+        if(!list.length)return '';
+        return '<section class="compare-panel"><div class="row"><h3>Compare recruits</h3>'+btn('F.compareRecruits=[];render()','Clear')+'</div>'+
+          (list.length===1?'<p>Select one more prospect to compare with '+list[0].n+'.</p>':
+          tbl(['Attribute',...list.map(r=>r.n)],[['Position',...list.map(r=>r.pos)],['Stars',...list.map(r=>starLabel(r.stars))],['Public rank',...list.map(r=>r.stars?r.nr:'Unranked')],['Upside',...list.map(recruitUpsideLabel)],['Your interest',...list.map(r=>r.me)],['Lead',...list.map(lead)],['Decision',...list.map(decisionLabel)],['Status',...list.map(status)]]))+'</section>';
+      }
+      function recruitingAlerts() {
+        const recent=G.rec.filter(r=>r.t&&r.st&&r.commitWeek>=Math.max(1,G.week-1)),
+          due=G.rec.filter(r=>r.t&&!r.st&&!r.ni&&recruitReadyWeek(r)<=G.week&&recruitReadyWeek(r)<13),
+          lines=[...recent.slice(0,5).map(r=>r.n+' · '+status(r)),...due.slice(0,5).map(r=>r.n+' · decision window open'+(!contactFresh(r,decisionContactWindow(r))?' · contact needed':''))];
+        return lines.length?`<details class="recruit-alerts"><summary>Recruiting alerts · ${recent.length} recent decisions · ${due.length} open windows</summary><ul>${lines.map(x=>'<li>'+x+'</li>').join('')}</ul>${recent.length+due.length>lines.length?'<small>See your board for remaining prospects.</small>':''}</details>`:'';
+      }
+      function boardStatusSummary() {
+        const board=G.rec.filter(r=>r.t);
+        return '<div class="battle-summary">'+['Leading','Competitive','Trailing','Committed','Lost','Not interested'].map(v=>
+          `<button class="battle-${v.toLowerCase().replace(' ','-')} ${F.recBoardStatus===v?'chosen':''}" onclick="F.recBoardStatus=F.recBoardStatus==='${v}'?'All':'${v}';F.pg=0;render()"><b>${board.filter(r=>battleStatus(r)===v).length}</b> ${v}</button>`).join('')+'</div>';
+      }
       function card(r) {
-        let i = r.nr - 1;
-        let boardFull = boardCount() >= BOARD_LIMIT,
-          boardLabel = r.t ? 'On my board' : r.ni ? 'Not interested' : boardFull ? 'Board full' : 'Add to board';
-        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${starLabel(r.stars)}<div class="d">${r.city}, ${r.h}.${r.stars ? ' #'+r.nr+' national, #'+r.pr+' '+r.pos+', #'+r.sr+' '+r.h : ' No public ranking.'}<br>${status(r)}<br><b>Upside:</b> ${recruitUpsideLabel(r)}${r.st?'':'<br><b>Decision:</b> '+decisionLabel(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}${watchButton(r)}</div>`;
+        const i=r.nr-1, boardFull=boardCount()>=BOARD_LIMIT,
+          onBoard=r.t&&F.recruitingView==='My board', expanded=onBoard&&F.recOpen===i,
+          boardLabel=r.t?'Remove from board':r.ni?'Not interested':boardFull?'Board full':'Add to board',
+          quick=onBoard&&!r.st&&!r.ni&&!expanded?
+            btn(`act(${i},'call')`,'Call (1)',G.ap<1)+
+            (r.of?btn(`act(${i},'scout')`,'Scout (1)',G.ap<1||r.sc):btn(`act(${i},'offer')`,'Offer (1)',G.ap<1||G.rec.filter(x=>x.of).length>=40)):'',
+          more=onBoard&&!r.st?`<button aria-expanded="${!!expanded}" aria-controls="recruit-actions-${i}" onclick="F.recOpen=F.recOpen===${i}?null:${i};render()">${expanded?'Fewer actions':'More actions'}</button>`:'';
+        return `<article class="recruit-row ${r.st|| (r.ni?'lost':'')}" style="border-left:4px solid ${schoolByName(r.rv)?.col||'var(--line)'}">
+          <div class="recruit-identity"><button class="player-link recruit-name" onclick="view(${i})">${r.n}</button><div><b>${r.pos}</b> · ${starLabel(r.stars)} ${r.stars?'· #'+r.nr:''}</div><small>${r.city}, ${r.h}${r.stars?'':' · Unranked'}</small></div>
+          <div class="recruit-status"><b>${status(r)}</b><small><b>Upside:</b> ${recruitUpsideLabel(r)}</small>${r.st?'':'<small><b>Decision:</b> '+decisionLabel(r)+'</small>'}</div>
+          <div class="recruit-interest battle-${battleStatus(r).toLowerCase().replace(' ','-')}"><b>You ${r.me}</b> · ${lead(r)}${bar(r.me)}<small>${battleStatus(r)}</small></div>
+          <div class="recruit-actions">${quick}${btn(`target(${i})`,boardLabel,!r.t&&(r.ni||boardFull),r.t?'':'main')}${watchButton(r)}${compareRecruitButton(r)}${more}</div>
+          ${onBoard&&!r.st?`<div class="recruit-expanded" id="recruit-actions-${i}" ${expanded?'':'hidden'}>${expanded?commitmentProgress(r)+boardActions(r,i):''}</div>`:''}
+          </article>`;
       }
       // Measure each prospect's progress toward commitment thresholds.
       function commitmentProgress(r) {
@@ -169,7 +206,7 @@
           );
         let act2 = (t, l, c, no) => btn(`act(${i},'${t}')`, l + ' (' + c + ')', G.ap < c || no);
         return (
-          btn('P=null;render()', 'Back to list') + watchButton(r) +
+          btn('P=null;render()', 'Back to list') + watchButton(r) + compareRecruitButton(r) + recruitComparison() +
           `<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h / 12)}′${h % 12}″, ${b[1] + (hash(r, 'lb') % 25) - 12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${starLabel(r.stars)}</b> ${r.stars ? 'rating '+(r.rt/1000).toFixed(3)+'. National #'+r.nr+', '+r.pos+' #'+r.pr+', '+r.h+' #'+r.sr+'.' : r.sc ? 'Staff rating estimate '+(r.rt/1000).toFixed(3)+'. No public ranking.' : 'No public rating. Scout film for a staff estimate.'}</p>
 <p>Status: <b>${status(r)}</b> · ${lead(r)}<br>${r.st?'':'Decision window: '+decisionLabel(r)+'<br>Last contact: '+(lastRecruitContact(r)?'Week '+lastRecruitContact(r):'None')+'<br>'}Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${recruitUpsideLabel(r)}</p>
 <h3>${r.st ? 'Recruiting decision' : 'His leaders'}</h3>${r.st ? status(r) : top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
@@ -180,7 +217,7 @@
       const pick2 = (r) => HS_SUFFIX[hash(r, 'hs') % HS_SUFFIX.length];
       const grid = (l) =>
         l.length
-          ? '<div class="grid">' + l.map(card).join('') + '</div>'
+          ? '<div class="recruit-list">' + l.map(card).join('') + '</div>'
           : '<p>No recruits here yet. Browse All recruits to add prospects.</p>';
 
       function needsPage() {
@@ -195,105 +232,58 @@
           }));
       }
 
-      // Render the recruiting hub and its board, filters, sorting, and actions.
+      // Render compact prospect lists with detailed controls on demand.
+      function recruitPages(rows,empty='No matching recruits.') {
+        const size=15, pages=Math.max(1,Math.ceil(rows.length/size));
+        F.pg=Math.max(0,Math.min(F.pg,pages-1));
+        return `<div class="recruit-pagination"><span>${rows.length} prospects · Page ${F.pg+1} of ${pages}</span><div>${btn('F.pg--;F.recOpen=null;render()','Previous',!F.pg)}${btn('F.pg++;F.recOpen=null;render()','Next',F.pg>=pages-1)}</div></div>`+
+          (rows.length?grid(rows.slice(F.pg*size,(F.pg+1)*size)):`<p class="d">${empty}</p>`);
+      }
       function recruiting() {
-        if (P !== null && G.rec[P]) return profile(G.rec[P]);
-        let views = ['All recruits', 'Suggested', 'My board', 'Watchlist'],
-          viewNav =
-            '<p>' +
-            views
-              .map((v) =>
-                btn(
-                  `F.recruitingView='${v}';F.pg=0;P=null;render()`,
-                  v === 'My board' ? `My board (${boardCount()}/${BOARD_LIMIT})` : v==='Watchlist'?'Watchlist ('+G.rec.filter(r=>r.watch).length+')':v,
-                  0,
-                  F.recruitingView === v ? 'on' : '',
-                ),
-              )
-              .join('') +
-            '</p>',
-          boardFull = boardCount() >= BOARD_LIMIT,
-          header =
-            '<p>Board: ' +
-            boardCount() +
-            '/' +
-            BOARD_LIMIT +
-            '. Maximum 40 prospects.' +
-            (boardCount() > BOARD_LIMIT
-              ? ' This saved board is over the limit; remove prospects before adding more.'
-              : '') +
-            ' Prospects decide at different times; maintain contact and a lead until their decision window. Some wait for signing day. Near decisions, contact within the current or preceding week is required. Offers: 40 active; class limit: 25.</p>' +
-            btn('autoBoard()', 'Fill the board', boardFull || !suggestedRecruits().length) +
-            btn('rebalanceBoard()', 'Rebalance board', !boardCount()) + needsPage();
-        if (F.recruitingView === 'My board')
-          return (
-            viewNav +
-            header +
-            autoPanel() +
-            sel(
-              'boardSort',
-              ['Closest to commit', 'Decision window', 'Interest', 'Lead', 'Stars', 'National rank', 'Position'],
-              'Sort board',
-            ) +
-            grid(boardRecruits())
-          );
-        if(F.recruitingView==='Watchlist') {
-          const watched=G.rec.filter(r=>r.watch),pages=Math.max(1,Math.ceil(watched.length/20));
-          F.pg=Math.max(0,Math.min(F.pg,pages-1));
-          return viewNav+'<p>Watch prospects without using board space or actions. Watching does not increase interest or reserve a scholarship.</p>'+
-            '<p>'+watched.length+' watched · page '+(F.pg+1)+' of '+pages+' '+btn('F.pg--;render()','Previous',!F.pg)+btn('F.pg++;render()','Next',F.pg>=pages-1)+'</p>'+
-            (watched.length?grid(watched.slice(F.pg*20,F.pg*20+20)):'<p>No watched recruits yet. Select Watch on any recruit card or profile.</p>');
+        if(P!==null&&G.rec[P])return profile(G.rec[P]);
+        const views=['All recruits','Suggested','My board','Watchlist','Needs'],
+          viewNav='<div class="recruit-nav" aria-label="Recruiting views">'+views.map(v=>
+            btn(`F.recruitingView='${v}';F.pg=0;F.recOpen=null;P=null;render()`,
+              v==='My board'?`My board (${boardCount()}/${BOARD_LIMIT})`:v==='Watchlist'?'Watchlist ('+G.rec.filter(r=>r.watch).length+')':v,0,F.recruitingView===v?'on':'')).join('')+'</div>',
+          header=`<div class="recruit-heading"><h2>Recruiting</h2><div class="recruit-metrics"><span><b>${G.rec.filter(r=>r.st==='won').length}</b> commits</span><span><b>${G.rec.filter(r=>r.of).length}/40</b> offers</span><span><b>${recruitingSlots(school().n)}</b> HS slots</span></div></div>`+viewNav+recruitingAlerts()+recruitComparison(),
+          boardTools='<div class="recruit-board-tools">'+btn('autoBoard()','Fill board',boardCount()>=BOARD_LIMIT||!suggestedRecruits().length)+
+            btn('rebalanceBoard()','Rebalance board',!boardCount())+'</div>';
+        if(F.recruitingView==='Needs')return header+needsPage();
+        if(F.recruitingView==='My board'){
+          const rows=boardRecruits().filter(r=>F.recBoardStatus==='All'||
+            (F.recBoardStatus==='Active'?!r.st&&!r.ni:F.recBoardStatus==='Committed'?r.st==='won':battleStatus(r)===F.recBoardStatus));
+          if(F.boardGroup&&F.recBoardStatus==='All'){
+            const order=['Leading','Competitive','Trailing','Committed','Lost','Not interested'];
+            rows.sort((a,b)=>order.indexOf(battleStatus(a))-order.indexOf(battleStatus(b)));
+          }
+          return header+boardStatusSummary()+boardTools+autoPanel()+'<div class="recruit-filters">'+
+            sel('boardSort',['Closest to commit','Decision window','Interest','Lead','Stars','National rank','Position'],'Sort board')+
+            sel('recBoardStatus',['All','Active','Leading','Competitive','Trailing','Committed','Lost','Not interested'],'Status')+btn('F.boardGroup=!F.boardGroup;F.pg=0;render()',F.boardGroup?'Grouped by status':'Group by status',false,F.boardGroup?'on':'')+'</div>'+
+            recruitPages(rows,'No prospects on this board view.');
         }
-        if (F.recruitingView === 'Suggested')
-          return (
-            viewNav +
-            header +
-            '<p>Suggested prospects cover urgent positions first, then balance depth, projected starter quality, eligibility and talent.</p>' +
-            grid(suggestedRecruits(20))
-          );
-        let l = G.rec.filter(
-          (r) =>
-            (F.stars === 'All' || (F.stars === 'Unranked' ? r.stars === 0 : r.stars == F.stars)) &&
-            (F.pos === 'All' || r.pos === F.pos) &&
-            (F.state === 'All' || r.h === F.state) && decisionMatches(r) &&
-            (F.interest === 'All' ||
-              (F.interest === 'Not interested' ? r.ni && !r.st : !r.ni && !r.st)),
-        );
-        if (F.by === 'my interest') l.sort((a, b) => b.me - a.me);
-        let n = Math.max(1, Math.ceil(l.length / 20));
-        F.pg = Math.min(F.pg, n - 1);
-        return (
-          viewNav +
-          header +
-          sel('stars', ['All', 5, 4, 3, 2, 'Unranked'], 'Stars') +
-          sel('pos', ['All', ...POS], 'Position') +
-          sel('state', ['All', ...GEO.map((g) => g.c).sort()], 'State') +
-          sel('interest', ['All', 'Interested', 'Not interested'], 'Interest') +
+        if(F.recruitingView==='Watchlist')return header+recruitPages(G.rec.filter(r=>r.watch),'No watched recruits yet.');
+        if(F.recruitingView==='Suggested')return header+boardTools+recruitPages(suggestedRecruits(BOARD_LIMIT),'No suggested recruits remaining.');
+        const rows=G.rec.filter(r=>
+          (F.stars==='All'||(F.stars==='Unranked'?r.stars===0:r.stars==F.stars))&&
+          (F.pos==='All'||r.pos===F.pos)&&(F.state==='All'||r.h===F.state)&&decisionMatches(r)&&
+          (F.interest==='All'||(F.interest==='Not interested'?r.ni&&!r.st:!r.ni&&!r.st)));
+        if(F.by==='my interest')rows.sort((a,b)=>b.me-a.me);
+        const active=[F.state,F.interest,F.decision].filter(x=>x!=='All').length+Number(F.by!=='rank');
+        return header+'<div class="recruit-filters">'+sel('stars',['All',5,4,3,2,'Unranked'],'Stars')+
+          sel('pos',['All',...POS],'Position')+
+          `<button aria-expanded="${F.recFilters}" aria-controls="advanced-recruit-filters" onclick="F.recFilters=!F.recFilters;render()">${F.recFilters?'Fewer filters':'More filters'}${active?' ('+active+')':''}</button>`+
+          btn("Object.assign(F,{stars:'All',pos:'All',state:'All',interest:'All',decision:'All',by:'rank',pg:0});render()",'Reset filters')+
+          '</div><div class="recruit-filters" id="advanced-recruit-filters" '+(F.recFilters?'':'hidden')+'>'+
+          sel('state',['All',...GEO.map(g=>g.c).sort()],'State')+sel('interest',['All','Interested','Not interested'],'Interest')+
           sel('decision',['All','Open now','Weeks 1-4','Weeks 5-8','Weeks 9-12','Signing day'],'Decision window')+
-          sel('by', ['rank', 'my interest'], 'Sort') +
-          `<p>${l.length} recruits, page ${F.pg + 1} of ${n} ${btn('F.pg--;render()', 'Previous', !F.pg)}${btn('F.pg++;render()', 'Next', F.pg >= n - 1)}</p>` +
-          grid(l.slice(F.pg * 20, F.pg * 20 + 20))
-        );
+          sel('by',['rank','my interest'],'Sort')+'</div>'+recruitPages(rows);
       }
 
-
       function autoPanel() {
-        let open = G.rec.filter((r) => r.t && !r.st && !r.ni).length;
-        return (
-          '<div class="c"><h3>Auto-assign actions</h3><p class="d">Recalculates after each action: prioritizes scholarship shortages, talent, revealed upside, commitment chances and interest gained per point. Uses a limited part of the early-season budget to scout comparable targets. Reserves slots for strong leads, budgets NIL across remaining needs, and preserves your board. Stops when no useful action remains.</p><label>Spend up to <input id="autoLimit" type="number" min="0" max="' +
-          Math.max(1, G.ap) +
-          '" value="' +
-          Math.max(1, G.ap) +
-          '" style="width:5em"> of ' +
-          G.ap +
-          ' actions</label> ' +
-          btn(
-            "autoPlan(+document.getElementById('autoLimit').value)",
-            'Auto-assign',
-            G.ap < 1 || !open,
-            'main',
-          ) +
-          (F.autoMsg && F.autoKey === G.year + ':' + G.week ? '<p><b>' + F.autoMsg + '</b></p>' : '') +
-          '</div>'
-        );
+        const open=G.rec.some(r=>r.t&&!r.st&&!r.ni);
+        return `<div class="auto-panel"><div class="auto-controls"><b>Auto-assign actions</b>
+          <label>Spend <input id="autoLimit" type="number" min="0" max="${G.ap}" value="${G.ap}"> of ${G.ap} AP</label>
+          ${btn("autoPlan(+document.getElementById('autoLimit').value)",'Auto-assign',G.ap<1||!open,'main')}</div>
+          <details><summary>How auto-assign works</summary><p>Prioritizes positional needs, talent, revealed upside and commitment chances. Scouts comparable targets, budgets NIL and preserves your board.</p></details>
+          ${F.autoMsg&&F.autoKey===G.year+':'+G.week?'<p class="auto-result">'+F.autoMsg+'</p>':''}</div>`;
       }

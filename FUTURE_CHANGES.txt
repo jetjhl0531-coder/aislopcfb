@@ -2,6 +2,26 @@ War Room - Development Roadmap
 
 RECENTLY IMPLEMENTED
 
+- Management interface expansion: sticky navigation/AP/NIL, overview metrics
+  and priority tasks, sortable tables, original school-colored monograms,
+  board battle colors/grouping, recruiting alerts, two-prospect and two-player
+  comparison, locally remembered filters, simulation progress, responsive
+  field/list depth chart, and weekly categorized news with playoff outlook.
+- Program trajectory records actual all-school season records, final class
+  ranks and playoff qualification from the first newly completed season.
+  Validated optional history is compatible with older saves; no fabricated
+  historical seasons or gameplay balance changes.
+- Follow-up: verify desktop/mobile browser layout and consider official school
+  logo assets if licensed or supplied by the user.
+
+- Recruiting interface cleanup: grouped in-season navigation, compact game
+  strip, prospect lists with 15 per page, a dedicated Needs view, optional
+  advanced filters, board status filtering, quick calls/offers/scouting and
+  expandable full recruiting actions. Auto-assign is compact; the multi-week
+  Auto recruit switch and detailed game preview live on Overview. Gameplay,
+  action prices, recruiting policy and save format are unchanged.
+  Follow-up: real-browser desktop/mobile visual review and usability feedback.
+
 - Recruiting timeline rebalance: removed the universal Week 5 commitment
   event. Stable prospect decision windows spread across Weeks 1–12 and
   signing day, with a small early cohort and roughly 20% scheduled to wait

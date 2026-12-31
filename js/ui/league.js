@@ -67,12 +67,19 @@
       function trajectoryPage() {
         const team=schoolByName(F.trajectoryTeam)||school();
         if(F.trajectoryTeam!==team.n)F.trajectoryTeam=team.n;
+        const results=(G.seasonHistory||[]).filter(e=>e.teams[team.n]).map(e=>({year:e.year,row:e.teams[team.n]}));
         const history=(G.reputationHistory||[]).filter(e=>e.ratings[team.n]),
           values=history.map(e=>({label:e.year+(e.phase==='baseline'?' baseline':' end'),p:e.ratings[team.n][0],r:e.ratings[team.n][1]}));
         return '<h2>Program trajectory</h2>'+sel('trajectoryTeam',SCHOOLS.map(t=>t.n).sort(),'School')+
           '<p>'+teamLink(team.n)+' · Prestige '+prestige(team)+' · Recruiting strength '+recruitingStrength(team)+'</p>'+
           '<p class="d">Recorded ratings since tracking began. Annual values reflect completed offseason adjustments, not fictional historical estimates. Bars use a 0–100 scale.</p>'+
-          (values.length?'<div class="trajectory">'+values.map(v=>'<div class="trajectory-year"><b>'+v.label+'</b><div class="trajectory-row"><span>Prestige</span>'+bar(v.p)+'<b>'+v.p+'</b></div><div class="trajectory-row"><span>Recruiting</span>'+bar(v.r,'trajectory-recruit')+'<b>'+v.r+'</b></div></div>').join('')+'</div>':'<p>No recorded history yet.</p>');
+          (values.length?'<div class="trajectory">'+values.map(v=>'<div class="trajectory-year"><b>'+v.label+'</b><div class="trajectory-row"><span>Prestige</span>'+bar(v.p)+'<b>'+v.p+'</b></div><div class="trajectory-row"><span>Recruiting</span>'+bar(v.r,'trajectory-recruit')+'<b>'+v.r+'</b></div></div>').join('')+'</div>':'<p>No recorded history yet.</p>')+seasonResultChart(results);
+      }
+      function seasonResultChart(results) {
+        return '<h3>Season results</h3><p class="d">Completed seasons tracked after this update. Recruiting rank is lower-is-better; no commitments are unranked.</p>'+
+          (results.length?'<div class="history-results">'+results.map(({year,row:[w,l,rank,playoff]})=>
+            '<div class="history-result"><b>'+year+'</b><span>'+w+'–'+l+'</span><div class="history-winbar" aria-label="'+w+' wins and '+l+' losses"><i style="width:'+100*w/Math.max(1,w+l)+'%"></i></div><span class="history-class">'+(rank?'Class #'+rank:'Unranked')+(rank?'<i style="width:'+100*(SCHOOLS.length+1-rank)/SCHOOLS.length+'%"></i>':'')+'</span><span class="'+(playoff?'result-win':'d')+'">'+(playoff?'Playoff':'Missed')+'</span></div>').join('')+
+          '</div><p>'+results.filter(r=>r.row[3]).length+' playoff appearances in '+results.length+' tracked seasons.</p>':'<p>Season results will appear after your next completed season.</p>');
       }
       function programsPage() {
         if(F.programView==='Conference strength')return programViews()+conferenceStrengthPage();

@@ -18,6 +18,17 @@ test('real generated saves load in packed and object format, including midseason
   run('while (!G.done) { if (G.event) choose(0); play(); }');
   assert.equal(run('parseSave(serializeSave(G)).done'), true);
   assert.equal(run('G.bracket.round'), 6);
+  assert.equal(run('G.seasonHistory.length'),1);
+  assert.ok(run('G.news.some(x=>x.t.startsWith("National champion:"))'));
+  run('rev="News";render()');
+  assert.match(run('app.innerHTML'),/Weekly news center/);
+  run('rev="Summary";render()');
+  assert.equal(run('Object.keys(G.seasonHistory[0].teams).length'),run('SCHOOLS.length'));
+  assert.equal(run('G.seasonHistory[0].teams[school().n].slice(0,2).join()'),run('[G.w,G.l].join()'));
+  assert.equal(run('Object.values(G.seasonHistory[0].teams).filter(r=>r[3]).length'),24);
+  assert.equal(run('parseSave(serializeSave(G)).seasonHistory[0].year'),2027);
+  assert.throws(()=>run('var invalidHistory=JSON.parse(serializeSave(G));invalidHistory.seasonHistory[0].teams[school().n][0]=-1;parseSave(JSON.stringify(invalidHistory))'));
+
   assert.equal(run('G.postseason.filter(r=>r[0]>0).length'),23);
   assert.equal(run('G.postseason.filter(r=>r[0]===0).length'),0);
   assert.equal(run('Object.values(G.std).every(r=>r[2]+r[3]===12)'),true);

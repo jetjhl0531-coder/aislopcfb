@@ -156,6 +156,12 @@
               ['baseline','end'].includes(e.phase)&&isRecord(e.ratings)&&Object.keys(e.ratings).length===SCHOOLS.length&&
               SCHOOLS.every(t=>Array.isArray(e.ratings[t.n])&&e.ratings[t.n].length===2&&e.ratings[t.n].every(n=>isInt(n,35,99))))&&
               new Set(v.map(e=>e.year+':'+e.phase)).size===v.length) ||
+            !optional(g.seasonHistory,v=>listOf(v,e=>isRecord(e)&&isInt(e.year,1,g.year)&&
+              isRecord(e.teams)&&Object.keys(e.teams).length===SCHOOLS.length&&
+              SCHOOLS.every(t=>Array.isArray(e.teams[t.n])&&e.teams[t.n].length===4&&
+                isInt(e.teams[t.n][0],0,17)&&isInt(e.teams[t.n][1],0,17)&&
+                isInt(e.teams[t.n][2],0,SCHOOLS.length)&&isInt(e.teams[t.n][3],0,1)))&&
+                new Set(v.map(e=>e.year)).size===v.length) ||
             !optional(g.conferenceHistory,v=>listOf(v,entry=>isRecord(entry)&&isInt(entry.year,1,g.year)&&
               isFlag(entry.legacy)&&isRecord(entry.winners)&&Object.entries(entry.winners).every(([c,n])=>
               c!=='Independent'&&isTeam(n)&&CONF[n]===c))) ||

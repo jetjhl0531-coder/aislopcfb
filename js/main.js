@@ -9,6 +9,7 @@
             '<h2>Data failed to load</h2><p>Run this folder from a local HTTP server (for example: <code>python3 -m http.server 8000</code>) so the JSON data files can be fetched.</p>';
           return;
         }
+        loadUI();
         let rosterVersion, removedFromBoard = 0;
         try {
           G = localStorage.warroom2 ? parseSave(localStorage.warroom2) : null;

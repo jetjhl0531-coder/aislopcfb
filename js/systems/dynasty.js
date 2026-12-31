@@ -45,7 +45,7 @@
         G.postseason = [];
         G.pollHistory = {};
         G.classRankHistory = {0:[]};
-        F.classView='Rankings';F.historyWeek='Latest';F.historyTeam='All';F.crTeam='';F.depthView='Current';F.pg=0;P=null;Q=null;
+        F.classView='Rankings';F.historyWeek='Latest';F.historyTeam='All';F.crTeam='';F.depthView='Current';F.pg=0;F.recOpen=null;F.compareRecruits=[];F.comparePlayers=[];P=null;Q=null;
         G.fired = false;
         G.std = Object.fromEntries(SCHOOLS.map((x) => [x.n, [0, 0, 0, 0]]));
         G.news = [];
@@ -92,6 +92,14 @@
         if(G.champs&&(G.done||G.week>12)) rememberConferenceWinners(G.year,G.champs,true);
       }
 
+      function rememberSeasonResults() {
+        G.seasonHistory ||= [];
+        if(G.seasonHistory.some(e=>e.year===G.year))return;
+        const ranks=new Map(classTable(true).map(row=>[row.x.n,row.n?row.rank:0])),
+          playoff=new Set(G.bracket?.seeds||[]), totals=Object.fromEntries(SCHOOLS.map(t=>[t.n,[G.std[t.n][2],G.std[t.n][3],ranks.get(t.n),Number(playoff.has(t.n))]]));
+        for(const [round,a,b,x,y] of G.postseason||[])if(round>0){totals[a][x>y?0:1]++;totals[b][y>x?0:1]++;}
+        G.seasonHistory.push({year:G.year,teams:totals});
+      }
       // Finalize a season, assign signees, and prepare the next year.
       function finish() {
         if (G.done) return;
@@ -148,6 +156,7 @@
         updatePrestige();
         updateRecruitingStrength();
         rememberReputation('end');
+        rememberSeasonResults();
         G.hist.push(
           G.year +
             ' ' +
@@ -188,6 +197,9 @@
           );
         }
         G.report.push(classLine, ...hon, ...moves);
+        for(const move of moves)post(move,'Program');
+        post(classLine,'Recruiting');
+        post('National champion: '+G.bracket.champ+'.','National');
         G.champ = false;
         G.fired = G.ad < 20 && (G.missedGoals>=2 || (prestige(school())>=80 && G.ad<15));
         G.cands = market();

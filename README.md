@@ -229,17 +229,25 @@ import buttons to move one.
   prospects use the existing three-star tier; lower tiers remain planned.
 - Review suggested prospects based on talent, interest, home-state ties, and
   roster needs, then fill any open board spots with recommended prospects.
-- Keep up to 40 recruits on your board. The **Recruiting** screen combines
-  recruit rankings, suggestions, and your board into one menu; **Fill the
-  board** adds prospects up to the limit.
+- Keep up to 40 recruits on your board. The **Recruiting** screen has
+  separate views for All recruits, Suggested, My board, Watchlist, and Needs.
+  Prospect lists show 15 at a time; advanced filters are available under
+  More filters. Fill board in My board or Suggested adds recommended targets
+  up to the limit. Needs contains the full scholarship and depth projection.
 - Older saves with more than 40 board prospects are trimmed to the top
   recommendations, with a notice in the recruiting log.
 - Open a recruit profile to scout skills and upside, learn his priorities, and
   compare your program with his other interested schools.
-- From **My board**, call, scout, offer, make NIL offers, arrange visits, pitch,
-  and reach out without opening each recruit's profile. Sort by commitment
-  proximity, interest, lead, stars, national rank, or position; each card shows
-  the interest and lead still needed to meet commitment thresholds.
+- From **My board**, use quick calls, scouting and offers or expand More
+  actions to make NIL offers, arrange visits, pitch, reach out, withdraw offers
+  and check the interest and lead needed for commitment. Sort by commitment
+  proximity, decision window, interest, lead, stars, national rank, or position,
+  and filter by board status. Click a prospect's name for the full profile.
+- The main navigation groups screens into Overview, Recruiting, Team, League,
+  and Career. Game preview and multi-week simulation controls are in Overview;
+  the Auto recruit switch controls recruiting during those simulations only.
+  The current opponent, action points, NIL and Play game remain available
+  across in-season screens.
 - Add prospects to your board, call them, scout their film, offer scholarships,
   make NIL offers, pitch the program, and arrange coach or campus visits.
 - Uninterested prospects can't be added to your board unless a reach-out gets
@@ -281,6 +289,33 @@ import buttons to move one.
 - Recruits have different priorities and interest levels; competing schools
   recruit them too. A pitch that matches a prospect's priorities is more
   effective.
+
+### Interface and program history
+
+- The overview dashboard highlights record, national ranking, recruiting
+  class rank, commitments, priority tasks, opponent and quick navigation.
+  The current opponent, AP, NIL and navigation remain sticky on longer pages
+  (except short viewports, where they scroll normally).
+- Click a table heading to change its sort direction. Team colors and original
+  school monograms identify programs without downloading official logos.
+- Recruiting battle summaries and filters distinguish leading (more than
+  10 interest points ahead), competitive (within 10), trailing, committed,
+  lost and not interested. Group by status optionally clusters the board.
+  Alerts show recent decisions and open decision windows. Select Compare on
+  two recruit cards to compare only public/scouted information.
+- Compare two roster players from their profiles, including players from
+  different schools. Current depth charts offer Field and List layouts;
+  projected depth remains available independently. Field positions match the
+  game's simplified position groups, and expanded depth preserves Move up.
+- The news center groups the existing game feed by week and category, with
+  the current playoff outlook. Multi-week simulation shows progress and
+  retains the Stop after current game control.
+- UI filter preferences are stored locally, independently of the dynasty
+  save. Layouts adapt on narrower screens. No recruiting or game odds changed.
+- Program trajectory shows recorded ratings and now tracks each school's
+  completed-season wins, losses, class rank and playoff qualification.
+  History starts at the first completed season following this update;
+  legacy results are not guessed or backfilled.
 
 ### Build and manage the roster
 

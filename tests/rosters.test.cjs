@@ -16,6 +16,7 @@ test('healthy backups start ahead of injured players across lineup, rate, profil
   assert.equal(run('Q=null; tab="Depth chart"; program().includes("<b>"+playerLink(backupQB)+"</b>")'), true);
   assert.equal(run('program().includes("<b>"+playerLink(firstQB)+"</b>")'), false);
   assert.equal(run('at("QB").forEach(x => x.out = 2); rate(); G.roster.QB'), 50);
+  assert.match(run('depthField()'),/No healthy starter/);
   assert.equal(run('overview().includes("No healthy starting QB")'), true);
   run('recap(true, 28, 14, SCHOOLS[1])');
   assert.equal(run('G.news[0].t.includes("threw for")'), false);

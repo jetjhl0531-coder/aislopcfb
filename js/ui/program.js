@@ -11,8 +11,9 @@
         if (tab === 'Scoreboard') return scoreboardPage();
         if (tab === 'Development') return developmentPage();
         if (tab === 'Depth chart') {
-          const nav='<p>'+sel('depthView',['Current','Next season'],'Depth chart')+'</p>';
+          const nav='<p>'+sel('depthView',['Current','Next season'],'Depth chart')+sel('depthStyle',['Field','List'],'Layout')+'</p>';
           if(F.depthView==='Next season')return nav+projectedDepthPage();
+          if(F.depthStyle==='Field')return nav+depthField();
           return (nav+
             `<p class="d">Bold players start. Use Move up to change the order. Team power ${Math.round(power())}, morale ${morale()}.</p><div class="grid">` +
             POS.map(
@@ -72,16 +73,14 @@
             pollPage()
           );
         }
-        if (tab === 'News')
-          return (
-            sel('nf', ['All', 'Game', 'Recruiting', 'Injury', 'National', 'Program'], 'Show') +
-            G.news
-              .filter((x) => F.nf === 'All' || x.tag === F.nf)
-              .map(
-                (x) =>
-                  `<div class="c"><b>${x.tag}</b> <span class="d">${x.w > 12 ? 'Playoff' : 'Week ' + x.w}</span><br>${x.t}</div>`,
-              )
-              .join('')
-          );
+        if(tab==='News')return newsCenter();
         return '';
+      }
+
+      function newsCenter() {
+        const entries=G.news.filter(x=>F.nf==='All'||x.tag===F.nf),weeks=[...new Set(entries.map(x=>x.w))].sort((a,b)=>b-a);
+        const seed=(G.bracket?.seeds||field().map(t=>t.n)).indexOf(school().n);
+        return '<h2>Weekly news center</h2><p class="d">Playoff outlook: '+(seed<0?'Outside the field':'#'+(seed+1)+' seed'+(seed<8?' · first-round bye':''))+' · Head coach '+G.coach+'</p><div class="news-filter">' +sel('nf',['All','Game','Recruiting','Injury','National','Program'],'Category')+'</div>'+
+          (weeks.length?weeks.map(w=>'<section class="news-week"><h3>'+(w>12?'Playoffs · Week '+w:'Week '+w)+'</h3>'+entries.filter(x=>x.w===w).map(x=>
+            '<article class="news-item"><span class="news-tag">'+x.tag+'</span><p>'+x.t+'</p></article>').join('')+'</section>').join(''):'<p>No news for this category yet.</p>');
       }

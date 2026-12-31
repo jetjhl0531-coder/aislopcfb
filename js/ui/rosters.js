@@ -98,6 +98,37 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           )
         );
       }
+      function togglePlayerCompare(id) {
+        const name=tab==='League rosters'&&schoolByName(F.team)?F.team:school().n,
+          key=name+'|'+id;
+        F.comparePlayers=F.comparePlayers.includes(key)?F.comparePlayers.filter(k=>k!==key):[...F.comparePlayers.slice(-1),key];render();
+      }
+      function playerCompareButton(x,name=school().n) {
+        const selected=F.comparePlayers.includes(name+'|'+x.id);
+        return btn("togglePlayerCompare('"+x.id+"')",selected?'Selected':'Compare',false,selected?'on':'');
+      }
+      function playerComparison() {
+        const rows=F.comparePlayers.map(key=>{
+          const [name,id]=key.split('|'),p=G.rosters[name]?.find(x=>x.id===id);
+          return p?{name,p}:null;
+        }).filter(Boolean);
+        if(!rows.length)return '';
+        return '<section class="compare-panel"><div class="row"><h3>Compare players</h3>'+btn('F.comparePlayers=[];render()','Clear')+'</div>'+
+          (rows.length===1?'<p>Open another player profile and select Compare.</p>':tbl(['Attribute',...rows.map(r=>r.p.n)],[
+            ['School',...rows.map(r=>r.name)],['Position',...rows.map(r=>r.p.pos)],['Overall',...rows.map(r=>r.p.ovr)],['Age',...rows.map(r=>r.p.age)],['Eligibility',...rows.map(r=>seasonsRemaining(r.p))],['Mood',...rows.map(r=>r.p.m)],['Status',...rows.map(r=>r.p.out?'Injured':'Available')],['Upside',...rows.map(r=>Number.isInteger(r.p.growth)?['limited','solid','high','star'][r.p.growth+1]:'Unknown')]
+          ]))+'</section>';
+      }
+      function depthField() {
+        const lines=[['Offense',['WR','OL']],['Backfield',['QB','RB']],['Defense',['DL','LB','DB']]];
+        return '<div class="depth-field" aria-label="Current depth chart by field position">'+lines.map(([label,positions])=>
+          '<section class="field-line"><h3>'+label+'</h3><div class="field-positions">'+positions.map(pos=>{
+            const players=at(pos),healthy=starters(pos);
+            return '<div class="position-unit"><h4>'+pos+' · '+N[pos]+' starters</h4>'+
+              healthy.map(p=>'<div class="field-player"><b>'+playerLink(p)+'</b> '+p.ovr+'</div>').join('')+
+              Array.from({length:Math.max(0,N[pos]-healthy.length)},()=>'<div class="field-player d">No healthy starter</div>').join('')+
+              '<details><summary>Depth & order ('+players.length+')</summary>'+players.map((p,i)=>'<div class="field-backup">'+playerLink(p)+' '+p.ovr+(p.out?' · Out '+p.out+'w':'')+(i?btn("up('"+p.id+"')",'Move up'):'')+'</div>').join('')+'</details></div>';
+          }).join('')+'</div></section>').join('')+'</div>';
+      }
       function playerProfile() {
         let teamName =
             tab === 'League rosters' && SCHOOLS.some((x) => x.n === F.team) ? F.team : school().n,
@@ -113,7 +144,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               ? 'Injured: ' + x.out + ' week' + (x.out === 1 ? '' : 's')
               : 'Eligible to play';
         return (
-          btn('Q=null;render()', 'Back to ' + tab.toLowerCase()) +
+          btn('Q=null;render()', 'Back to ' + tab.toLowerCase()) + playerCompareButton(x,teamName) +
           `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}${x.walkOn?' · Walk-on':''}${x.priorOvr!==undefined?' · Last offseason '+playerDelta(x):''}${x.returningStarter?' · Returning starter':''}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${Number.isInteger(x.stars)?'High-school recruit: '+starLabel(x.stars)+'<br>':''}${Number.isInteger(x.growth)?'Development upside: '+['limited','solid','high','star'][x.growth+1]+'<br>':''}${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
         );
       }

@@ -42,8 +42,18 @@
         } else tab = t;
         P = null;
         Q = null;
+        F.pg=0; F.recOpen=null;
         render();
         scrollTo(0, 0);
+      }
+      function overviewDashboard(row,rank) {
+        const board=G.rec.filter(r=>r.t&&!r.st&&!r.ni),
+          due=board.filter(r=>recruitReadyWeek(r)<=G.week&&!contactFresh(r,decisionContactWindow(r))).length,
+          urgent=Object.values(positionNeeds()).filter(n=>n.urgent).length;
+        const tasks=[G.event?'Resolve pending decision':null,due?due+' recruits need follow-up':null,
+          urgent?urgent+' urgent roster needs':null,G.players.some(p=>p.out)?'Review injured players':null].filter(Boolean);
+        return `<section class="dashboard"><div class="dashboard-metrics">${[['Record',G.w+'–'+G.l],['National rank',rank?'#'+rank:'NR'],['Recruiting class',row.n?'#'+row.rank:'NR'],['Commits',row.n]].map(([label,value])=>`<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
+          <div class="dashboard-priority"><b>Priority tasks</b><p>${tasks.length?tasks.join(' · '):'No urgent tasks this week.'}</p>${btn("openTab('Recruiting')",'Recruiting')}${btn("openTab('Depth chart')",'Depth chart')}</div></section>`;
       }
       function overview() {
         let classes=classTable(), my=classes.find(c=>c.x.n===school().n),
@@ -59,7 +69,7 @@
           hurt = G.players.filter((x) => x.out).length,
           sad = [...caps()].sort((a, b) => a.m - b.m)[0];
         return (
-          returningSummary()+'<div class="grid">' +
+          overviewDashboard(my,rank)+returningSummary()+'<div class="grid overview-links">' +
           [
             [
               'Recruiting',
@@ -130,12 +140,36 @@
         );
       }
 
+      // Group related screens rather than displaying seventeen competing
+      // buttons on every screen. Each group opens a real tab.
+      const NAV_GROUPS=[
+        {label:'Overview',tabs:['Overview']},
+        {label:'Recruiting',tabs:['Recruiting','Class rankings']},
+        {label:'Team',tabs:['Roster','Depth chart','Locker room','Relationships','Development','Staff']},
+        {label:'League',tabs:['Standings','Schedule','Scoreboard','Programs','League rosters','Playoff']},
+        {label:'Career',tabs:['Trophies','News']}
+      ];
+      function navigation() {
+        const active=NAV_GROUPS.find(g=>g.tabs.includes(tab))||NAV_GROUPS[0];
+        return `<nav class="career-nav" aria-label="Main navigation"><div class="nav-primary">${NAV_GROUPS.map(g=>
+          `<button type="button" class="${g===active?'on':''}" ${g===active?'aria-current="true"':''} onclick="openTab('${g.tabs[0]}')">${g.label}</button>`).join('')}</div>${
+          active.tabs.length>1?`<div class="nav-secondary" aria-label="${active.label} screens">${active.tabs.map(t=>
+          `<button type="button" class="${t===tab?'on':''}" ${t===tab?'aria-current="page"':''} onclick="openTab('${t}')">${t}</button>`).join('')}</div>`:''}</nav>`;
+      }
+      function simulationControls() {
+        return '<div class="simulation-tools"><div class="simulation-buttons">'+
+          (G.week<=12?btn("requestSim('regular')",'Sim regular season'):'')+
+          btn("requestSim('season')",'Sim to season end')+'</div>'+
+          '<label class="switch-control"><input type="checkbox" role="switch" aria-label="Auto recruit" '+(F.simRecruit?'checked':'')+' onchange="F.simRecruit=this.checked"><span class="switch-track" aria-hidden="true"></span><span class="switch-copy"><b>Auto recruit</b><small>During sims · up to 14 AP/week</small></span></label></div>';
+      }
+
       // Route the active screen and render its current game state.
       function render() {
         applyTheme();
         renderRanks=null;
+        renderedTables.length=0;rememberUI();
         if(simMode) {
-          app.innerHTML='<h2>Simulating '+school().n+' · '+G.year+'</h2><p>'+
+          app.innerHTML='<h2>Simulating '+school().n+' · '+G.year+'</h2><progress class="sim-progress" aria-label="Simulation progress" value="'+simProgress.done+'" max="'+simProgress.total+'"></progress><p>'+simProgress.done+' of up to '+simProgress.total+' games · '+
             (G.done?'Finalizing season':G.week<=12?'Week '+G.week:'Playoff round '+G.bracket.round)+' · '+G.w+'–'+G.l+'</p>'+
             btn('simStop=true;render()',simStop?'Stopping…':'Stop after current game',simStop);
           return;
@@ -172,21 +206,23 @@
         }
         renderRanks=pollNames();
         let c = ratings(G.coach),
-          h = `<header style="${paint(school())};padding:2px 14px;border-radius:6px;border-bottom:8px double"><h1>${rankOf(school().n)?'#'+rankOf(school().n)+' ':''}${school().n} ${G.year}: ${G.w}-${G.l}</h1></header><div class="row">${themePicker()}</div><p>Program prestige ${prestigeLabel(school())} · Recruiting strength ${recruitingStrengthLabel(school())} · Team power ${power()}<br>Head coach ${G.coach}. Recruiting ${c.rec}, development ${c.dev}, game day ${c.game}.</p>`;
+          h = `<header class="career-header" style="${paint(school())}"><h1>${schoolMark(school().n)}${rankOf(school().n)?'#'+rankOf(school().n)+' ':''}${school().n} ${G.year}: ${G.w}-${G.l}</h1><span>${conf()}</span></header><div class="career-meta"><span>Prestige <b>${prestigeLabel(school())}</b> · Recruiting strength <b>${recruitingStrengthLabel(school())}</b> · Power <b>${power()}</b></span>${themePicker()}</div>`;
+        if(tab==='Overview'&&!G.done)h+='<p class="coach-summary">Head coach '+G.coach+' · Recruiting '+c.rec+' · Development '+c.dev+' · Game day '+c.game+'</p>';
         if (G.done) {
-          h += `<h2>Season review</h2>${G.report.map((t) => '<p>' + t + '</p>').join('')}<p>AD confidence: ${G.ad}</p>`;
+          h += `<h2>Season review</h2>`;
           h +=
             btn("rev='Summary';render()", 'Summary') +
-            ['Portal', 'Staff', 'Classes', 'Trophies', 'Programs', 'Schedule', 'Scoreboard', 'Development']
+            ['Portal', 'Staff', 'Classes', 'Trophies', 'Programs', 'Schedule', 'Scoreboard', 'Development', 'News']
               .map((t) => btn(`rev='${t}';render()`, t, 0, rev === t ? 'on' : ''))
               .join('');
           if (rev !== 'Summary') {
             app.innerHTML =
               btn("go('home')", 'Home') +
               h +
-              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : rev === 'Programs' ? programsPage() : rev === 'Schedule' ? schedulePage() : rev === 'Scoreboard' ? scoreboardPage() : rev === 'Development' ? developmentPage() : trophies());
+              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : rev === 'Programs' ? programsPage() : rev === 'Schedule' ? schedulePage() : rev === 'Scoreboard' ? scoreboardPage() : rev === 'Development' ? developmentPage() : rev === 'News' ? newsCenter() : trophies());
             return;
           }
+          h+=G.report.map(t=>'<p>'+t+'</p>').join('')+'<p>AD confidence: '+G.ad+'</p>';
           if (G.offers && G.offers.length)
             h +=
               '<h3>Job offers</h3>' +
@@ -211,35 +247,11 @@
           app.innerHTML = btn("go('home')", 'Home') + h + '<h3>Career</h3>' + G.hist.join('<br>');
           return;
         }
-        h += `<div class="row"><b>${G.week > 12 ? 'Playoff round ' + G.bracket.round + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + (scheduledGame(school().n)?.[1]===school().n?' at ':' vs ') + G.sched[G.week - 1]}</b><span>Actions ${G.ap}/20</span><span>NIL ${money(G.nil)}</span><span>Goal ${goal()} wins</span>${btn('play()', 'Play game', G.event, 'main')}</div>`;
-        h+=gamePreview()+ '<p>'+ (G.week<=12?btn("requestSim('regular')",'Sim regular season'): '')+
-          btn("requestSim('season')",'Sim to season end')+' <label><input type="checkbox" '+(F.simRecruit?'checked':'')+' onchange="F.simRecruit=this.checked;render()"> Auto recruit (up to 14 AP/week)</label></p>';
+        h += `<div class="sticky-career"><div class="game-strip"><div class="game-week"><b>${G.week > 12 ? 'Playoff round ' + G.bracket.round + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + (scheduledGame(school().n)?.[1]===school().n?' at ':' vs ') + G.sched[G.week - 1]}</b></div><span>AP <b>${G.ap}/20</b></span><span>NIL <b>${money(G.nil)}</b></span>${tab==='Overview'?'<span>Goal '+goal()+' wins</span>':''}${btn('play()', 'Play game', G.event, 'main')}</div>`;
+        h+=navigation()+'</div>';
         if (G.event)
-          h += `<div class="c"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o, i) => btn(`choose(${i})`, o[0], (o[1].nil < 0 && G.nil < -o[1].nil) || (o[1].ap < 0 && G.ap < -o[1].ap))).join('')}</div>`;
-        h +=
-          '<p>' +
-          [
-            'Overview',
-            'Recruiting',
-            'Class rankings',
-            'Locker room',
-            'Relationships',
-            'Depth chart',
-            'Roster',
-            'League rosters',
-            'Programs',
-            'Standings',
-            'Schedule',
-            'Scoreboard',
-            'Development',
-            'Playoff',
-            'Staff',
-            'Trophies',
-            'News',
-          ]
-            .map((t) => btn(`tab='${t}';P=null;Q=null;render()`, t, 0, t === tab ? 'on' : ''))
-            .join('') +
-          '</p>';
+          h += `<div class="c decision-panel"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o, i) => btn(`choose(${i})`, o[0], (o[1].nil < 0 && G.nil < -o[1].nil) || (o[1].ap < 0 && G.ap < -o[1].ap))).join('')}</div>`;
+        if(tab==='Overview')h+=gamePreview()+simulationControls();
         if (tab === 'Recruiting') h += recruiting();
         if (tab === 'Relationships') {
           let card = (t, v, k, l, cost, note) =>
@@ -277,6 +289,7 @@
               .join('') +
             '</div>';
         }
+        if(['Roster','League rosters','Depth chart'].includes(tab))h+=playerComparison();
         h +=
           tab === 'Staff'
             ? staffPage()
@@ -289,7 +302,8 @@
                 : tab === 'Locker room'
                   ? locker()
                   : program();
-        if (tab !== 'News' && tab !== 'Overview')
+        if(tab==='Recruiting'&&G.log.length)h+='<details class="recruit-feedback"><summary>Latest activity: '+G.log[0]+'</summary>'+G.log.slice(1,5).join('<br>')+'</details>';
+        if (tab !== 'News' && tab !== 'Overview' && tab !== 'Recruiting' && tab !== 'Class rankings')
           h += '<h3>Latest</h3>' + G.log.slice(0, 3).map(line=>line.includes(': W ')?'<span class="result-win">'+line+'</span>':line.includes(': L ')?'<span class="result-loss">'+line+'</span>':line).join('<br>');
         h += '<p>' + btn("go('home')", 'Home') + '</p>';
         app.innerHTML = h;
