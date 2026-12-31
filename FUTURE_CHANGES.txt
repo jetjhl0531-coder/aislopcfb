@@ -2,6 +2,32 @@ War Room - Development Roadmap
 
 RECENTLY IMPLEMENTED
 
+- Weekly class movement and commitment history: retain actual national class
+  ranks after each played week, show changes from the prior ranking, and
+  browse this season's commitments by week, school or signing day. Older
+  saves begin tracking movement from the first newly processed week.
+- Separate recruiting watchlist: unlimited within the existing prospect pool,
+  with no action-point, board-space, scholarship or interest effects. Watches
+  persist on save/reload and reset with the next recruiting class.
+- Projected next-season two-deep: eligible returners, likely transfer
+  departures, scholarship commits and retained walk-on estimates. No hidden
+  recruit upside or deterministic freshman rating is revealed. Current depth
+  now shows offseason rating changes; development view summarizes gains.
+- Programs subviews: conference strength ranks by average current team power,
+  with average prestige/recruiting strength, nonconference record and ranked
+  team count. Program trajectory records baseline and end-of-season prestige
+  and recruiting strength for every school, including career job changes.
+  Existing careers begin at known ratings rather than fabricated past data.
+- Optional auto recruiting when simulating the regular season or rest of
+  season: refresh inactive board targets, fill available slots and use the
+  existing scouting-aware auto-assign policy up to 14 available actions per
+  regular-season week. No automatic personnel management; off by default.
+  The default simulation remains unchanged. Stop after the current game
+  remains available.
+  Verified 127 regression tests, the extended ten-season history test
+  (largest save 2,816,643 bytes), and three seeded full-season auto-recruit
+  runs (Illinois, Ohio State, Kent State).
+
 - Weekly national recruiting: all CPU schools now pursue and receive actual
   commitments during each common regular-season week, with deterministic
   prospect decision windows, staggered class pacing, school fit, modest

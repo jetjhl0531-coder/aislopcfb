@@ -33,6 +33,9 @@ test('ten-season actively recruiting dynasty preserves signings, records, eligib
     assert.equal(run('G.year'),year);
     assert.equal(run('G.hist.length'),year-2026);
     assert.equal(run('G.conferenceHistory.length'),year-2026);
+    assert.equal(run('G.reputationHistory.length'),year-2025);
+    assert.ok(run('G.reputationHistory.at(-1).year===G.year&&G.reputationHistory.at(-1).phase==="end"&&SCHOOLS.every(t=>{const v=G.reputationHistory.at(-1).ratings[t.n];return v[0]===prestige(t)&&v[1]===recruitingStrength(t)})'));
+    assert.ok(run('Array.from({length:12},(_,i)=>i+1).every(w=>G.classRankHistory[w]?.length>0)'));
     assert.equal(run('G.results.flat().length'),run('12*SCHOOLS.length/2'));
     assert.equal(run('G.postseason.length'),23);
     assert.ok(run('G.postseason.every(r=>r[0]>0&&r[3]!==r[4])'));
@@ -52,6 +55,7 @@ test('ten-season actively recruiting dynasty preserves signings, records, eligib
     g=await game({warroom2:storage.warroom2},{seed:987654321+year});
     assert.equal(g.run('G?.year'),year);
     assert.equal(g.run('G?.done'),true);
+    assert.equal(g.run('G.reputationHistory.length'),year-2025);
     assert.equal(g.run('classFor(school().n).length'),signed);
     assert.equal(g.run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),signed);
     if(year<2036){

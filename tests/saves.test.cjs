@@ -137,3 +137,22 @@ test('new dynasty clears career history and current-year state without touching 
   assert.equal(run('G.week'),1);
   assert.equal(storage.warroomTheme,'dark');
 });
+
+test('reputation history records all schools, retains snapshots and handles legacy saves',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  assert.ok(run('G.reputationHistory.length===1&&Object.keys(G.reputationHistory[0].ratings).length===SCHOOLS.length'));
+  run('var initial=JSON.stringify(G.reputationHistory[0]);G.prestige[school().n]++;rememberReputation("end");rememberReputation("end")');
+  assert.equal(run('G.reputationHistory.length'),2);
+  assert.equal(run('JSON.stringify(G.reputationHistory[0])'),run('initial'));
+  assert.equal(run('JSON.stringify(parseSave(serializeSave(G)).reputationHistory)'),run('JSON.stringify(G.reputationHistory)'));
+  run('delete G.reputationHistory;delete G.classRankHistory;delete G.rec[0].watch; G=parseSave(serializeSave(G));init()');
+  assert.equal(run('G.reputationHistory.length'),1);
+  assert.ok(run('G.reputationHistory[0].phase==="baseline"&&G.reputationHistory[0].ratings[school().n][0]===prestige(school())'));
+});
+
+test('save parser rejects malformed new history and watchlist fields',async()=>{
+  const {run}=await fresh();
+  assert.throws(()=>run('var bad=JSON.parse(serializeSave(G));bad.classRankHistory={"1":["Not a school"]};parseSave(JSON.stringify(bad))'),/War Room save/);
+  assert.throws(()=>run('var bad=JSON.parse(serializeSave(G));bad.reputationHistory[0].ratings[school().n]=[101,70];parseSave(JSON.stringify(bad))'),/War Room save/);
+  assert.throws(()=>run('var bad=JSON.parse(serializeSave(G));bad.rec[0].watch="yes";parseSave(JSON.stringify(bad))'),/War Room save/);
+});

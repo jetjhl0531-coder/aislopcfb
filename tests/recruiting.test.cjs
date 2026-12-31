@@ -427,3 +427,29 @@ test('weekly CPU recruiting defers contested offered prospects but not an unoffe
   assert.equal(run('r.st'),'lost');
   assert.ok(run('r.committedTo!==school().n'));
 });
+
+test('watchlist is independent of board, actions, offers and interest, and persists on reload',async()=>{
+  const {run,storage}=await fresh('Illinois',987654321);
+  run('var index=G.rec.findIndex(r=>r.ni);var before=JSON.stringify([G.ap,G.nil,boardCount(),G.rec[index].me,G.rec[index].of,G.rec[index].t]);toggleWatch(index)');
+  assert.equal(run('G.rec[index].watch'),1);
+  assert.equal(run('JSON.stringify([G.ap,G.nil,boardCount(),G.rec[index].me,G.rec[index].of,G.rec[index].t])'),run('before'));
+  const restored=await require('./helpers.cjs').game({warroom2:storage.warroom2});
+  const index=run('index');
+  assert.equal(restored.run('G.rec['+index+'].watch'),1);
+  restored.run('toggleWatch('+index+')');
+  assert.equal(restored.run('G.rec['+index+'].watch'),0);
+});
+
+test('weekly class movement snapshots match actual rankings, persist, and reset next season',async()=>{
+  const {run,storage}=await fresh('Illinois',987654321);
+  assert.equal(run('G.classRankHistory[0].length'),0);
+  run('play()');
+  assert.equal(run('JSON.stringify(G.classRankHistory[1])'),run('JSON.stringify(classTable().filter(r=>r.n).map(r=>r.x.n))'));
+  run('var old=JSON.stringify(G.classRankHistory[1]);if(G.event)choose(0);play()');
+  assert.equal(run('JSON.stringify(priorClassPoll())'),run('old'));
+  assert.equal(run('JSON.stringify(G.classRankHistory[1])'),run('old'));
+  const restored=await require('./helpers.cjs').game({warroom2:storage.warroom2});
+  assert.equal(restored.run('JSON.stringify(G.classRankHistory)'),run('JSON.stringify(G.classRankHistory)'));
+  run('newSeason()');
+  assert.equal(run('JSON.stringify(G.classRankHistory)'), '{"0":[]}');
+});

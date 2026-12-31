@@ -213,7 +213,7 @@
         }
         h += `<div class="row"><b>${G.week > 12 ? 'Playoff round ' + G.bracket.round + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + (scheduledGame(school().n)?.[1]===school().n?' at ':' vs ') + G.sched[G.week - 1]}</b><span>Actions ${G.ap}/20</span><span>NIL ${money(G.nil)}</span><span>Goal ${goal()} wins</span>${btn('play()', 'Play game', G.event, 'main')}</div>`;
         h+=gamePreview()+ '<p>'+ (G.week<=12?btn("requestSim('regular')",'Sim regular season'): '')+
-          btn("requestSim('season')",'Sim to season end')+'</p>';
+          btn("requestSim('season')",'Sim to season end')+' <label><input type="checkbox" '+(F.simRecruit?'checked':'')+' onchange="F.simRecruit=this.checked;render()"> Auto recruit (up to 14 AP/week)</label></p>';
         if (G.event)
           h += `<div class="c"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o, i) => btn(`choose(${i})`, o[0], (o[1].nil < 0 && G.nil < -o[1].nil) || (o[1].ap < 0 && G.ap < -o[1].ap))).join('')}</div>`;
         h +=

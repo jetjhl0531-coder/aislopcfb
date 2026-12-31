@@ -53,3 +53,25 @@ test('weekly class rankings show real national commits and clickable school clas
   assert.match(app.innerHTML,/commits so far/);
   assert.match(app.innerHTML,/Recruit/);
 });
+
+test('new recruiting, depth, and program views render real data and navigation',async()=>{
+  const {run,app}=await fresh('Illinois',987654321);
+  run('toggleWatch(0);openTab("Recruiting");F.recruitingView="Watchlist";render()');
+  assert.match(app.innerHTML,/Watchlist \(1\)/);
+  assert.match(app.innerHTML,/Watching/);
+  run('play();openTab("Class rankings")');
+  assert.match(app.innerHTML,/Change/);
+  assert.match(app.innerHTML,/NEW/);
+  run('F.classView="Commitment history";render()');
+  assert.match(app.innerHTML,/Commitment history/);
+  assert.match(app.innerHTML,/Week 1/);
+  assert.match(app.innerHTML,/Commitments|commitments/);
+  run('openTab("Depth chart");F.depthView="Next season";render()');
+  assert.match(app.innerHTML,/Projected 2028 depth chart/);
+  run('openTab("Programs");F.programView="Conference strength";render()');
+  assert.match(app.innerHTML,/Conference strength rankings/);
+  run('F.programView="Program trajectory";F.trajectoryTeam="Georgia";render()');
+  assert.match(app.innerHTML,/2027 baseline/);
+  assert.match(app.innerHTML,/Georgia/);
+  assert.doesNotMatch(app.innerHTML,/>undefined<|>NaN/);
+});

@@ -40,13 +40,49 @@
           '.</p>'
         );
       }
+      function programViews() {
+        return '<p>'+['Programs','Conference strength','Program trajectory'].map(v=>btn("F.programView='"+v+"';render()",v,false,F.programView===v?'on':'')).join('')+'</p>';
+      }
+      function conferenceStrengthRows() {
+        const groups=Object.fromEntries(Object.keys(CONF_GAMES).map(c=>[c,{conference:c,teams:0,power:0,prestige:0,recruiting:0,wins:0,losses:0,ranked:0}]));
+        const ranked=new Set(pollNames());
+        for(const t of SCHOOLS){
+          const row=groups[CONF[t.n]];
+          row.teams++;row.power+=teamPower(t);row.prestige+=prestige(t);row.recruiting+=recruitingStrength(t);row.ranked+=Number(ranked.has(t.n));
+        }
+        for(const [h,a,hs,as] of (G.results||[]).flat()){
+          if(CONF[h]===CONF[a])continue;
+          groups[CONF[h]][hs>as?'wins':'losses']++;
+          groups[CONF[a]][as>hs?'wins':'losses']++;
+        }
+        return Object.values(groups).filter(r=>r.teams).map(r=>({...r,power:r.power/r.teams,prestige:r.prestige/r.teams,recruiting:r.recruiting/r.teams}))
+          .sort((a,b)=>b.power-a.power||a.conference.localeCompare(b.conference));
+      }
+      function conferenceStrengthPage() {
+        return '<h2>Conference strength rankings</h2><p class="d">Ranked by average current team power. Nonconference records use played regular-season games; independent schools are grouped separately.</p>'+
+          tbl(['#','Conference','Schools','Avg power','Avg prestige','Avg recruiting strength','Nonconf. W–L','Top 25'],conferenceStrengthRows().map((r,i)=>[
+            i+1,r.conference==='Independent'?'Independents':r.conference,r.teams,r.power.toFixed(1),r.prestige.toFixed(1),r.recruiting.toFixed(1),r.wins+'–'+r.losses,r.ranked
+          ]));
+      }
+      function trajectoryPage() {
+        const team=schoolByName(F.trajectoryTeam)||school();
+        if(F.trajectoryTeam!==team.n)F.trajectoryTeam=team.n;
+        const history=(G.reputationHistory||[]).filter(e=>e.ratings[team.n]),
+          values=history.map(e=>({label:e.year+(e.phase==='baseline'?' baseline':' end'),p:e.ratings[team.n][0],r:e.ratings[team.n][1]}));
+        return '<h2>Program trajectory</h2>'+sel('trajectoryTeam',SCHOOLS.map(t=>t.n).sort(),'School')+
+          '<p>'+teamLink(team.n)+' · Prestige '+prestige(team)+' · Recruiting strength '+recruitingStrength(team)+'</p>'+
+          '<p class="d">Recorded ratings since tracking began. Annual values reflect completed offseason adjustments, not fictional historical estimates. Bars use a 0–100 scale.</p>'+
+          (values.length?'<div class="trajectory">'+values.map(v=>'<div class="trajectory-year"><b>'+v.label+'</b><div class="trajectory-row"><span>Prestige</span>'+bar(v.p)+'<b>'+v.p+'</b></div><div class="trajectory-row"><span>Recruiting</span>'+bar(v.r,'trajectory-recruit')+'<b>'+v.r+'</b></div></div>').join('')+'</div>':'<p>No recorded history yet.</p>');
+      }
       function programsPage() {
+        if(F.programView==='Conference strength')return programViews()+conferenceStrengthPage();
+        if(F.programView==='Program trajectory')return programViews()+trajectoryPage();
         F.programSort ||= 'prestige';
         const teams = SCHOOLS.map((team) => ({team, power: teamPower(team)})),
           value = (row) => F.programSort === 'power' ? row.power :
             F.programSort === 'recruiting strength' ? recruitingStrength(row.team) : prestige(row.team);
         teams.sort((a, b) => value(b) - value(a) || a.team.n.localeCompare(b.team.n));
-        return '<h2>Program rankings</h2><p class="d">Prestige tracks program results. Recruiting strength tracks class quality and playoff success. Both change each offseason. Power reflects the current healthy lineup and coaching.</p>' +
+        return programViews()+'<h2>Program rankings</h2><p class="d">Prestige tracks program results. Recruiting strength tracks class quality and playoff success. Both change each offseason. Power reflects the current healthy lineup and coaching.</p>' +
           sel('programSort', ['prestige', 'recruiting strength', 'power'], 'Sort by') +
           tbl(['#', 'Program', 'Conference', 'Prestige', 'Recruiting strength', 'Power'], teams.map(({team, power}, i) =>
             [i + 1, teamLink(team.n), CONF[team.n], prestigeLabel(team), recruitingStrengthLabel(team), power]));

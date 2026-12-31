@@ -105,7 +105,7 @@
             want(r.want) && rating(r.me) && rating(r.them) && finite(r.ask) && r.ask >= 0 &&
             ['', 'won', 'lost'].includes(r.st) && optional(r.committedTo, isTeam) &&
             optional(r.commitWeek, week) && optional(r.commitPhase, v=>['season','signing'].includes(v)) &&
-            optional(r.k, textList) && flag(r.t) && flag(r.ni) && flag(r.of) &&
+            optional(r.k, textList) && flag(r.watch) && flag(r.t) && flag(r.ni) && flag(r.of) &&
             flag(r.paid) && flag(r.sc) && optional(r.known, (v) => isFlag(v) || isInt(v)) &&
             optional(r.age, (v) => isInt(v, 16, 25)) &&
             [r.lw, r.cw, r.pw, r.vw, r.cvw, r.sw, r.tries].every((v) => optional(v, (n) => isInt(n))),
@@ -150,6 +150,12 @@
                 teams.length===SCHOOLS.filter(x=>CONF[x.n]===c).length&&teams.every(n=>CONF[n]===c))) ||
             !optional(g.pollHistory,v=>isRecord(v)&&Object.entries(v).every(([k,teams])=>
               /^(0|[1-9]|1[0-2])$/.test(k)&&+k<=Math.min(12,g.done?12:g.week-1)&&teamList(teams)&&teams.length===25)) ||
+            !optional(g.classRankHistory,v=>isRecord(v)&&Object.entries(v).every(([k,teams])=>
+              /^(?:[0-9]|1[0-7])$/.test(k)&&+k<=(g.done?g.week:g.week-1)&&teamList(teams))) ||
+            !optional(g.reputationHistory,v=>listOf(v,e=>isRecord(e)&&isInt(e.year,1,g.year)&&
+              ['baseline','end'].includes(e.phase)&&isRecord(e.ratings)&&Object.keys(e.ratings).length===SCHOOLS.length&&
+              SCHOOLS.every(t=>Array.isArray(e.ratings[t.n])&&e.ratings[t.n].length===2&&e.ratings[t.n].every(n=>isInt(n,35,99))))&&
+              new Set(v.map(e=>e.year+':'+e.phase)).size===v.length) ||
             !optional(g.conferenceHistory,v=>listOf(v,entry=>isRecord(entry)&&isInt(entry.year,1,g.year)&&
               isFlag(entry.legacy)&&isRecord(entry.winners)&&Object.entries(entry.winners).every(([c,n])=>
               c!=='Independent'&&isTeam(n)&&CONF[n]===c))) ||

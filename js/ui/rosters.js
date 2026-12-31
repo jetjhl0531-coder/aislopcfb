@@ -67,7 +67,9 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
       }
       function developmentPage() {
         const returning=rosterView(G.players,'progression','All').filter(x=>x.priorOvr!==undefined);
+        const gains=returning.filter(p=>p.ovr>p.priorOvr), avg=returning.length?returning.reduce((n,p)=>n+p.ovr-p.priorOvr,0)/returning.length:0;
         return '<h2>Offseason development</h2>'+returningSummary()+
+          (returning.length?'<p><b>'+gains.length+' improved</b> of '+returning.length+' tracked returners · Average change '+(avg>0?'+':'')+avg.toFixed(1)+' OVR</p>':'')+
           '<p class="d">Rating changes compare each returning player with their rating before the latest offseason. Returning starters are the healthy starters on last season’s final depth chart.</p>'+
           (returning.length?tbl(['Player','Pos','Prior OVR','New OVR','Change','Returning starter'],returning.map(x=>[x.n,x.pos,x.priorOvr,x.ovr,playerDelta(x),x.returningStarter?'Yes':'No'])):'<p>No offseason development recorded yet.</p>');
       }
@@ -114,4 +116,33 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
           btn('Q=null;render()', 'Back to ' + tab.toLowerCase()) +
           `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}${x.walkOn?' · Walk-on':''}${x.priorOvr!==undefined?' · Last offseason '+playerDelta(x):''}${x.returningStarter?' · Returning starter':''}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${Number.isInteger(x.stars)?'High-school recruit: '+starLabel(x.stars)+'<br>':''}${Number.isInteger(x.growth)?'Development upside: '+['limited','solid','high','star'][x.growth+1]+'<br>':''}${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
         );
+      }
+
+      // Use the same eligible-returner and scholarship/position rules as
+      // recruiting. No random rolls, no mutation, no hidden recruit upside.
+      function projectedDepth() {
+        const returning=G.players.filter(p=>canReturn(p)&&p.m>=35),
+          commits=classFor(school().n),
+          scholarship=returning.filter(p=>!p.walkOn),
+          walkOns=returning.filter(p=>p.walkOn),
+          kept=retainWalkOns([...scholarship,...commits],walkOns);
+        return Object.fromEntries(POS.map(pos=>{
+          const candidates=[
+            ...scholarship.filter(p=>p.pos===pos).map(p=>({name:p.n,id:p.id,source:'Returning',ovr:Math.round(projectedPlayerRating(p))})),
+            ...kept.filter(p=>p.pos===pos).map(p=>({name:p.n,id:p.id,source:'Returning walk-on',ovr:Math.round(projectedPlayerRating(p))})),
+            ...commits.filter(r=>r.pos===pos).map(r=>({name:r.n,source:'Commit',ovr:!r.stars&&!r.sc?null:Math.round(publicRecruitRating(r))}))
+          ].sort((a,b)=>(b.ovr??0)-(a.ovr??0)||a.name.localeCompare(b.name));
+          return [pos,candidates];
+        }));
+      }
+      function projectedDepthPage() {
+        const depth=projectedDepth();
+        return '<h2>Projected '+(G.year+1)+' depth chart</h2><p class="d">Eligible returners and current commits only; excludes players likely to transfer, unsigned recruits and future portal additions. Ratings are estimates, not guaranteed offseason development. Unscouted unranked commits have no public rating.</p>'+
+          '<div class="grid">'+POS.map(pos=>{
+            const rows=depth[pos], shortage=Math.max(0,2*N[pos]-rows.length);
+            return '<div class="c"><h3>'+pos+' · '+rows.length+'/'+ROSTER_SIZES[pos]+'</h3><p>'+
+              (shortage?'<span class="result-loss">'+shortage+' short of two-deep</span>':'Two-deep covered')+'</p>'+
+              tbl(['Player','Source','Est. OVR'],rows.slice(0,2*N[pos]).map((p,i)=>[(i<N[pos]?'<b>':'')+(p.id?playerLink({id:p.id,n:p.name}):p.name)+(i<N[pos]?'</b>':''),p.source,p.ovr??'Unknown']))+
+              (rows.length>2*N[pos]?'<p class="d">'+(rows.length-2*N[pos])+' additional depth players</p>':'')+'</div>';
+          }).join('')+'</div>';
       }

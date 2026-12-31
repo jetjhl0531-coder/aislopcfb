@@ -32,7 +32,7 @@
 
       };
 
-      Object.assign(F, { crConf: 'All', crShow: 'Top 25', crTeam: '' });
+      Object.assign(F, { crConf: 'All', crShow: 'Top 25', crTeam: '', classView: 'Rankings', historyTeam: 'All', historyWeek: 'Latest', programView: 'Programs', trajectoryTeam: '', depthView: 'Current', simRecruit: false });
 
       // Prospect cards, interest tracking, and recruiting-board workflows.
       let P = null;

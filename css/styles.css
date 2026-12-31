@@ -177,3 +177,10 @@ th {
   gap: 6px 18px;
   align-items: center;
 }
+
+/* Historical program ratings: paired bars share the same 0–100 scale. */
+.trajectory { display:grid; gap:12px; max-width:760px; }
+.trajectory-year { border-bottom:1px solid currentColor; padding:8px 0; }
+.trajectory-row { display:grid; grid-template-columns:90px minmax(0,1fr) 32px; align-items:center; gap:8px; font-size:.9rem; margin-top:5px; }
+.trajectory-row .bar { margin:0; }
+.trajectory-recruit i { background:#b87523; }

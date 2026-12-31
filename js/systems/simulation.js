@@ -156,9 +156,10 @@
       }
 
       let simMode=null,simStop=false;
-      async function simulateGames(mode) {
+      async function simulateGames(mode, autoRecruit=false) {
         if(simMode||G.done) return;
         simMode=mode;simStop=false;render();
+        let lastRecruitWeek=0;
         try {
           for(let guard=0;guard<25&&!G.done&&!simStop&&(mode!=='regular'||G.week<=12);guard++) {
             if(G.event) {
@@ -166,6 +167,7 @@
               if(choice<0) break;
               choose(choice);
             }
+            if(autoRecruit&&G.week<=12&&G.week!==lastRecruitWeek){lastRecruitWeek=G.week;simulateAutoRecruit();}
             play();
             await new Promise(resolve=>setTimeout(resolve,0));
           }
@@ -173,7 +175,7 @@
       }
       function requestSim(mode) {
         if(confirm('Simulate '+(mode==='regular'?'the remaining regular season':'the rest of the season')+
-          '? Events will use the first affordable choice. No extra recruiting or personnel actions will be taken.')) simulateGames(mode);
+          '? Events use the first affordable choice. '+(F.simRecruit?'Auto recruiting may spend up to 14 actions per regular-season week, using NIL as needed.':'No extra recruiting actions.')+' No automatic personnel actions.')) simulateGames(mode,F.simRecruit);
       }
       function play() {
         if(G.done||G.event) return;
@@ -242,6 +244,7 @@
           const count=assignCpuRecruits(true);
           if(count) post(count+' recruits committed to other programs this week.','Recruiting');
         }
+        recordClassPoll();
         if (po) {
           advanceBracket(win,[win?a:b,win?b:a]);
           if (!win) return finish();

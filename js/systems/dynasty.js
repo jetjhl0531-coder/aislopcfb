@@ -6,6 +6,7 @@
         tab = 'Overview';
         SCHOOLS.forEach((x, k) => (x.coach = ORIG[k]));
         let p = SCHOOLS[i].p;
+        F.trajectoryTeam='';F.programView='Programs';F.simRecruit=false;
         G = {
           s: i,
           coach: SCHOOLS[i].coach,
@@ -43,6 +44,8 @@
         G.results = Array.from({length: 12}, () => []);
         G.postseason = [];
         G.pollHistory = {};
+        G.classRankHistory = {0:[]};
+        F.classView='Rankings';F.historyWeek='Latest';F.historyTeam='All';F.crTeam='';F.depthView='Current';F.pg=0;P=null;Q=null;
         G.fired = false;
         G.std = Object.fromEntries(SCHOOLS.map((x) => [x.n, [0, 0, 0, 0]]));
         G.news = [];
@@ -79,6 +82,7 @@
         G.prestigeChanges = G.prestigeChanges || {};
         G.recruitStrength = Object.fromEntries(SCHOOLS.map((team) => [team.n, recruitingStrength(team)]));
         G.recruitStrengthChanges = G.recruitStrengthChanges || {};
+        if(!G.reputationHistory?.length)rememberReputation(G.done?'end':'baseline');
         G.hc = G.hc || {};
         G.tr = G.tr || { nat: 0, conf: [], awards: [], picks: [], riv: [0, 0] };
         SCHOOLS.forEach((x, i) => (x.coach = G.hc[i] || ORIG[i]));
@@ -142,6 +146,7 @@
         G.ad = cl(G.ad + diff * 3 + (G.champ ? 30 : 0));
         updatePrestige();
         updateRecruitingStrength();
+        rememberReputation('end');
         G.hist.push(
           G.year +
             ' ' +

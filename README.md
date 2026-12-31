@@ -516,3 +516,34 @@ are needed, and the game remains a static GitHub Pages app.
 Balance reports now include the `weeklyRecruiting` array and
 `signingDayCommits` count. The weekly counts cover the 12 common regular-season
 weeks; the managed team can also receive postseason commitments.
+
+### Weekly and career information
+
+- **Class rankings → Rankings** shows movement since the previous completed
+  week. Signing-day rankings compare with the last pre-signing snapshot.
+  **Commitment history** filters the current recruiting class by school and
+  week (or signing day); older undated commitments are marked Earlier.
+- **Recruiting → Watchlist** tracks prospects independently of the 40-slot
+  board. Watch or unwatch from a card or profile. It costs no action points
+  and does not affect prospect interest or commitments.
+- **Depth chart → Next season** projects the returning two-deep using current
+  commitments and eligibility. Likely transfers are excluded, walk-on
+  retention is estimated, and future portal/recruit signings are not assumed.
+  The existing Development screen and Current depth chart show recorded
+  changes from the last offseason.
+- **Programs → Conference strength** compares conferences using the average
+  current team power, prestige, recruiting strength, nonconference records
+  from played games, and number of ranked schools.
+- **Programs → Program trajectory** shows time-series rating bars for every
+  school. History begins with the baseline ratings when tracking is first
+  enabled and records the adjusted values once each completed season.
+- Enable **Auto recruit (up to 14 AP/week)** next to season simulation to
+  refresh inactive recruiting targets, fill open board places and use the
+  existing scouting-aware auto-assign policy during regular-season weeks.
+  The option is off by default. Events still pick the first affordable
+  choice, and no extra personnel-management actions are taken.
+
+All features use the existing static browser application and optional
+save fields. Previous saves remain supported; missing historical data is
+not fabricated. Watchlists and class-rank snapshots reset each season,
+while annual program ratings persist for the dynasty.

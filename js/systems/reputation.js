@@ -88,3 +88,12 @@
         }));
         G.recruitStrengthYear = G.year;
       }
+
+      // One baseline and one completed-season snapshot per year for all
+      // programs. Legacy careers begin tracking at their current ratings.
+      function rememberReputation(phase) {
+        G.reputationHistory ||= [];
+        if(G.reputationHistory.some(x=>x.year===G.year&&x.phase===phase))return;
+        G.reputationHistory.push({year:G.year,phase,ratings:Object.fromEntries(
+          SCHOOLS.map(t=>[t.n,[prestige(t),recruitingStrength(t)]]))});
+      }

@@ -148,3 +148,16 @@ test('existing roster identities and ratings survive initialization and reload',
   const restored=await game({warroom2:storage.warroom2});
   assert.deepEqual(JSON.parse(restored.run('JSON.stringify(G.rosters)')),snapshot);
 });
+
+test('projected next-season depth excludes departures and includes commits without mutating current rosters',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  run(`var returner=G.players.find(p=>canReturn(p)&&!p.walkOn),departing=G.players.find(p=>!canReturn(p));
+    var transfer=G.players.find(p=>p!==returner&&canReturn(p)&&!p.walkOn);transfer.m=10;
+    var incoming=G.rec.find(r=>r.pos==='QB'&&r.stars===0);commitRecruit(incoming,school().n);
+    var before=JSON.stringify(G.players);var depth=projectedDepth();var rows=Object.values(depth).flat();`);
+  assert.ok(run('rows.some(r=>r.id===returner.id)'));
+  assert.ok(run('!rows.some(r=>r.id===departing.id||r.id===transfer.id)'));
+  assert.ok(run('depth.QB.some(r=>r.name===incoming.n&&r.source==="Commit"&&r.ovr===null)'));
+  assert.equal(run('JSON.stringify(G.players)'),run('before'));
+  assert.ok(run('projectedDepthPage().includes("Projected 2028 depth chart")'));
+});

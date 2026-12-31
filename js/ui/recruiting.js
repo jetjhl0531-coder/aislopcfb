@@ -1,26 +1,55 @@
 // Recruiting hub, class rankings, filters, prospect cards, and actions.
 // Loaded as an ordered classic script; shared bindings are intentional in this phase.
 
-      function viewClass(i) { F.crTeam = i === '' ? '' : String(i); render(); scrollTo(0, 0); }
+      function viewClass(i) { F.classView='Rankings'; F.crTeam = i === '' ? '' : String(i); render(); scrollTo(0, 0); }
+      function classNav() {
+        return '<p>'+['Rankings','Commitment history'].map(v=>btn("F.classView='"+v+"';F.crTeam='';F.pg=0;render()",v,false,F.classView===v?'on':'')).join('')+'</p>';
+      }
+      function classChange(row,previous) {
+        if(!row.n||!previous)return '—';
+        const old=previous.indexOf(row.x.n);
+        return old<0?'<span class="change-up">NEW</span>':changeLabel(old+1-row.rank);
+      }
+      function commitmentHistoryPage() {
+        const all=G.rec.filter(r=>r.committedTo),
+          weeks=['Latest','All',...Array.from({length:17},(_,i)=>'Week '+(i+1)),'Signing day','Earlier'],
+          label=r=>r.commitPhase==='signing'?'Signing day':r.commitWeek?'Week '+r.commitWeek:'Earlier',
+          latest=all.some(r=>r.commitPhase==='signing')?'Signing day':
+            all.some(r=>r.commitWeek)?'Week '+Math.max(...all.map(r=>r.commitWeek||0)):'Earlier',
+          chosen=F.historyWeek==='Latest'?latest:F.historyWeek;
+        const rows=all.filter(r=>(F.historyTeam==='All'||r.committedTo===F.historyTeam)&&
+          (chosen==='All'||label(r)===chosen)).sort((a,b)=>(b.commitPhase==='signing'?18:b.commitWeek||0)-(a.commitPhase==='signing'?18:a.commitWeek||0)||b.rt-a.rt);
+        const pages=Math.max(1,Math.ceil(rows.length/30));
+        F.pg=Math.max(0,Math.min(F.pg,pages-1));
+        return '<h2>Commitment history</h2>'+classNav()+
+          sel('historyTeam',['All',...SCHOOLS.map(t=>t.n).sort()],'School')+sel('historyWeek',weeks,'Commitment period')+
+          '<p>'+rows.length+' commitments · '+chosen+' · page '+(F.pg+1)+' of '+pages+' '+btn('F.pg--;render()','Previous',!F.pg)+btn('F.pg++;render()','Next',F.pg>=pages-1)+'</p>'+
+          (rows.length?tbl(['Recruit','Pos','Stars','School','Committed'],rows.slice(F.pg*30,F.pg*30+30).map(r=>[
+            r.n,r.pos,starLabel(r.stars),'<a href="#" onclick="viewClass('+SCHOOLS.indexOf(schoolByName(r.committedTo))+');return false">'+rankedName(r.committedTo)+'</a>',label(r)
+          ])):'<p>No matching commitments.</p>');
+      }
       function classPage() {
+        if(F.classView==='Commitment history')return commitmentHistoryPage();
+        const previous=priorClassPoll();
         let t = classTable(), me = t.find((r) => r.x.n === school().n);
         if (F.crTeam !== '') {
           let x = SCHOOLS[+F.crTeam], l = classFor(x.n).sort((a, b) => b.rt - a.rt);
-          return btn("viewClass('')", 'Back to rankings') + '<h2>' + x.n + ' class</h2><p class="d">' + l.length + (t.final ? ' signees.' : ' commits so far.') + '</p>' +
+          return classNav()+btn("viewClass('')", 'Back to rankings') + '<h2>' + x.n + ' class</h2><p class="d">' + l.length + (t.final ? ' signees.' : ' commits so far.') + '</p>' +
             (l.length ? tbl(['Recruit', 'Pos', 'Stars', 'Rating', 'Home', 'Nat. rank', 'Pts', 'Committed'], l.map((r) => [r.n, r.pos, starLabel(r.stars), r.stars ? (r.rt / 1000).toFixed(3) : '—', r.city + ', ' + r.h, r.stars ? '#' + r.nr : '—', classPts(r), r.commitPhase==='signing'?'Signing day':r.commitWeek?'Week '+r.commitWeek:'Earlier'])) : '<p>' + (t.final ? 'No signees.' : 'No commitments yet.') + '</p>');
         }
         let confs = ['All', ...[...new Set(Object.values(CONF))].sort()],
           list = t.filter((r) => F.crConf === 'All' || CONF[r.x.n] === F.crConf),
           shown = F.crShow === 'All' ? list : list.slice(0, 25),
           pin = !shown.includes(me) && (F.crConf === 'All' || CONF[me.x.n] === F.crConf);
-        let row = (r) => [r.n ? r.rank : '—', '<a href="#" onclick="viewClass(' + r.idx + ');return false">' + rankedName(r.x.n) + '</a>', CONF[r.x.n], r.n, r.s5, r.s4, r.s3, r.s2, r.s0, r.avg ? (r.avg / 1000).toFixed(3) : '–', r.pts];
-        return '<h2>Class rankings</h2>' +
+        let row = (r) => [r.n ? r.rank : '—', classChange(r,previous), '<a href="#" onclick="viewClass(' + r.idx + ');return false">' + rankedName(r.x.n) + '</a>', CONF[r.x.n], r.n, r.s5, r.s4, r.s3, r.s2, r.s0, r.avg ? (r.avg / 1000).toFixed(3) : '–', r.pts];
+        return '<h2>Class rankings</h2>' + classNav()+
           (t.final
             ? '<p class="d">Final class rankings. Points and averages use internal player ratings (including estimates for unranked recruits). Click a school to see its class.</p>'
             : '<p class="d">Live class rankings based on actual commitments. All schools recruit each regular-season week; classes are finalized on signing day. Click a school to see its commits.</p>') +
           '<div class="c"><b>Your class: ' + (me.n ? 'No. ' + me.rank + ' of ' + t.length : 'Not ranked (no commits)') + '</b><br>' + me.n + (t.final ? ' signees, ' : ' commits, ') + me.s5 + ' five-star, ' + me.s4 + ' four-star, ' + me.pts + ' points<br>Conference rank: ' + (me.n ? 'No. ' + (t.filter((r) => CONF[r.x.n] === CONF[me.x.n]).indexOf(me) + 1) + ' in the ' + CONF[me.x.n] : 'Unranked') + '. Top class: ' + (t[0].n ? t[0].x.n : 'None yet') + '.</div>' +
+          '<p class="d">Change compares the previous completed weekly ranking; final classes compare with the last pre-signing ranking. NEW means a school entered the rankings.</p>'+
           sel('crConf', confs, 'Conference') + sel('crShow', ['Top 25', 'All'], 'Show') +
-          tbl(['#', 'School', 'Conf', t.final ? 'Signees' : 'Commits', '5★', '4★', '3★', '2★', 'UR', 'Avg', 'Points'], shown.map(row).concat(pin ? [['…', '', '', '', '', '', '', '', '', '', ''], row(me)] : []));
+          tbl(['#', 'Change', 'School', 'Conf', t.final ? 'Signees' : 'Commits', '5★', '4★', '3★', '2★', 'UR', 'Avg', 'Points'], shown.map(row).concat(pin ? [['…', '', '', '', '', '', '', '', '', '', '', ''], row(me)] : []));
       }
 
       const status = (r) =>
@@ -48,11 +77,12 @@
       }
       // Keep cards and profiles in sync; scouting is required to reveal upside.
       const recruitUpsideLabel = r => r.sc ? ['limited', 'solid', 'high', 'star'][recruitGrowth(r)+1] : 'not scouted';
+      const watchButton=(r)=>btn('toggleWatch('+(r.nr-1)+')',r.watch?'Watching':'Watch',G.done,r.watch?'on':'');
       function card(r) {
         let i = r.nr - 1;
         let boardFull = boardCount() >= BOARD_LIMIT,
           boardLabel = r.t ? 'On my board' : r.ni ? 'Not interested' : boardFull ? 'Board full' : 'Add to board';
-        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${starLabel(r.stars)}<div class="d">${r.city}, ${r.h}.${r.stars ? ' #'+r.nr+' national, #'+r.pr+' '+r.pos+', #'+r.sr+' '+r.h : ' No public ranking.'}<br>${status(r)}<br><b>Upside:</b> ${recruitUpsideLabel(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}</div>`;
+        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${starLabel(r.stars)}<div class="d">${r.city}, ${r.h}.${r.stars ? ' #'+r.nr+' national, #'+r.pr+' '+r.pos+', #'+r.sr+' '+r.h : ' No public ranking.'}<br>${status(r)}<br><b>Upside:</b> ${recruitUpsideLabel(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}${watchButton(r)}</div>`;
       }
       // Measure each prospect's progress toward commitment thresholds.
       function commitmentProgress(r) {
@@ -127,7 +157,7 @@
           );
         let act2 = (t, l, c, no) => btn(`act(${i},'${t}')`, l + ' (' + c + ')', G.ap < c || no);
         return (
-          btn('P=null;render()', 'Back to list') +
+          btn('P=null;render()', 'Back to list') + watchButton(r) +
           `<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h / 12)}′${h % 12}″, ${b[1] + (hash(r, 'lb') % 25) - 12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${starLabel(r.stars)}</b> ${r.stars ? 'rating '+(r.rt/1000).toFixed(3)+'. National #'+r.nr+', '+r.pos+' #'+r.pr+', '+r.h+' #'+r.sr+'.' : r.sc ? 'Staff rating estimate '+(r.rt/1000).toFixed(3)+'. No public ranking.' : 'No public rating. Scout film for a staff estimate.'}</p>
 <p>Status: <b>${status(r)}</b> · ${lead(r)}<br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${recruitUpsideLabel(r)}</p>
 <h3>${r.st ? 'Recruiting decision' : 'His leaders'}</h3>${r.st ? status(r) : top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
@@ -156,14 +186,14 @@
       // Render the recruiting hub and its board, filters, sorting, and actions.
       function recruiting() {
         if (P !== null && G.rec[P]) return profile(G.rec[P]);
-        let views = ['All recruits', 'Suggested', 'My board'],
+        let views = ['All recruits', 'Suggested', 'My board', 'Watchlist'],
           viewNav =
             '<p>' +
             views
               .map((v) =>
                 btn(
                   `F.recruitingView='${v}';F.pg=0;P=null;render()`,
-                  v === 'My board' ? `My board (${boardCount()}/${BOARD_LIMIT})` : v,
+                  v === 'My board' ? `My board (${boardCount()}/${BOARD_LIMIT})` : v==='Watchlist'?'Watchlist ('+G.rec.filter(r=>r.watch).length+')':v,
                   0,
                   F.recruitingView === v ? 'on' : '',
                 ),
@@ -195,6 +225,13 @@
             ) +
             grid(boardRecruits())
           );
+        if(F.recruitingView==='Watchlist') {
+          const watched=G.rec.filter(r=>r.watch),pages=Math.max(1,Math.ceil(watched.length/20));
+          F.pg=Math.max(0,Math.min(F.pg,pages-1));
+          return viewNav+'<p>Watch prospects without using board space or actions. Watching does not increase interest or reserve a scholarship.</p>'+
+            '<p>'+watched.length+' watched · page '+(F.pg+1)+' of '+pages+' '+btn('F.pg--;render()','Previous',!F.pg)+btn('F.pg++;render()','Next',F.pg>=pages-1)+'</p>'+
+            (watched.length?grid(watched.slice(F.pg*20,F.pg*20+20)):'<p>No watched recruits yet. Select Watch on any recruit card or profile.</p>');
+        }
         if (F.recruitingView === 'Suggested')
           return (
             viewNav +

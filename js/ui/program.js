@@ -10,8 +10,10 @@
         if (tab === 'Schedule') return schedulePage();
         if (tab === 'Scoreboard') return scoreboardPage();
         if (tab === 'Development') return developmentPage();
-        if (tab === 'Depth chart')
-          return (
+        if (tab === 'Depth chart') {
+          const nav='<p>'+sel('depthView',['Current','Next season'],'Depth chart')+'</p>';
+          if(F.depthView==='Next season')return nav+projectedDepthPage();
+          return (nav+
             `<p class="d">Bold players start. Use Move up to change the order. Team power ${Math.round(power())}, morale ${morale()}.</p><div class="grid">` +
             POS.map(
               (k) =>
@@ -20,12 +22,13 @@
                 )
                   .map(
                     (x, i) =>
-                      `<div>${starts(x) ? '<b>' : ''}${playerLink(x)}${starts(x) ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.id}')`, 'Move up') : ''}</div>`,
+                      `<div>${starts(x) ? '<b>' : ''}${playerLink(x)}${starts(x) ? '</b>' : ''} ${YR[x.yr]} ${x.ovr}${x.priorOvr!==undefined?' · '+playerDelta(x):''}${x.out ? ' (out ' + x.out + 'w)' : ''} ${i ? btn(`up('${x.id}')`, 'Move up') : ''}</div>`,
                   )
                   .join('')}</div>`,
             ).join('') +
             '</div>'
           );
+        }
         if (tab === 'Roster') {
           let l=rosterView(G.players,F.rs,F.rosterPos);
           return (

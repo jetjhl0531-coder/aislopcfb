@@ -186,6 +186,33 @@
         rows.final=!!final;
         return rows;
       }
+      // Store only ranked, committed school names, in rank order. This is
+      // small, saveable, and captures actual weekly movement without projections.
+      function recordClassPoll() {
+        G.classRankHistory ||= {};
+        G.classRankHistory[G.week]=classTable(false).filter(c=>c.n>0).map(c=>c.x.n);
+      }
+      function priorClassPoll() {
+        const weeks=Object.keys(G.classRankHistory||{}).map(Number).sort((a,b)=>a-b);
+        const previous=weeks.at(G.done?-1:-2);
+        return previous===undefined?null:G.classRankHistory[previous];
+      }
+      function toggleWatch(i) {
+        if(!G||G.done||!G.rec[i])return;
+        const r=G.rec[i];r.watch=r.watch?0:1;
+        save(true);render();
+      }
+      // Refresh only inactive targets; preserve unoffered manual targets,
+      // active offers and our commitments when multi-week auto recruiting.
+      function simulateAutoRecruit() {
+        if(G.done||G.week>12||G.ap<=0)return 0;
+        const before=G.ap, view=F.recruitingView;
+        for(const r of G.rec)if(r.t&&r.st!=='won'&&(r.st||r.ni))r.t=0;
+        autoBoard();
+        F.recruitingView=view;
+        autoPlan(Math.min(14,G.ap));
+        return before-G.ap;
+      }
       const myClass = () => classTable().find((r) => r.x.n === school().n);
       function recordClass() {
         let t = classTable(true), m = t.find((r) => r.x.n === school().n);
