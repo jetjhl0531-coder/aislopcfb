@@ -292,6 +292,10 @@ import buttons to move one.
 
 ### Interface and program history
 
+- Program prestige, recruiting strength, power and coach ratings appear in
+  the Program & coaching card below Overview, and in the season review.
+  Theme and Home controls are in the career footer.
+
 - The overview dashboard highlights record, national ranking, recruiting
   class rank, commitments, priority tasks, opponent and quick navigation.
   The current opponent, AP, NIL and navigation remain sticky on longer pages

@@ -159,3 +159,24 @@ test('recruiting comparison, battle filters, notification and local UI preferenc
   assert.match(app.innerHTML,/Weekly news center/);
   assert.match(app.innerHTML,/Playoff outlook/);
 });
+
+test('program details appear below Overview content and theme lives in the career footer',async()=>{
+  const {run,app}=await fresh('Illinois');
+  const overview=app.innerHTML;
+  const header=overview.slice(0,overview.indexOf('class="sticky-career"'));
+  assert.doesNotMatch(header,/Prestige|Recruiting strength|Head coach|Theme/);
+  assert.ok(overview.indexOf('class="c program-details"')>overview.indexOf('class="grid overview-links"'));
+  const details=overview.slice(overview.indexOf('class="c program-details"'),overview.indexOf('class="career-footer"'));
+  assert.match(details,/Prestige/);
+  assert.match(details,/Recruiting strength/);
+  assert.match(details,/Power/);
+  assert.match(details,/Head coach/);
+  assert.match(details,/Development/);
+  assert.match(details,/Game day/);
+  assert.ok(!overview.slice(0,overview.indexOf('class="career-footer"')).includes('onchange="setTheme(this.value)"'));
+  assert.match(overview.slice(overview.indexOf('class="career-footer"')),/onchange="setTheme\(this.value\)"/);
+  run('openTab("Recruiting")');
+  assert.doesNotMatch(app.innerHTML,/class="c program-details"|class="career-meta"|class="coach-summary"/);
+  assert.match(app.innerHTML,/class="career-footer"/);
+  assert.match(app.innerHTML,/Play game/);
+});

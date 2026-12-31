@@ -190,12 +190,9 @@ main { max-width: 1160px; }
 .career-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; padding:12px 18px; border-radius:8px; }
 .career-header h1 { margin:0; font-size:30px; }
 .career-header span { font-weight:600; }
-.career-meta,.game-strip,.simulation-tools,.recruit-heading,.recruit-pagination {
+.game-strip,.simulation-tools,.recruit-heading,.recruit-pagination {
   display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px 16px;
 }
-.career-meta { color:var(--dim); padding:8px 2px; font-size:.9rem; }
-.career-meta b { color:var(--ink); }
-.coach-summary { margin:0 0 8px; color:var(--dim); font-size:.9rem; }
 .game-strip { padding:8px 12px; background:var(--card); border:1px solid var(--line); border-radius:8px; }
 .game-week { flex:1 1 180px; }
 .career-nav { margin:12px 0; }
@@ -329,3 +326,13 @@ main { max-width: 1160px; }
 
 .history-class i { display:block; height:4px; border-radius:3px; background:var(--blue); margin-top:3px; }
 @media(max-height:540px) { .sticky-career { position:static; } }
+
+/* Secondary information and settings sit below the playable content. */
+.program-details { margin-top:14px; }
+.program-details h3 { margin:0 0 10px; }
+.program-details p { margin:14px 0 7px; }
+.program-detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.program-detail-grid>div { min-width:0; display:flex; flex-direction:column; padding:8px; border:1px solid var(--line); border-radius:6px; }
+.program-detail-grid span { color:var(--dim); font-size:.85rem; overflow-wrap:anywhere; }
+.program-detail-grid b { font-size:1.1rem; }
+.career-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:16px 0 4px; padding:10px 0; border-top:1px solid var(--line); }

@@ -2,6 +2,10 @@ War Room - Development Roadmap
 
 RECENTLY IMPLEMENTED
 
+- Header cleanup: program ratings and coach details moved to a Program &
+  coaching card below Overview links and season review; Home and theme
+  controls share a footer, leaving gameplay resources and navigation at top.
+
 - Management interface expansion: sticky navigation/AP/NIL, overview metrics
   and priority tasks, sortable tables, original school-colored monograms,
   board battle colors/grouping, recruiting alerts, two-prospect and two-player

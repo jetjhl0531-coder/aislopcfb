@@ -55,6 +55,17 @@
         return `<section class="dashboard"><div class="dashboard-metrics">${[['Record',G.w+'–'+G.l],['National rank',rank?'#'+rank:'NR'],['Recruiting class',row.n?'#'+row.rank:'NR'],['Commits',row.n]].map(([label,value])=>`<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
           <div class="dashboard-priority"><b>Priority tasks</b><p>${tasks.length?tasks.join(' · '):'No urgent tasks this week.'}</p>${btn("openTab('Recruiting')",'Recruiting')}${btn("openTab('Depth chart')",'Depth chart')}</div></section>`;
       }
+      // Keep secondary program information out of the shared career header.
+      function programDetails() {
+        const c=ratings(G.coach);
+        return `<section class="c program-details"><h3>Program &amp; coaching</h3>
+          <div class="program-detail-grid"><div><span>Prestige</span><b>${prestigeLabel(school())}</b></div><div><span>Recruiting strength</span><b>${recruitingStrengthLabel(school())}</b></div><div><span>Power</span><b>${power()}</b></div></div>
+          <p><b>Head coach</b> ${G.coach}</p>
+          <div class="program-detail-grid"><div><span>Recruiting</span><b>${c.rec}</b></div><div><span>Development</span><b>${c.dev}</b></div><div><span>Game day</span><b>${c.game}</b></div></div></section>`;
+      }
+      function careerFooter() {
+        return '<footer class="career-footer">'+btn("go('home')",'Home')+themePicker()+'</footer>';
+      }
       function overview() {
         let classes=classTable(), my=classes.find(c=>c.x.n===school().n),
           board = G.rec.filter((r) => r.t),
@@ -136,7 +147,7 @@
                 `<div class="c"><h3>${t}</h3><p>${a}<br><span class="d">${b}</span></p>${btn(`openTab('${t}')`, 'Open ' + t.toLowerCase())}</div>`,
             )
             .join('') +
-          '</div>'
+          '</div>'+programDetails()
         );
       }
 
@@ -205,9 +216,7 @@
           return;
         }
         renderRanks=pollNames();
-        let c = ratings(G.coach),
-          h = `<header class="career-header" style="${paint(school())}"><h1>${schoolMark(school().n)}${rankOf(school().n)?'#'+rankOf(school().n)+' ':''}${school().n} ${G.year}: ${G.w}-${G.l}</h1><span>${conf()}</span></header><div class="career-meta"><span>Prestige <b>${prestigeLabel(school())}</b> · Recruiting strength <b>${recruitingStrengthLabel(school())}</b> · Power <b>${power()}</b></span>${themePicker()}</div>`;
-        if(tab==='Overview'&&!G.done)h+='<p class="coach-summary">Head coach '+G.coach+' · Recruiting '+c.rec+' · Development '+c.dev+' · Game day '+c.game+'</p>';
+        let h = `<header class="career-header" style="${paint(school())}"><h1>${schoolMark(school().n)}${rankOf(school().n)?'#'+rankOf(school().n)+' ':''}${school().n} ${G.year}: ${G.w}-${G.l}</h1><span>${conf()}</span></header>`;
         if (G.done) {
           h += `<h2>Season review</h2>`;
           h +=
@@ -217,9 +226,8 @@
               .join('');
           if (rev !== 'Summary') {
             app.innerHTML =
-              btn("go('home')", 'Home') +
               h +
-              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : rev === 'Programs' ? programsPage() : rev === 'Schedule' ? schedulePage() : rev === 'Scoreboard' ? scoreboardPage() : rev === 'Development' ? developmentPage() : rev === 'News' ? newsCenter() : trophies());
+              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : rev === 'Programs' ? programsPage() : rev === 'Schedule' ? schedulePage() : rev === 'Scoreboard' ? scoreboardPage() : rev === 'Development' ? developmentPage() : rev === 'News' ? newsCenter() : trophies())+careerFooter();
             return;
           }
           h+=G.report.map(t=>'<p>'+t+'</p>').join('')+'<p>AD confidence: '+G.ad+'</p>';
@@ -244,7 +252,7 @@
                   );
                 })
                 .join('');
-          app.innerHTML = btn("go('home')", 'Home') + h + '<h3>Career</h3>' + G.hist.join('<br>');
+          app.innerHTML = h + programDetails() + '<h3>Career</h3>' + G.hist.join('<br>')+careerFooter();
           return;
         }
         h += `<div class="sticky-career"><div class="game-strip"><div class="game-week"><b>${G.week > 12 ? 'Playoff round ' + G.bracket.round + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + (scheduledGame(school().n)?.[1]===school().n?' at ':' vs ') + G.sched[G.week - 1]}</b></div><span>AP <b>${G.ap}/20</b></span><span>NIL <b>${money(G.nil)}</b></span>${tab==='Overview'?'<span>Goal '+goal()+' wins</span>':''}${btn('play()', 'Play game', G.event, 'main')}</div>`;
@@ -305,7 +313,7 @@
         if(tab==='Recruiting'&&G.log.length)h+='<details class="recruit-feedback"><summary>Latest activity: '+G.log[0]+'</summary>'+G.log.slice(1,5).join('<br>')+'</details>';
         if (tab !== 'News' && tab !== 'Overview' && tab !== 'Recruiting' && tab !== 'Class rankings')
           h += '<h3>Latest</h3>' + G.log.slice(0, 3).map(line=>line.includes(': W ')?'<span class="result-win">'+line+'</span>':line.includes(': L ')?'<span class="result-loss">'+line+'</span>':line).join('<br>');
-        h += '<p>' + btn("go('home')", 'Home') + '</p>';
+        h += careerFooter();
         app.innerHTML = h;
         document.documentElement.style.setProperty('--blue', school().col);
       }
