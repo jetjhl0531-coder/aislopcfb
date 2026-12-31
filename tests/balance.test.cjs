@@ -109,3 +109,22 @@ test('player and staff ratings and win probabilities remain finite league-wide',
   assert.ok(run('SCHOOLS.every(t=>Number.isFinite(teamPower(t))&&teamPower(t)>=0&&teamPower(t)<=100&&Object.values(ratings(t.coach)).every(r=>r>=0&&r<=100))'));
   assert.ok(run('SCHOOLS.every(t=>winChance(school(),t)>0&&winChance(school(),t)<1)'));
 });
+
+test('initial recruiting strength is quality and prestige based for every school, independent of historical index rank', async()=>{
+  const {run}=await game();
+  assert.ok(run('SCHOOLS.every(t=>Number.isInteger(initialRecruitingStrength(t))&&Math.abs(initialRecruitingStrength(t)-t.p)<=8&&initialRecruitingStrength(t)>=35&&initialRecruitingStrength(t)<=99)'));
+  assert.equal(run('SCHOOLS.length'),138);
+  assert.equal(run('initialRecruitingStrength(schoolByName("Illinois"))'),76);
+  assert.equal(run('initialRecruitingStrength(schoolByName("Vanderbilt"))'),72);
+  assert.equal(run('initialRecruitingStrength(schoolByName("Ohio State"))'),96);
+  assert.equal(run('initialRecruitingStrength(schoolByName("Delaware"))'),52);
+  assert.ok(run(`(()=>{const t={n:'Test',p:77};
+    const a=initialRecruitingStrength(t,[1,0,2,10]);
+    return a===initialRecruitingStrength(t,[138,0,2,10])
+      && a===initialRecruitingStrength(t,[1,0,4,20])
+      && initialRecruitingStrength(t,[1,2,6,4])>a
+      && initialRecruitingStrength(t,[1,0,0,0])===77
+      && initialRecruitingStrength(t,[1,NaN,1,5])===77
+      && initialRecruitingStrength({n:'Test',p:60},[1,1,0,0])<initialRecruitingStrength({n:'Test',p:60},[1,12,0,0]);
+  })()`));
+});

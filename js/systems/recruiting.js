@@ -253,11 +253,15 @@
             maxProjected:ROSTER_SIZES[pos]+positionAllowance(pos)}];
         }));
       }
+      // Upside is public only after scouting. The unscouted prior is the
+      // population mean of the nine equally likely development rolls.
+      const knownRecruitGrowth = r => r.sc ? recruitGrowth(r) : 2/9;
+      const recruitUpsideValue = r => 6*knownRecruitGrowth(r);
       function recommendationScore(r,needs=positionNeeds()) {
         const n=needs[r.pos], home=HOME[school().n]===r.h?8:0,
           upgrade=Math.max(0,publicRecruitRating(r)-n.starterFloor),
-          upside=r.sc?recruitGrowth(r)*3:0;
-        return r.stars*12+(r.me-r.them)*.65+Math.min(8,n.need)*4+
+          upside=recruitUpsideValue(r);
+        return r.stars*8+.45*(publicRecruitRating(r)-55)+(r.me-r.them)*.65+Math.min(8,n.need)*4+
           Math.min(10,n.qualityGap)*.5+Math.min(10,upgrade)*.7+upside+home;
       }
       // Allocate board coverage by unmet positional demand, with an explicit
@@ -470,7 +474,7 @@
           cost = { call: 1, visit: 3, campus: 3, nil: 1, offer: 1, scout: 1, reach: 2 }[type] || 2,
           g = 0,
           note = '';
-        if (G.ap < cost || r.st || (r.ni && type !== 'reach')) return;
+        if (!r || G.ap < cost || r.st || (r.ni && type !== 'reach')) return;
         if (type === 'nil') {
           if (r.paid || G.nil < r.ask) return;
           G.nil -= r.ask;
@@ -493,10 +497,13 @@
           }
         }
         if (type === 'scout') {
+          if (r.sc) return;
           r.sc = 1;
+          r.sw = G.week;
           note = 'Staff broke down his film';
         }
         if (type === 'offer') {
+          if (r.of) return;
           if (G.rec.filter((x) => x.of).length >= 40) {
             say('All 40 offers are out.');
             return render();
@@ -506,11 +513,15 @@
           note = 'Scholarship offered';
         }
         if (type === 'visit') {
+          if (r.vw === G.week) return;
+          r.vw = G.week;
           g = Math.round(((c.rec - 55) / 3) * (0.5 + G.trust / 120)) + (r.want === 3 ? 7 : 0);
           G.trust = cl(G.trust - 2);
           note = G.coach + ' visited the family';
         }
         if (type === 'campus') {
+          if (r.cvw === G.week) return;
+          r.cvw = G.week;
           g = Math.round(
             R(7, 12) +
               (r.want === 1 && G.w > G.l ? 7 : 0) +
@@ -552,69 +563,122 @@
         }
         return true;
       }
-      // Spend weekly actions on the board automatically. Each round gives every open
-      // prospect at most one action, closest to committing first: calls to learn
-      // priorities, then offers, then matching pitches, then NIL and visits.
-      function autoPlan(limit) {
-        let start = G.ap,
-          floor = Math.max(0, G.ap - Math.max(0, Math.floor(limit) || G.ap)),
-          used = {},
-          gap = (r) => Math.max(0, 70 - r.me) + Math.max(0, 10 - (r.me - r.them)),
-          locked = (r) => r.of && r.me >= 70 && r.me - r.them >= 10,
-          list = () => {
-            const needs=positionNeeds();
-            let slots=recruitingSlots(school().n,needs);
-            for(const r of G.rec) {
-              if(!r.t||r.st||r.ni||!locked(r)||!humanCanCommit(r,needs,slots))continue;
-              const n=needs[r.pos]; n.projected++; n.need=Math.max(0,ROSTER_SIZES[r.pos]-n.projected);
-              n.critical=Math.max(0,2*N[r.pos]-n.projected);
-              n.urgent=n.critical>0||n.need>=Math.ceil(ROSTER_SIZES[r.pos]*.4)||(n.need>0&&n.qualityGap>=10);slots--;
-            }
-            const priority=r=>{
-              const n=needs[r.pos];
-              return gap(r)-Math.min(6,n.need)*2-18*n.need/ROSTER_SIZES[r.pos]-
-                (n.critical?22:n.urgent?8:0)+(!n.need?24:0);
-            };
-            return G.rec.filter(r=>r.t&&!r.st&&!r.ni&&!locked(r)&&humanCanCommit(r,needs,slots))
-              .sort((a,b)=>priority(a)-priority(b)||a.nr-b.nr);
-          },
-          offers = () => G.rec.filter((x) => x.of).length,
-          choose = (r) => {
-            let room = G.ap - floor;
-            if (r.them - r.me > 35) return null;
-            if (!r.known && r.lw !== G.week && room >= 1) return ['call', 1];
-            if (!r.of && offers() < 40 && room >= 1) return ['offer', 1];
-            if (r.known && r.pw !== G.week && room >= 2) return ['p' + r.want, 2, 'pitch'];
-            if (r.want === 0 && !r.paid && G.nil >= r.ask && room >= 1) return ['nil', 1];
-            if (r.lw !== G.week && room >= 1) return ['call', 1];
-            if (r.want === 3 && G.trust >= 55 && room >= 3) return ['visit', 3];
-            if (room >= 3) return ['campus', 3];
-            return null;
-          };
-        for (let round = 0; round < 10 && G.ap > floor; round++) {
-          let did = false;
-          for (let r of list()) {
-            if (G.ap <= floor) break;
-            let a = choose(r),
-              before = G.ap;
-            if (!a) continue;
-            act(G.rec.indexOf(r), a[0], true);
-            if (G.ap < before) {
-              did = true;
-              used[a[2] || a[0]] = (used[a[2] || a[0]] || 0) + 1;
-            }
-          }
-          if (!did) break;
+      // One balanced planner: interest required is the maximum of the interest
+      // and lead deficits, not their sum (a gain improves both). Keep a buffer
+      // against the next weekly simulation, particularly before Week 5.
+      const autoInterestTarget = r => Math.min(100,Math.max(G.week<5?78:75,r.them+(G.week<5?18:15)));
+      const autoGap = r => Math.max(0,autoInterestTarget(r)-r.me);
+      const autoSecure = r => r.of && autoGap(r)===0 &&
+        (r.me-r.them>=10 || (G.week>=10 && r.me>r.them));
+      function autoPositionPriority(r,needs) {
+        const n=needs[r.pos], upgrade=Math.max(0,publicRecruitRating(r)-n.starterFloor);
+        return (n.critical?22+4*Math.min(3,n.critical):0)+16*n.need/ROSTER_SIZES[r.pos]+
+          1.5*Math.min(6,n.need)+.45*Math.min(12,n.qualityGap)+Math.min(5,n.successionGap)+
+          .65*Math.min(15,upgrade)+.6*(publicRecruitRating(r)-55)+recruitUpsideValue(r)-
+          (n.need?0:20);
+      }
+      // Model the visible or expected action gains, without reading an unknown
+      // priority or second preference. Actual outcomes still go through act().
+      function autoAction(r,room,offers,slots,context) {
+        const gap=autoGap(r), actions=[], {recBoost,coachRec,mood}=context;
+        const add=(type,cost,gain,extra=0,penalty=0)=>{
+          if(cost>room)return;
+          const useful=Math.max(0,Math.min(gap,100-r.me,gain));
+          const value=(useful+extra)/cost-penalty;
+          if(value>0)actions.push({type,cost,value});
+        };
+        if(!r.of && offers<40 && (r.known || gap<=16))
+          add('offer',1,8,7);
+        if(r.lw!==G.week && gap>0)
+          add('call',1,5+recBoost,r.known?0:6);
+        if(r.known && r.pw!==G.week)
+          add('p'+r.want,2,13);
+        if(r.known && !r.paid && G.nil>=r.ask && gap>0) {
+          const gain=r.want===0?22:r.known>1?(second(r)===0?15:9):11;
+          // Scale the opportunity cost by remaining class capacity and funds.
+          const share=r.ask/Math.max(.15,G.nil/Math.max(1,slots));
+          add('nil',1,gain,0,Math.min(20,3*share)+ (gap<6?4:0));
         }
-        let spent = start - G.ap,
-          parts = Object.entries(used).map(([k, v]) => v + ' ' + k + (v > 1 && k !== 'nil' ? 's' : ''));
-        F.autoMsg = spent
-          ? 'Auto-assigned ' + spent + ' action' + (spent > 1 ? 's' : '') + ': ' + parts.join(', ') + '.'
-          : 'Nothing to do: every open prospect on your board is covered, uninterested, or already set to commit.';
-        F.autoKey = G.year + ':' + G.week;
-        if (spent) say(F.autoMsg, 'Recruiting');
-        save();
-        render();
+        if(r.cvw!==G.week && gap>0) {
+          const gain=9.5+recBoost+(mood-60)/6+
+            (r.known&&r.want===1&&G.w>G.l?7:0)+
+            (r.known&&r.want===2&&G.roster[r.pos]<prestige(school())-2?9:0);
+          add('campus',3,gain);
+        }
+        if(r.vw!==G.week && G.trust>=55 && gap>0)
+          add('visit',3,Math.round(((coachRec-55)/3)*(.5+G.trust/120))+
+            (r.known&&r.want===3?7:0)+recBoost,0,.5);
+        return actions.sort((a,b)=>b.value-a.value||a.cost-b.cost)[0]||null;
+      }
+      function autoPlan(limit=G.ap) {
+        const start=G.ap, budget=Number.isFinite(limit)?Math.min(start,Math.max(0,Math.floor(limit))):0,
+          floor=start-budget, used={}, touched=new Set(),
+          base=positionNeeds(), availableSlots=recruitingSlots(school().n,base),
+          board=G.rec.filter(r=>r.t&&!r.st&&!r.ni),
+          context={recBoost:boost('REC',68,6),coachRec:ratings(G.coach).rec,mood:morale()};
+        let offers=G.rec.filter(r=>r.of).length, blocked='';
+        // Scout at most a quarter of this action budget, and cap the whole
+        // week (including prior manual scouting). Never scout late-season
+        // targets automatically at the expense of closing their commitment.
+        let scoutRoom=Math.min(Math.floor(budget/4),Math.max(0,
+          (G.week<=4?3:G.week<=8?2:0)-G.rec.filter(r=>r.sw===G.week).length));
+        // Re-evaluate coverage and legal actions after EVERY action, rather
+        // than exhausting a stale round of targets and overspending on locks.
+        while(G.ap>floor) {
+          const needs=Object.fromEntries(POS.map(pos=>[pos,{...base[pos]}]));
+          let slots=availableSlots;
+          const secure=board.filter(autoSecure).sort((a,b)=>autoPositionPriority(b,needs)-autoPositionPriority(a,needs)||a.nr-b.nr);
+          const reserved=new Set();
+          for(const r of secure) {
+            if(!humanCanCommit(r,needs,slots))continue;
+            const n=needs[r.pos];
+            n.projected++;n.need=Math.max(0,ROSTER_SIZES[r.pos]-n.projected);
+            n.critical=Math.max(0,2*N[r.pos]-n.projected);slots--;reserved.add(r);
+          }
+          if(slots<=0){blocked='All remaining class slots are covered by commitments or strong leads.';break;}
+          if(!board.length){blocked='No interested, uncommitted targets. Fill or rebalance your board.';break;}
+          const candidates=[];
+          for(const r of board) {
+            if(reserved.has(r)||autoSecure(r)||!humanCanCommit(r,needs,slots))continue;
+            if(!r.of&&offers>=40)continue;
+            const gap=autoGap(r), behind=r.them-r.me;
+            // Harder pursuits are possible early; narrow the search as
+            // signing day approaches. Never spend on a capped-out interest bar.
+            if(behind>(G.week<5?48:G.week<9?38:28)||gap>Math.max(22,(13-G.week)*7))continue;
+            const action=autoAction(r,G.ap-floor,offers,slots,context);
+            if(!action)continue;
+            const score=autoPositionPriority(r,needs)-gap*(G.week<5?.45:G.week<9?.65:.9)+
+              (r.of?5:0)+(r.known?2:0)+(touched.has(r)?2:0)+action.value*1.6;
+            candidates.push({r,action,score});
+          }
+          candidates.sort((a,b)=>b.score-a.score||a.r.nr-b.r.nr);
+          if(!candidates.length){
+            blocked=offers>=40?'Offer limit reached or no viable actions remain.':'No useful affordable actions remain on this board. Rebalance for fresh targets.';
+            break;
+          }
+          // Explore viable alternative targets before making more offers. Use
+          // only visible rating, interest, and need to decide whom to scout.
+          // A high-upside report can change the next action's ranking.
+          const best=candidates[0];
+          const scout=scoutRoom>0&&G.ap-floor>=2&&candidates.find(c=>
+            !c.r.sc && !c.r.of && autoGap(c.r)>8 &&
+            c.score>=best.score-12 &&
+            candidates.some(other=>other!==c && other.r.pos===c.r.pos &&
+              other.score>=c.score-12));
+          const {r,action}=scout?{r:scout.r,action:{type:'scout',cost:1}}:best,
+            before=G.ap;
+          if(!act(r.nr-1,action.type,true)||G.ap>=before){blocked='No legal action could be completed.';break;}
+          if(action.type==='offer')offers++;
+          if(action.type==='scout')scoutRoom--;
+          const name=action.type[0]==='p'?'pitch':action.type;
+          used[name]=(used[name]||0)+1;touched.add(r);
+        }
+        const spent=start-G.ap, parts=Object.entries(used).map(([k,v])=>v+' '+(k==='nil'?'NIL':k==='campus'?'campus visit':k==='visit'?'coach visit':k)+(v>1&&k!=='nil'?(k==='pitch'?'es':'s'):''));
+        F.autoMsg='Auto-assigned '+spent+'/'+budget+' action points'+(spent?' across '+touched.size+' prospect'+(touched.size===1?'':'s')+': '+parts.join(', '):'')+'.'+
+          (blocked?' '+blocked:'');
+        F.autoKey=G.year+':'+G.week;
+        if(spent)say(F.autoMsg,'Recruiting');
+        save();render();
       }
 
       function simulateRecruitingWeek(win) {

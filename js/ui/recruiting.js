@@ -90,8 +90,8 @@
           action('call', 'Call (1)', 1) +
           action('scout', 'Scout (1)', 1, r.sc) +
           action('offer', 'Offer (1)', 1, r.of || offerLimitReached) +
-          action('visit', 'Coach visit (3)', 3) +
-          action('campus', 'Campus visit (3)', 3) +
+          action('visit', 'Coach visit (3)', 3, r.vw === G.week) +
+          action('campus', 'Campus visit (3)', 3, r.cvw === G.week) +
           btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), G.ap < 1 || r.paid || G.nil < r.ask) +
           '<select id="board-pitch-' +
           i +
@@ -131,7 +131,7 @@
           `<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h / 12)}′${h % 12}″, ${b[1] + (hash(r, 'lb') % 25) - 12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${starLabel(r.stars)}</b> ${r.stars ? 'rating '+(r.rt/1000).toFixed(3)+'. National #'+r.nr+', '+r.pos+' #'+r.pr+', '+r.h+' #'+r.sr+'.' : r.sc ? 'Staff rating estimate '+(r.rt/1000).toFixed(3)+'. No public ranking.' : 'No public rating. Scout film for a staff estimate.'}</p>
 <p>Status: <b>${status(r)}</b> · ${lead(r)}<br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${recruitUpsideLabel(r)}</p>
 <h3>His leaders</h3>${top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
-<h3>Actions</h3>${r.st ? '' : r.ni ? act2('reach', 'Reach out', 2, r.tries > 1) : act2('call', 'Call', 1) + act2('scout', 'Scout film', 1, r.sc) + act2('offer', 'Offer scholarship', 1, r.of) + act2('visit', 'Coach visit', 3) + act2('campus', 'Campus visit', 3) + btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), off || r.paid || G.ap < 1 || G.nil < r.ask) + '<p>Pitch (2 actions, once a week):</p>' + PITCH.map((p, k) => btn(`act(${i},'p${k}')`, p, G.ap < 2 || r.pw === G.week)).join('')}
+<h3>Actions</h3>${r.st ? '' : r.ni ? act2('reach', 'Reach out', 2, r.tries > 1) : act2('call', 'Call', 1) + act2('scout', 'Scout film', 1, r.sc) + act2('offer', 'Offer scholarship', 1, r.of) + act2('visit', 'Coach visit', 3, r.vw === G.week) + act2('campus', 'Campus visit', 3, r.cvw === G.week) + btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), off || r.paid || G.ap < 1 || G.nil < r.ask) + '<p>Pitch (2 actions, once a week):</p>' + PITCH.map((p, k) => btn(`act(${i},'p${k}')`, p, G.ap < 2 || r.pw === G.week)).join('')}
 <h3>Your history with him</h3>${(r.k || []).join('<br>') || 'No contact yet.'}</div>`
         );
       }
@@ -230,7 +230,7 @@
       function autoPanel() {
         let open = G.rec.filter((r) => r.t && !r.st && !r.ni).length;
         return (
-          '<div class="c"><h3>Auto-assign actions</h3><p class="d">Prioritizes positional needs and realistic commitments: calls, then offers, then pitches that match what each recruit wants, then NIL and campus visits. Skips uninterested recruits and anyone already set to commit.</p><label>Spend up to <input id="autoLimit" type="number" min="1" max="' +
+          '<div class="c"><h3>Auto-assign actions</h3><p class="d">Recalculates after each action: prioritizes scholarship shortages, talent, revealed upside, commitment chances and interest gained per point. Uses a limited part of the early-season budget to scout comparable targets. Reserves slots for strong leads, budgets NIL across remaining needs, and preserves your board. Stops when no useful action remains.</p><label>Spend up to <input id="autoLimit" type="number" min="0" max="' +
           Math.max(1, G.ap) +
           '" value="' +
           Math.max(1, G.ap) +

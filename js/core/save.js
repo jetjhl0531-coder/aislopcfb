@@ -106,7 +106,7 @@
             optional(r.k, textList) && flag(r.t) && flag(r.ni) && flag(r.of) &&
             flag(r.paid) && flag(r.sc) && optional(r.known, (v) => isFlag(v) || isInt(v)) &&
             optional(r.age, (v) => isInt(v, 16, 25)) &&
-            [r.lw, r.cw, r.pw, r.tries].every((v) => optional(v, (n) => isInt(n))),
+            [r.lw, r.cw, r.pw, r.vw, r.cvw, r.sw, r.tries].every((v) => optional(v, (n) => isInt(n))),
           record = (v) => Array.isArray(v) && v.length === 4 && v.every((x) => isInt(x)),
           teamList = (v) => listOf(v, isTeam) && new Set(v).size === v.length,
           pairs = (v) => listOf(v, (p) => Array.isArray(p) && p.length === 2 && teamList(p), 8),

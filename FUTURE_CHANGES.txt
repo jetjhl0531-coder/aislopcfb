@@ -136,6 +136,60 @@ RECENTLY IMPLEMENTED
   small-school competitiveness, elite power saturation and active CPU/portal
   decisions; a low walk-on count alone is not a complete realism measure.
 
+- Reworked automatic recruiting actions: per-action recomputation of
+  scholarship needs and buffered commitment leads, proportional depth and
+  talent priority, action-point efficiency, deadline-sensitive reachability,
+  and NIL opportunity cost. Unknown recruit priorities are not used for
+  automatic matching pitches. Preserves manual boards and the single balanced
+  policy. Gives actionable stop reasons and actual spend/target counts.
+  Duplicate scholarship offers and same-type weekly visits are blocked in
+  game logic and UI; cooldowns survive saves.
+  Initial pre-scouting planner comparison (20 seasons, 17,020 games): average class rank 40.1 to
+  29.5, signees 20.25 to 20.2, recruiting AP/week 4.77 to 3.87, managed
+  walk-ons 4.05 to 5.1. No empty classes or league positions below two-deep
+  scholarships. Elite programs gained disproportionately: Ohio State averaged
+  ranks 9.4 and 10.0 across two runs, while Kent State fell from 58.6 to
+  69.4. Managed five-star signings rose from 2 to 36 across 20 seasons.
+  Follow up with small-school reachability, board refresh and more seeds
+  before further increasing elite recruiting efficiency.
+- Scouting-aware auto-assign: compare reachable unoffered alternatives early
+  in the season, spend no more than a quarter of the selected AP budget or
+  the weekly scouting cap (3 in weeks 1–4, 2 in weeks 5–8). Use revealed
+  development upside to rerank candidates and recommended boards; unknown
+  upside receives the same neutral population prior. Keep positional needs
+  and signing chances in the decision. Duplicate scouting is rejected;
+  weekly scouting use is saved. Balance reports now track scouted prospects,
+  scouted signees and the distribution of signed development upside.
+  Matched 20-season run vs initial planner: avg class rank 29.5 to 23.35,
+  avg signees 20.2 unchanged, managed walk-ons 5.1 to 4.75; 9.95 prospects
+  scouted and 7.9 scouted signees per season. Of 404 signees, 88 high and
+  53 star upside (34.9% combined). Prior runs did not measure upside, so
+  no measured improvement in that distribution can be claimed. Illinois
+  ranks improved 29.2 to 14.0, Kent State 69.4 to 56.6; Ohio State's two
+  runs shifted 9.4 to 11.6 and 10.0 to 11.2. No empty signing classes or
+  league positions below two-deep scholarships. Further evaluate the
+  upside concentration among scouted vs unscouted signings, and increase
+  scouting coverage only if it improves development without creating depth
+  gaps or spending too many actions.
+
+- Recalibrated initial recruiting strength for all 138 schools: 75% base
+  prestige and up to 25% historical recorded three-to-five-star quality
+  mix, with extra weight for five-star prospects, a small-sample confidence
+  discount, and a bounded eight-point prestige adjustment. Missing data
+  falls back to prestige. Replaces the historical class-volume rank seed;
+  Illinois 91 to 76, Vanderbilt 97 to 72, Ohio State 91 to 96, Kent State
+  56 to 50. New dynasties use the recalibration; saved annual strengths
+  and the annual progression rules are unchanged.
+  All 138 schools recalculated (136 changed), 90+ starting ratings fell
+  from 21 to 7. Matched 20-season, 17,020-game comparison vs scouting-aware
+  planner: managed five-star signings 36 to 20, class rank 23.35 to 23.8,
+  signees 20.2 to 20.25, managed walk-ons 4.75 to 4.8, no empty classes
+  or league positions below two-deep scholarships. Illinois: 13 to 1
+  five-star signings, 14.0 to 21.2 avg class rank, 55 to 47 wins and
+  finishing recruiting strength 99 to 85. Opening game power remained 86;
+  separately review the managed team power advantage and annual recruiting
+  strength progression, with additional random seeds.
+
 PLANNED (NOT IMPLEMENTED)
 
 Architecture phase 2 (incremental, before major additions when practical):

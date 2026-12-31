@@ -300,3 +300,101 @@ test('returning walk-ons count as upgrade needs and can be replaced with recruit
   assert.ok(run('positionNeeds().QB.need===4&&positionNeeds().QB.walkOns===5&&classSlots(school().n)===4'));
   assert.ok(run('needsPage().includes("Walk-on returners")&&scholarshipSummary().includes("5 walk-ons")'));
 });
+
+test('auto assign respects zero budget, keeps board intact, and stops at buffered leads',async()=>{
+  const {run}=await fresh('Illinois');
+  run('autoBoard();var original=G.rec.filter(r=>r.t).map(r=>r.nr).join(",");var nil=G.nil;autoPlan(0)');
+  assert.equal(run('G.ap'),20);
+  assert.equal(run('G.nil'),run('nil'));
+  assert.ok(run('F.autoMsg.includes("0/0")'));
+  run('G.rec.forEach(r=>{if(r.t){r.me=100;r.them=55;r.of=1;r.ni=0}});autoPlan(20)');
+  assert.equal(run('G.ap'),20);
+  assert.equal(run('G.rec.filter(r=>r.t).map(r=>r.nr).join(",")'),run('original'));
+});
+
+test('auto assign closes an urgent QB shortage before a covered position and recalculates after each action',async()=>{
+  const {run}=await fresh('Illinois');
+  run(`G.rec.forEach(r=>r.t=0);
+    G.players.forEach(p=>{p.age=18;p.seasonsUsed=0;p.m=80; if(p.pos==='QB')p.walkOn=true});
+    var qb=G.rec.find(r=>r.pos==='QB'&&r.stars===3), ol=G.rec.find(r=>r.pos==='OL'&&r.stars===3);
+    for(const r of [qb,ol]){r.t=1;r.ni=0;r.me=68;r.them=55;r.known=1;r.of=0;}
+    G.week=5;autoPlan(1);`);
+  assert.ok(run('qb.of&&!ol.of&&G.ap===19'));
+  assert.ok(run('autoSecure(qb)'));
+  run('var before=qb.me;autoPlan(1)');
+  assert.equal(run('qb.me'),run('before'));
+});
+
+test('repeat scholarship offers and same-week visits cannot consume points or inflate interest',async()=>{
+  const {run,storage}=await fresh();
+  run('var r=G.rec[0];r.ni=0;r.me=40;act(0,"offer",true);act(0,"visit",true);act(0,"campus",true);var ap=G.ap, interest=r.me;act(0,"offer",true);act(0,"visit",true);act(0,"campus",true);save()');
+  assert.equal(run('G.ap'),run('ap'));
+  assert.equal(run('r.me'),run('interest'));
+  const restored=await game({warroom2:storage.warroom2});
+  assert.ok(restored.run('G.rec[0].vw===G.week&&G.rec[0].cvw===G.week'));
+  restored.run('var before=G.ap;act(0,"campus",true);act(0,"visit",true)');
+  assert.equal(restored.run('G.ap'),restored.run('before'));
+  restored.run('G.week++;act(0,"campus",true)');
+  assert.equal(restored.run('G.ap'),restored.run('before-3'));
+});
+
+test('auto assign uses publicly learned preferences and conserves expensive NIL funds',async()=>{
+  const {run}=await fresh('Illinois');
+  run(`var r=G.rec.find(r=>r.stars===3);r.t=1;r.ni=0;r.of=1;r.me=55;r.them=50;r.known=0;r.want=0;
+    G.nil=10;G.week=5;var context={recBoost:0,coachRec:70,mood:65};`);
+  assert.equal(run('autoAction(r,1,1,10,context).type'),'call');
+  run('r.known=1;r.ask=10');
+  assert.notEqual(run('autoAction(r,2,1,10,context).type'),'nil');
+  run('r.ask=.15;r.lw=G.week');
+  assert.equal(run('autoAction(r,1,1,10,context).type'),'nil');
+});
+
+test('upside stays hidden until scouting and can outweigh a higher star rating',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  run(`var low=G.rec.find(r=>r.stars===3&&recruitGrowth(r)===-1),
+    high=G.rec.find(r=>r.stars===3&&recruitGrowth(r)===2),
+    higher=G.rec.find(r=>r.stars===4&&recruitGrowth(r)===-1);
+    low.rt=high.rt=recruitRatingRange[3][1]; higher.rt=recruitRatingRange[4][0];
+    low.sc=high.sc=higher.sc=0;
+    for(const r of [low,high,higher]){r.pos='QB';r.me=50;r.them=45;r.ni=0;r.h=low.h;}
+    var n=positionNeeds();`);
+  assert.equal(run('autoPositionPriority(low,n)'),run('autoPositionPriority(high,n)'));
+  assert.equal(run('recommendationScore(low,n)'),run('recommendationScore(high,n)'));
+  run('low.sc=high.sc=higher.sc=1');
+  assert.ok(run('autoPositionPriority(high,n)>autoPositionPriority(low,n)'));
+  assert.ok(run('autoPositionPriority(high,n)>autoPositionPriority(higher,n)'));
+  assert.ok(run('recommendationScore(high,n)>recommendationScore(higher,n)'));
+});
+
+test('auto assign scouts comparable reachable targets with a weekly cap and avoids repeat scouting',async()=>{
+  const {run,storage}=await fresh('Illinois',987654321);
+  run(`G.rec.forEach(r=>r.t=0);
+    G.players.filter(p=>p.pos==='QB').forEach(p=>p.seasonsUsed=MAX_SEASONS-1);
+    var prospects=G.rec.filter(r=>r.pos==='QB'&&r.stars===3).slice(0,12);
+    for(const r of prospects){r.t=1;r.ni=0;r.me=40;r.them=45;r.of=0;r.sc=0;r.known=0;r.rt=prospects[0].rt;}
+    G.week=1;autoPlan(8);`);
+  assert.equal(run('prospects.filter(r=>r.sc).length'),2);
+  assert.ok(run('G.ap>=12&&F.autoMsg.includes("2 scouts")'));
+  run('autoPlan(8)');
+  assert.equal(run('prospects.filter(r=>r.sw===G.week).length'),3);
+  run('var r=prospects.find(r=>r.sc), before=G.ap;act(r.nr-1,"scout",true);save()');
+  assert.equal(run('G.ap'),run('before'));
+  const restored=await game({warroom2:storage.warroom2});
+  assert.equal(restored.run('G.rec.filter(r=>r.sw===G.week).length'),3);
+  restored.run('G.ap=20;autoPlan(12)');
+  assert.equal(restored.run('G.rec.filter(r=>r.sw===G.week).length'),3);
+  restored.run('G.week=10;G.ap=20;autoPlan(12)');
+  assert.equal(restored.run('G.rec.filter(r=>r.sw===G.week).length'),0);
+});
+
+test('auto assign spends on revealed high-upside recruits before otherwise equivalent limited prospects',async()=>{
+  const {run}=await fresh('Illinois');
+  run(`G.rec.forEach(r=>r.t=0);
+    G.players.filter(p=>p.pos==='QB').forEach(p=>p.seasonsUsed=MAX_SEASONS-1);
+    var low=G.rec.find(r=>r.pos==='QB'&&r.stars===3&&recruitGrowth(r)===-1),
+      high=G.rec.find(r=>r.pos==='QB'&&r.stars===3&&recruitGrowth(r)===2);
+    low.rt=high.rt;
+    for(const r of [low,high]){r.t=1;r.ni=0;r.me=55;r.them=50;r.sc=1;r.known=1;r.of=0;}
+    autoPlan(1);`);
+  assert.ok(run('high.of&&!low.of&&G.ap===19'));
+});

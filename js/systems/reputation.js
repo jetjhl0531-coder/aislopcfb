@@ -1,11 +1,19 @@
 // Prestige and recruiting strength calculations and offseason changes.
 // Loaded as an ordered classic script; shared bindings are intentional in this phase.
 
-      // Seed the fictional recruiting-strength rating from the source ranking.
-      // The historic index is never displayed; current dynasty results take over.
-      const initialRecruitingStrength = (team) => {
-        const rank = T247[team.n]?.[0] || SCHOOLS.length;
-        return Math.max(35, Math.min(99, Math.round(99 - 64 * (rank - 1) / (SCHOOLS.length - 1))));
+      // Seed the fictional rating from program prestige and the quality mix
+      // of recorded three-to-five-star recruits, not their summed class ratings.
+      // The data is rounded two-year averages, so small samples receive less
+      // weight; absent or invalid evidence falls back to base prestige.
+      const initialRecruitingStrength = (team, evidence=T247[team.n]) => {
+        const p=team.p, [five,four,three]=Array.isArray(evidence)?evidence.slice(1,4):[];
+        const valid=[five,four,three].every(n=>Number.isFinite(n)&&n>=0);
+        const count=valid?five+four+three:0;
+        if(!count)return Math.max(35,Math.min(99,Math.round(p)));
+        const quality=70+29*Math.min(1,(1.5*five+four)/count);
+        const confidence=Math.min(1,count/12);
+        const adjustment=Math.max(-8,Math.min(8,.25*confidence*(quality-p)));
+        return Math.max(35,Math.min(99,Math.round(p+adjustment)));
       };
       const recruitingStrength = (team) => G?.recruitStrength?.[team.n] ?? initialRecruitingStrength(team);
       const recruitingAppeal = (team) => (prestige(team) + recruitingStrength(team)) / 2;

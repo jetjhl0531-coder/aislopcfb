@@ -182,8 +182,14 @@ import buttons to move one.
 - Search by school or coach, filter by conference, and sort by school,
   conference, prestige, recruiting strength, or state.
 - Recruiting strength is a fictional 35–99 rating. Its starting values are
-  seeded from [historical recruiting data](https://github.com/trentbellinger/CollegeFootballRecruiting/blob/723ff6a165ebeb552fbaf10c164a7e0c1463e564/CFB_Recruits_Data.csv),
-  ranked by total recruit ratings. It is not an official recruiting ranking.
+  anchored to base prestige (75%) with a bounded quality adjustment (up to
+  25%) from the recorded [historical recruiting data](https://github.com/trentbellinger/CollegeFootballRecruiting/blob/723ff6a165ebeb552fbaf10c164a7e0c1463e564/CFB_Recruits_Data.csv).
+  The quality score uses the four- and five-star share of recorded
+  three-to-five-star recruits, with five-stars weighted 1.5 times, a
+  confidence discount below 12 recorded average recruits, and an adjustment
+  capped at eight points. Schools without usable data start at base prestige.
+  This is a gameplay calibration, not an official recruiting ranking; the
+  old summed-class index no longer determines the starting rating.
   After each season, actual recruiting class rankings and playoff success
   change every school's strength by up to four points. Prestige and recruiting
   strength together affect initial recruit interest, weekly rival interest,
@@ -327,8 +333,9 @@ import buttons to move one.
   Prestige influences recruiting, NIL and staff budgets, goals, and the
   coaching carousel. The Programs screen displays current prestige, the
   latest annual changes, recruiting strength and team power for every school.
-- Existing dynasty saves inherit each school's original prestige and recruiting strength until their
-  next completed season, without resetting rosters or career history.
+- New dynasties and legacy saves missing recruiting-strength fields use the
+  recalibrated starting strengths. Existing saved prestige and recruiting
+  strengths are preserved, along with rosters and career history.
 - Follow conference standings, the national poll, weekly news, and a projected
   24-team playoff field. Preseason rankings combine roster power and prestige.
   Weekly Top 25 snapshots show changes, new arrivals, and departures; team
@@ -367,6 +374,28 @@ import buttons to move one.
 - Class rankings, recruit profiles and filters include two-star and unranked
   prospects. The balanced simulation reports all five tiers, class concentration,
   incoming ratings and former recruits who become starters or reach 85 overall.
+
+### Automatic recruiting actions
+
+- Auto-assign uses one needs-aware planner and recalculates after each action,
+  rather than calling every prospect before making offers. Targets are scored
+  by scholarship depth, talent, visible interest, signing-week proximity and
+  estimated return on action points. Up to a quarter of the selected action
+  budget can be used to scout comparable reachable unoffered targets (at most
+  three per week in weeks 1–4 and two in weeks 5–8, none automatically after
+  week 8). Unknown upside uses a common population prior; revealed development
+  upside is weighted strongly in suggested boards and action assignment.
+  A high-upside lower-star recruit can outrank a limited-upside higher-star
+  recruit while depth, interest and signing chances still matter.
+  A lead buffer allows for weekly changes;
+  strong leads provisionally reserve class slots. NIL offers are weighted
+  against remaining funds and open slots. It respects the selected point
+  budget (including zero), leaves the board unchanged, and explains when it
+  stops early. The manual Rebalance board action remains available.
+- Duplicate scouting, scholarship offers and repeated coach or campus visits to the same
+  prospect in the same week cannot consume points or increase interest.
+  Visit cooldowns persist in saves. Calls and matching pitches retain their
+  existing mechanics; no new recruiting strategy or preset is added.
 
 ### Roster planning and recruiting coverage
 
