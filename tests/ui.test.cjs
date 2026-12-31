@@ -31,3 +31,12 @@ test('home and team selection render without changing the serialized dynasty', a
   assert.match(app.innerHTML,/Recruiting strength/);
   assert.equal(storage.warroom2,before);
 });
+
+test('player profiles distinguish unranked high-school recruits from unknown legacy ratings',async()=>{
+  const {run}=await fresh();
+  run("tab='Roster';Q=G.players[0].id;G.players[0].stars=0;G.players[0].growth=2");
+  assert.match(run('playerProfile()'),/High-school recruit: Unranked/);
+  assert.match(run('playerProfile()'),/Development upside: star/);
+  run('delete G.players[0].stars;delete G.players[0].growth');
+  assert.doesNotMatch(run('playerProfile()'),/High-school recruit:|Development upside:/);
+});

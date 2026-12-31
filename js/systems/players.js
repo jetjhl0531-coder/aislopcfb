@@ -146,7 +146,7 @@
       // Build team rosters and maintain league-wide roster records.
       // Weak programs start with better rosters than a straight prestige scale gives them, and
       // incoming freshmen start slightly lower, so one recruiting class cannot replace a whole roster.
-      const TUNE = { lift: 0.45, signee: 52 };
+      const TUNE = { lift: 0.45 };
       const rosterAnchor = (p) => (p < 62 ? p + (62 - p) * TUNE.lift : p);
       function makeRoster(team = school()) {
         let profile = rosterProfile(team);
@@ -261,13 +261,25 @@
       }
 
       // Convert signees to roster players and process offseason movement.
+      const freshmanRange = {5:[78,86],4:[72,80],3:[65,73],2:[55,65],0:[48,58]};
+      function recruitOverall(r) {
+        const [lo,hi]=freshmanRange[r.stars], [min,max]=recruitRatingRange[r.stars],
+          relative=Math.max(0,Math.min(1,(r.rt-min)/(max-min))),
+          noise=Math.floor(recruitRoll(r,'ability')/4294967296*5)-2;
+        return Math.round(lo+(hi-lo)*relative)+noise;
+      }
+      function recruitGrowth(r) {
+        const p=pot(r);
+        return p<2?-1:p<6?0:p<8?1:2;
+      }
       function incomingPlayer(r, team) {
-        return Object.assign(man(r.pos, TUNE.signee + r.stars * 5 + pot(r), 1, r.h, team), {
+        return Object.assign(man(r.pos, recruitOverall(r), 1, r.h, team), {
           n: r.n,
           age: r.age || 18,
           seasonsUsed: 0,
           approvedWaiverSeasons: 0,
           stars: r.stars,
+          growth: recruitGrowth(r),
           w: r.want,
           m: 75,
         });
@@ -290,7 +302,7 @@
           x.ovr = Math.min(
             99,
             x.ovr +
-              Math.max(0, R(0, 4) + Math.round((dev - 78) / 8)) +
+              Math.max(0, R(0, 4) + Math.round((dev - 78) / 8) + (x.growth || 0)) +
               (team.n === school().n ? Math.max(0, boost(['QB', 'RB', 'WR', 'OL'].includes(x.pos) ? 'OC' : 'DC', 68, 9)) : 0),
           );
         });

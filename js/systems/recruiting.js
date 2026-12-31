@@ -31,17 +31,37 @@
           return items[fraction < probability[column] ? column : alias[column]];
         };
       }
-      // Estimate class composition and choose CPU rivals from current recruiting
-      // strength. A successful rebuild can attract five-stars regardless of its origin.
-      function recruitingWeights(team) {
-        const strength = recruitingStrength(team), appeal = recruitingAppeal(team),
-          weights = [
-            Math.max(0.01, (strength - 75) / 4.5) * Math.max(0.5, appeal / 85),
-            Math.max(0.02, (strength - 48) / 2.5),
-            Math.max(4, 16 - (strength - 50) * 0.18),
-          ],
-          total = weights.reduce((a, b) => a + b, 0);
-        return weights.map((v) => v * Math.min(1, 25 / Math.max(total, 1)));
+      // The same appeal model drives the projected class, initial rivals, and
+      // final CPU decisions. Elite talent is scarce; no school is permanently excluded.
+      const RECRUIT_TIERS = [5, 4, 3, 2, 0];
+      const starLabel = stars => stars ? '★'.repeat(stars) : 'Unranked';
+      const recruitTarget = {5:90, 4:79, 3:58, 2:45, 0:35};
+      const recruitRatingRange = {5:[980,999], 4:[890,979], 3:[830,889], 2:[700,829], 0:[600,699]};
+      function recruitFit(team, stars) {
+        const a = recruitingAppeal(team);
+        if (stars === 5) return (a - 90) / 5.5;
+        if (stars === 4) return (a - 80) / 8;
+        if (stars === 3) return -Math.abs(a - 69) / 23;
+        return -Math.abs(a - (stars === 2 ? 50 : 40)) / 18;
+      }
+      function recruitingProjection() {
+        const supply = {5:0,4:0,3:0,2:0,0:0};
+        for(const r of G?.rec || []) supply[r.stars]++;
+        if(!G?.rec?.length) Object.assign(supply,{5:34,4:380,3:2050,2:800,0:236});
+        return {supply, totals: Object.fromEntries(RECRUIT_TIERS.map(k=>[k,
+          SCHOOLS.reduce((sum,t)=>sum+Math.exp(recruitFit(t,k)),0)]))};
+      }
+      function recruitingWeights(team, {supply,totals}=recruitingProjection()) {
+        const weights = RECRUIT_TIERS.map(k => supply[k] * Math.exp(recruitFit(team,k)) / totals[k]);
+        const total = weights.reduce((a,b)=>a+b,0);
+        return weights.map(v=>v*Math.min(1,25/Math.max(1,total)));
+      }
+      // Preserve the dynamic vacancy-based pool and vary tiers between seasons.
+      function recruitStarQuotas(count) {
+        const five=R(...STAR_COUNTS.five), four=R(...STAR_COUNTS.four),
+          three=R(...STAR_COUNTS.three), remaining=count-five-four-three,
+          two=Math.round(remaining*STAR_COUNTS.twoShare);
+        return {5:five,4:four,3:three,2:two,0:remaining-two};
       }
       // Class size follows total available scholarships before commitments,
       // not last year's signing class. Allow a surplus of prospects so
@@ -84,31 +104,32 @@
           count = recruitPoolSize(),
           quotas = recruitPositionQuotas(count),
           positions = shuffle(POS.flatMap(pos => Array(quotas[pos]).fill(pos))),
+          starQuotas = recruitStarQuotas(count),
+          starList = RECRUIT_TIERS.flatMap(k=>Array(starQuotas[k]).fill(k)),
           rivals = SCHOOLS.filter((x) => x !== me),
-          weights = Object.fromEntries(rivals.map((team) => [team.n, recruitingWeights(team)])),
-          rivalPickers = [1, 2, 3].map((k) =>
-            weightedPicker(rivals, (x) => Math.round(weights[x.n][k - 1] * 100)),
-          );
+          rivalPickers = Object.fromEntries(RECRUIT_TIERS.map(k=>[k,
+            weightedPicker(rivals, x=>Math.max(1,Math.round(10000*Math.exp(recruitFit(x,k)))))
+          ]));
         let list = Array.from({ length: count }, (_, i) => {
-          let stars = i < STAR_COUNTS.five ? 5 : i < 290 ? 4 : 3,
+          let stars = starList[i],
             g = pick(BAG),
-            rv = rivalPickers[5 - stars](),
+            rv = rivalPickers[stars](),
             home = HOME[me.n] === g.c;
           return {
             n: name(),
             pos: positions[i],
             age: R(18, 19),
             stars,
-            rt: stars === 5 ? R(980, 999) : stars === 4 ? R(890, 979) : R(830, 889),
+            rt: R(...recruitRatingRange[stars]),
             h: g.c,
             city: pick(g.t),
             want: R(0, 3),
             known: false,
             t: 0,
-            me: cl(recruitingAppeal(me) / 2 - stars * 6 + R(0, 14) + (home ? 18 : 0)),
-            them: cl(recruitingAppeal(rv) / 2 - stars * 3 + R(0, 15)),
+            me: cl(38 + (recruitingAppeal(me) - recruitTarget[stars]) * 0.65 + R(-9, 9) + (home ? 14 : 0)),
+            them: cl(48 + (recruitingAppeal(rv) - recruitTarget[stars]) * 0.35 + R(-8, 8)),
             rv: rv.n,
-            ask: +((stars - 2) ** 2 * 0.25 + 0.15).toFixed(1),
+            ask: +(Math.max(0, stars - 2) ** 2 * 0.25 + 0.15).toFixed(1),
             paid: false,
             st: '',
             of: 0,
@@ -118,7 +139,7 @@
                 0.04,
                 Math.min(
                   0.93,
-                  ((stars === 5 ? 90 : stars === 4 ? 79 : 58) - recruitingAppeal(me) - (home ? 12 : 0)) / 26 + 0.08,
+                  (recruitTarget[stars] - recruitingAppeal(me) - (home ? 12 : 0)) / 26 + 0.08,
                 ),
               )
                 ? 1
@@ -154,19 +175,20 @@
       function classTable(final = G.done) {
         let me = school().n,
           adds = final ? [] : expectedAdds(),
+          projection = final ? null : recruitingProjection(),
           rows = SCHOOLS.map((x, idx) => {
             let mineRow = x.n === me;
             if (final || mineRow) {
               let l = classFor(x.n),
                 c = (k) => l.filter((r) => r.stars === k).length;
               return {
-                x, idx, n: l.length, s5: c(5), s4: c(4), s3: c(3),
+                x, idx, n: l.length, s5: c(5), s4: c(4), s3: c(3), s2: c(2), s0: c(0),
                 avg: l.length ? Math.round(l.reduce((a, r) => a + r.rt, 0) / l.length) : 0,
                 pts: +(l.reduce((a, r) => a + classPts(r), 0) + adds.reduce((a, d) => a + d.e, 0)).toFixed(1),
               };
             }
-            let [a5, a4, a3] = recruitingWeights(x).map((v) => +v.toFixed(1));
-            return { x, idx, n: 0, s5: a5, s4: a4, s3: a3, avg: 0, pts: +((a5 * 20 + a4 * 11 + a3 * 4) * 0.9).toFixed(1), proj: true };
+            let [a5, a4, a3, a2, a0] = recruitingWeights(x, projection).map((v) => +v.toFixed(1));
+            return { x, idx, n: 0, s5: a5, s4: a4, s3: a3, s2: a2, s0: a0, avg: 0, pts: +((a5 * 20 + a4 * 11 + a3 * 4 + a2 * 0.2 + a0 * 0.2) * 0.9).toFixed(1), proj: true };
           });
         rows.sort((a, b) => b.pts - a.pts || b.n - a.n || a.x.n.localeCompare(b.x.n));
         rows.forEach((r, i) => (r.rank = i + 1));
@@ -183,7 +205,14 @@
 
       const hash = (r, k) =>
         [...(r.n + r.city + r.nr + k)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-      const pot = (r) => hash(r, 'p') % 9,
+      // Mix the identity hash to avoid correlated team-name suffix scores.
+      function mixRecruitHash(h) {
+        h=Math.imul(h^(h>>>16),0x7feb352d);
+        h=Math.imul(h^(h>>>15),0x846ca68b);
+        return ((h^(h>>>16))>>>0)+0.5;
+      }
+      const recruitRoll = (r,k) => mixRecruitHash(hash(r,k));
+      const pot = (r) => Math.floor(recruitRoll(r, 'p') / 4294967296 * 9),
         second = (r) => (r.want + 1 + (hash(r, 'w') % 3)) % 4;
 
       // Recommend prospects, enforce the board cap, and fill open spots.
@@ -216,7 +245,7 @@
       function recommendationScore(r,needs=positionNeeds()) {
         let need = Math.min(POSITION_TARGETS[r.pos],needs[r.pos].need),
           home = HOME[school().n] === r.h ? 8 : 0;
-        return r.stars * 10 + (r.me - r.them) * 0.7 + need * 4 + home;
+        return r.stars * 12 + (r.me - r.them) * 0.65 + need * 4 + home;
       }
       function trimOverfullBoard() {
         if (!G || !Array.isArray(G.rec)) return 0;
@@ -309,10 +338,12 @@
         return classSlots(r.rv) > 0 && positionNeeds(r.rv)[r.pos].need > 0;
       }
       function assignCpuRecruits() {
-        let teams = SCHOOLS.filter(team => team.n !== school().n).map(team => {
+        let teams = SCHOOLS.filter(team => team.n !== school().n).map((team,idx) => {
           const depth = positionNeeds(team.n);
           return {
             team,
+            salt: Math.imul(idx+1,0x9e3779b9),
+            fit: Object.fromEntries(RECRUIT_TIERS.map(k=>[k,recruitFit(team,k)])),
             slots: classSlots(team.n),
             needs: Object.fromEntries(POS.map(pos => [pos, depth[pos].need])),
           };
@@ -322,27 +353,20 @@
           .sort((a, b) => b.rt - a.rt)
           .forEach((r) => {
             let target = null,
-              best = -Infinity;
+              best = -Infinity,
+              baseHash = hash(r,'fit');
             teams.forEach((candidate) => {
               if (!candidate.slots || !candidate.needs[r.pos]) return;
               let team = candidate.team,
                 teamRegion = REGION_BY_STATE[HOME[team.n]],
                 recruitRegion = REGION_BY_STATE[r.h],
-                score =
-                  recruitingAppeal(team) * TEAM_FIT.prestigeWeight +
-                  (HOME[team.n] === r.h
-                    ? TEAM_FIT.sameStateBonus
-                    : teamRegion === recruitRegion
-                      ? TEAM_FIT.sameRegionBonus
-                      : 0) +
-                  Math.min(
-                    TEAM_FIT.maxPositionNeedBonus,
-                    candidate.needs[r.pos] * TEAM_FIT.positionNeedBonus,
-                  ) +
-                  (hash(r, team.n) % TEAM_FIT.variation) +
-                  (team.n === r.rv
-                    ? TEAM_FIT.rivalCommitBonus + r.them * TEAM_FIT.rivalInterestWeight
-                    : 0);
+                // Random-utility matching: log appeal plus modest location,
+                // depth and rival preferences; independent per recruit/team.
+                score = candidate.fit[r.stars] +
+                  (HOME[team.n] === r.h ? TEAM_FIT.sameStateBonus : teamRegion === recruitRegion ? TEAM_FIT.sameRegionBonus : 0) +
+                  Math.min(TEAM_FIT.maxPositionNeedBonus, candidate.needs[r.pos] * TEAM_FIT.positionNeedBonus) +
+                  (team.n === r.rv ? TEAM_FIT.rivalCommitBonus + r.them * TEAM_FIT.rivalInterestWeight : 0) -
+                  Math.log(-Math.log(mixRecruitHash(baseHash ^ candidate.salt) / 4294967296));
               if (score > best) {
                 best = score;
                 target = candidate;
@@ -505,7 +529,7 @@
           if (r.st) return;
           let home = HOME[school().n] === r.h ? 1 : 0,
             rival = SCHOOLS.find((x) => x.n === r.rv),
-            rivalEdge = Math.max(-2, Math.min(2, (recruitingAppeal(rival) - recruitingAppeal(school())) / 20));
+            rivalEdge = Math.max(-2, Math.min(2, (recruitingAppeal(rival) - recruitingAppeal(school())) / (r.stars >= 4 ? 15 : 30)));
           r.me = cl(r.me + R(-2, 2) + resultSwing + home + recruiter + (r.t ? 1 : 0));
           r.them = cl(r.them + R(-2, 3) + rivalEdge);
         });

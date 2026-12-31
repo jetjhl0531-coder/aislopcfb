@@ -74,6 +74,24 @@ RECENTLY IMPLEMENTED
   prospects, with 71 unsigned and no empty school signing classes. These
   are short seeded diagnostics, not guarantees for every dynasty.
 
+- Recruiting realism: variable historical-style five-, four- and three-star
+  supply plus two-star/unranked prospects; appeal-sensitive school matching
+  with positional vacancies, geography and rival interest retained. Incoming
+  ability follows recruit rating with overlap, and scouted upside maps to
+  persistent development modifiers. Class rankings, filters and legacy saves
+  support all tiers. The offline balanced audit measures talent concentration,
+  freshman ability, roster ratings and starter conversion.
+  Historical reference: 247Sports Composite data for 2017–2024, Table 2 in
+  https://www.andrew.cmu.edu/user/derdenge/NIL_Paper.pdf (lower-tier counts
+  are design estimates, not measured historical totals). Matched 80-season
+  audit (same four balanced runs, 68,080 games) averaged 34 five-stars,
+  379 four-stars, 2,048 three-stars, 552 two-stars and 165 unranked prospects
+  per year. Top ten classes captured 73.2% of five-stars (previously 43.2%)
+  and 43.5% of four-stars (previously 30.7%). Mean league OVR in year 20
+  decreased from 74.08 to 71.29. No school had an empty class. Revisit the
+  frequency of 85+ players from two-star/unranked backgrounds, small-school
+  playoff odds and the persistent absence of GM firings in future audits.
+
 PLANNED (NOT IMPLEMENTED)
 
 Architecture phase 2 (incremental, before major additions when practical):
@@ -136,18 +154,17 @@ These are diagnostic results, not proof that all schools or seeds behave
 identically. The prior runs did not actively use the transfer portal.
 
 1. Recruit generation and positional demand
-   The dynamic national pool, positional generation, and CPU depth checks
-   are implemented. Add two-star and unranked prospects and further calibrate
+   The dynamic national pool, positional generation, CPU depth checks and
+   two-star/unranked prospects are implemented. Further calibrate
    scholarship limits, talent distribution, and walk-ons to avoid remaining
    positional shortages.
    The targeted season had 92 schools above their QB depth target and
    111 below their DB target.
 
 2. Player ratings, scouting, and development
-   Make individual recruiting ratings predictive of incoming overall
-   ability while preserving individual variation and recruiting busts or
-   gems. Separate current ability, position-specific attributes, physical
-   traits, and long-term potential/development rate. Add scouting accuracy,
+   Recruit ratings now predict incoming ability with overlap and separate
+   scouted growth modifiers. Expand position-specific attributes, physical
+   traits and individual development decisions. Add scouting accuracy,
    progressive discovery, and meaningful film evaluation. Calibrate initial
    rosters against long-term development (league average overall rose from
    57.6 to 68.8 in the first five seasons of the prior experiment).

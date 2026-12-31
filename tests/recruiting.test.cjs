@@ -21,9 +21,11 @@ test('generated recruits are nationally ranked, valid and sorted by rating', asy
   const {run}=await fresh();
   assert.ok(run('G.rec.length>=3000&&G.rec.length<=MAX_RECRUIT_POOL'));
   assert.equal(run('G.rec.length'),run('recruitPoolSize()'));
-  assert.equal(run('G.rec.filter(r=>r.stars===4).length'),258);
+  assert.ok(run('G.rec.filter(r=>r.stars===4).length>=STAR_COUNTS.four[0]&&G.rec.filter(r=>r.stars===4).length<=STAR_COUNTS.four[1]'));
   assert.ok(run('G.rec.every((r,i,a)=>r.nr===i+1&&POS.includes(r.pos)&&isState(r.h)&&isTeam(r.rv)&&r.rv!==school().n&&(!i||a[i-1].rt>=r.rt))'));
-  assert.equal(run('G.rec.filter(r=>r.stars===5).length'), run('STAR_COUNTS.five'));
+  assert.ok(run('G.rec.filter(r=>r.stars===5).length>=STAR_COUNTS.five[0]&&G.rec.filter(r=>r.stars===5).length<=STAR_COUNTS.five[1]'));
+  assert.ok(run('RECRUIT_TIERS.every(k=>G.rec.some(r=>r.stars===k))'));
+  assert.ok(run('G.rec.every(r=>r.rt>=recruitRatingRange[r.stars][0]&&r.rt<=recruitRatingRange[r.stars][1])'));
 });
 
 test('national pool scales with class vacancy demand and stays within save limits',async()=>{
@@ -144,5 +146,55 @@ test('class rankings count each signed recruit exactly once and sort by points',
   const {run}=await fresh();
   run('G.rec.slice(0,10).forEach(r=>commitRecruit(r,school().n)); G.rec.slice(10,15).forEach(r=>commitRecruit(r,SCHOOLS.find(t=>t.n!==school().n).n)); var rows=classTable(true)');
   assert.equal(run('rows.reduce((s,r)=>s+r.n,0)'),15);
-  assert.ok(run('rows.every((r,i)=>r.rank===i+1&&r.n===r.s5+r.s4+r.s3&&(!i||rows[i-1].pts>=r.pts))'));
+  assert.ok(run('rows.every((r,i)=>r.rank===i+1&&r.n===r.s5+r.s4+r.s3+r.s2+r.s0&&(!i||rows[i-1].pts>=r.pts))'));
+});
+
+test('annual star quotas vary within historical bands and include lower-rated prospects',async()=>{
+  const {run}=await fresh();
+  assert.ok(run(`(()=>{
+    const samples=Array.from({length:20},()=>recruitStarQuotas(3500));
+    return new Set(samples.map(q=>q[5])).size>1&&new Set(samples.map(q=>q[4])).size>1
+      &&samples.every(q=>Object.values(q).reduce((a,b)=>a+b,0)===3500
+        &&q[5]>=29&&q[5]<=39&&q[4]>=320&&q[4]<=440&&q[3]>=1900&&q[3]<=2200&&q[2]>q[0]&&q[0]>0);
+  })()`));
+});
+
+test('blue-chip fit favors strong programs but grows with a rebuild; lower tiers favor small schools',async()=>{
+  const {run}=await fresh();
+  assert.ok(run(`(()=>{
+    const low=SCHOOLS.find(t=>prestige(t)<50), high=school();
+    const before=recruitFit(low,5);
+    if(!(recruitFit(high,5)>before&&recruitFit(high,4)>recruitFit(low,4)&&recruitFit(low,2)>recruitFit(high,2)))return false;
+    G.prestige[low.n]=95;G.recruitStrength[low.n]=95;
+    return recruitFit(low,5)>before&&recruitFit(low,5)>0;
+  })()`));
+});
+
+test('recruit ratings predict incoming ability and scouting reveals persistent growth',async()=>{
+  const {run}=await fresh();
+  assert.ok(run(`(()=>{
+    const means=RECRUIT_TIERS.map(k=>{
+      const l=G.rec.filter(r=>r.stars===k);
+      return l.reduce((s,r)=>s+recruitOverall(r),0)/l.length;
+    });
+    const gem=G.rec.find(r=>r.stars===2&&recruitGrowth(r)===2);
+    const p=incomingPlayer(gem,school());
+    gem.sc=1;
+    return means.every((v,i)=>!i||v<means[i-1])
+      &&p.stars===2&&p.growth===2&&p.ovr===recruitOverall(gem)&&profile(gem).includes('Upside: star')
+      &&G.rec.some(r=>r.stars===5&&recruitGrowth(r)===-1);
+  })()`));
+});
+
+test('two-star and unranked recruits appear in filters, rankings, and saved classes',async()=>{
+  const {run}=await fresh();
+  run(`var low=G.rec.find(r=>r.stars===2),ur=G.rec.find(r=>r.stars===0);
+    F.stars='Unranked';F.recruitingView='All recruits';F.pg=0;`);
+  assert.ok(run("recruiting().includes('Unranked')&&profile(ur).includes('No public rating')&&!profile(ur).includes('National #')&&profile(low).includes('★★')"));
+  assert.ok(run("ur.sc=1;profile(ur).includes('Staff rating estimate')"));
+  run('commitRecruit(low,school().n);commitRecruit(ur,school().n);var cls=classTable(true).find(c=>c.x.n===school().n)');
+  assert.equal(run('cls.s2+cls.s0'),2);
+  assert.ok(run('parseSave(serializeSave(G)).rec.some(r=>r.stars===0&&r.committedTo===school().n)'));
+  run('G.players[0].stars=0;G.players[0].growth=2');
+  assert.ok(run('parseSave(serializeSave(G)).players[0].stars===0&&parseSave(serializeSave(G)).players[0].growth===2'));
 });

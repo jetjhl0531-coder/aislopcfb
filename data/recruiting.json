@@ -1,6 +1,9 @@
 {
   "starCounts": {
-    "five": 32
+    "five": [29, 39],
+    "four": [320, 440],
+    "three": [1900, 2200],
+    "twoShare": 0.77
   },
   "teamFit": {
     "regions": {
@@ -10,14 +13,12 @@
       "Northeast": ["CT", "DE", "MA", "MD", "ME", "NH", "NJ", "NY", "PA", "RI", "VT"],
       "West": ["AK", "AZ", "CA", "CO", "HI", "ID", "MT", "NM", "NV", "OR", "UT", "WA", "WY"]
     },
-    "prestigeWeight": 0.25,
-    "sameStateBonus": 15,
-    "sameRegionBonus": 6,
-    "rivalCommitBonus": 10,
-    "rivalInterestWeight": 0.1,
-    "positionNeedBonus": 4,
-    "maxPositionNeedBonus": 12,
-    "variation": 36
+    "sameStateBonus": 0.65,
+    "sameRegionBonus": 0.25,
+    "rivalCommitBonus": 0.65,
+    "rivalInterestWeight": 0.006,
+    "positionNeedBonus": 0.08,
+    "maxPositionNeedBonus": 0.45
   },
   "wants": [
     "NIL money",

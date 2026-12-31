@@ -47,7 +47,6 @@
             rosters.rosterLimit;
         const teamFit = rec && rec.teamFit,
           fitWeights = teamFit && [
-            teamFit.prestigeWeight,
             teamFit.sameStateBonus,
             teamFit.sameRegionBonus,
             teamFit.rivalCommitBonus,
@@ -60,10 +59,13 @@
           knownStates = new Set(geo.states.map((s) => s.code));
         if (
           !validPositions ||
+          !["five", "four", "three"].every(k => Array.isArray(rec?.starCounts?.[k]) &&
+            rec.starCounts[k].length === 2 && rec.starCounts[k].every(v => Number.isInteger(v) && v > 0) &&
+            rec.starCounts[k][0] <= rec.starCounts[k][1]) ||
+          rec.starCounts.five[1] + rec.starCounts.four[1] + rec.starCounts.three[1] >= 3000 ||
+          !(rec.starCounts.twoShare > 0 && rec.starCounts.twoShare < 1) ||
           !Array.isArray(fitWeights) ||
-          fitWeights.some((weight) => !Number.isFinite(weight)) ||
-          !Number.isInteger(teamFit.variation) ||
-          teamFit.variation <= 0 ||
+          fitWeights.some((weight) => !Number.isFinite(weight) || weight < 0) ||
           !Array.isArray(regionCodes) ||
           regionCodes.length !== 50 ||
           new Set(regionCodes).size !== regionCodes.length ||

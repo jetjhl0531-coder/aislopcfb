@@ -347,6 +347,24 @@ import buttons to move one.
 - Review game recaps, injuries, upsets, recruiting news, and program stories in
   the news feed; filter stories by category.
 
+### Recruiting realism
+
+- The high-school class scales with national roster vacancies and varies from
+  season to season: 29–39 five-stars, 320–440 four-stars, 1,900–2,200 three-stars,
+  and enough two-star and unranked recruits to fill the rest of the pool.
+  The two lower tiers are game-design estimates, not historical counts.
+- Dynamic prestige and recruiting strength influence the schools competing for
+  each prospect. Elite recruits favor stronger programs; lower-rated recruits
+  fill smaller programs' needs. Geography, depth and individual variation still
+  matter, and successful rebuilds can recruit increasingly well.
+- Recruit ratings predict freshman ability, with overlapping ranges. Scouting
+  reveals a prospect's development upside; progression varies independently
+  of stars. Existing players keep their ratings, and older recruits keep
+  their assigned stars; a new prospect pool appears at the next season.
+- Class rankings, recruit profiles and filters include two-star and unranked
+  prospects. The balanced simulation reports all five tiers, class concentration,
+  incoming ratings and former recruits who become starters or reach 85 overall.
+
 ### Use the transfer portal
 
 - After the season, review a generated pool of 24 transfer players.

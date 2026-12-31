@@ -92,14 +92,14 @@
             optional(p.seasonsUsed, isInt) && optional(p.approvedWaiverSeasons, isInt) &&
             optional(p.out, week) && optional(p.w, want) && optional(p.m, rating) &&
             optional(p.prom, week) && flag(p.cap) && flag(p.nil) && flag(p.known) &&
-            flag(p.walkOn) && flag(p.returningStarter) && optional(p.priorOvr, rating) && optional(p.last, (v) => typeof v === 'string') &&
+            flag(p.walkOn) && flag(p.returningStarter) && optional(p.priorOvr, rating) && optional(p.stars, v=>[0,2,3,4,5].includes(v)) && optional(p.growth, v=>isInt(v,-1,2)) && optional(p.last, (v) => typeof v === 'string') &&
             optional(p.d, (v) => isRecord(v) && Object.values(v).every(week)),
           roster = (v) => listOf(v, player, ROSTER_LIMIT) &&
             new Set(v.filter((p) => p.id !== undefined).map((p) => p.id)).size ===
               v.filter((p) => p.id !== undefined).length,
           recruit = (r, i) => isRecord(r) && isText(r.n) && POS.includes(r.pos) &&
             isState(r.h) && isText(r.city) && isTeam(r.rv) &&
-            isInt(r.stars, 3, 5) && isInt(r.rt, 0, 1000) &&
+            [0,2,3,4,5].includes(r.stars) && isInt(r.rt, 0, 1000) &&
             r.nr === i + 1 && isInt(r.pr, 1) && isInt(r.sr, 1) &&
             want(r.want) && rating(r.me) && rating(r.them) && finite(r.ask) && r.ask >= 0 &&
             ['', 'won', 'lost'].includes(r.st) && optional(r.committedTo, isTeam) &&

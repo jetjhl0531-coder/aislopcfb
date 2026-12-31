@@ -30,6 +30,7 @@ async function simulate(config, onSeason=()=>{}) {
       const demand=nationalPositionDemand();
       return {prestige:prestige(school()), recruitment:recruitingStrength(school()), power:teamPower(school()),
         coach:G.coach, goal:goal(), prospectCount:G.rec.length,classVacancies:nationalClassDemand(),
+        nationalStars:Object.fromEntries(RECRUIT_TIERS.map(stars=>[stars,G.rec.filter(r=>r.stars===stars).length])),
         positions:POS.map(pos=>({position:pos,prospects:G.rec.filter(r=>r.pos===pos).length,vacancies:demand[pos]}))};
     })()`);
     run('autoBoard()');
@@ -57,13 +58,25 @@ async function simulate(config, onSeason=()=>{}) {
       const teamStats=Object.values(G.rosters).flat(), my=G.players;
       return {year:G.year,team:me,wins:G.w,losses:G.l,regularWins:G.std[me][2],regularLosses:G.std[me][3],seed:G.bracket.me+1,
         champion:champ,championConference:CONF[champ],title:champ===me,conferenceWinner:G.champs[conf()]===me,
-        signees:cl.n,classRank:cl.rank,fiveStars:cl.s5,fourStars:cl.s4,prestige:prestige(school()),recruitingStrength:recruitingStrength(school()),
+        signees:cl.n,classRank:cl.rank,fiveStars:cl.s5,fourStars:cl.s4,threeStars:cl.s3,twoStars:cl.s2,unranked:cl.s0,prestige:prestige(school()),recruitingStrength:recruitingStrength(school()),
         power:teamPower(school()),ad:G.ad,trust:G.trust,boosters:G.boost,nilRemaining:G.nil,missedGoal:G.missedGoals||0,fired:!!G.fired,
         walkOns:my.filter(p=>p.walkOn).length,meanRosterRating:my.reduce((s,p)=>s+p.ovr,0)/my.length,
         leagueMeanRating:teamStats.reduce((s,p)=>s+p.ovr,0)/teamStats.length,
         leagueGames:winners.length,meanCombinedScore:winners.reduce((s,p)=>s+p[2]+p[3],0)/winners.length,
         leagueUndefeated:SCHOOLS.filter(t=>G.std[t.n][2]===12).length,
         leagueWalkOns:teamStats.filter(p=>p.walkOn).length,
+        nationalStars:RECRUIT_TIERS.map(stars=>({stars,generated:G.rec.filter(r=>r.stars===stars).length,signed:G.rec.filter(r=>r.stars===stars&&r.committedTo).length})),
+        recruitingClasses:classTable(true).map(c=>({team:c.x.n,rank:c.rank,prestige:prestige(c.x),strength:recruitingStrength(c.x),signees:c.n,fiveStars:c.s5,fourStars:c.s4,threeStars:c.s3,twoStars:c.s2,unranked:c.s0,points:c.pts})),
+        knownRosterStars:RECRUIT_TIERS.map(stars=>({stars,count:teamStats.filter(p=>p.stars===stars).length})),
+        freshmenByStars:RECRUIT_TIERS.map(stars=>{
+          const p=teamStats.filter(p=>p.stars===stars&&p.seasonsUsed===0);
+          return {stars,count:p.length,avg:p.length?p.reduce((s,x)=>s+x.ovr,0)/p.length:0};
+        }),
+        startersByStars:RECRUIT_TIERS.map(stars=>{
+          const p=SCHOOLS.flatMap(t=>POS.flatMap(pos=>starters(pos,G.rosters[t.n]))).filter(p=>p.stars===stars);
+          return {stars,count:p.length,avg:p.length?p.reduce((s,x)=>s+x.ovr,0)/p.length:0,elite:p.filter(x=>x.ovr>=85).length};
+        }),
+        leagueStarterRatings: {avg:SCHOOLS.reduce((sum,t)=>sum+POS.flatMap(pos=>starters(pos,G.rosters[t.n])).reduce((s,p)=>s+p.ovr,0),0)/(SCHOOLS.length*POS.reduce((sum,pos)=>sum+N[pos],0))},
         unsignedProspects:G.rec.filter(r=>!r.committedTo).length,
         leaguePositions:POS.map(pos=>{
           const counts=Object.values(G.rosters).map(roster=>roster.filter(p=>p.pos===pos).length), target=ROSTER_SIZES[pos];
