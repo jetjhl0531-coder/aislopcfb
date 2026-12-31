@@ -6,20 +6,42 @@
         return active.length ? cl(active.reduce((a, x) => a + x.m, 0) / active.length) : 0;
       };
       const morale = () => rosterMorale(G.players);
-      function teamPower(team) {
-        const managed = team.n === school().n,
-          roster = managed ? G.players : G.rosters?.[team.n];
-        if (!Array.isArray(roster)) return prestige(team);
-        const grades = POS.map((pos) => positionRating(pos, roster));
-        return cl(grades.reduce((a, b) => a + b, 0) / POS.length * 0.7 +
-          ratings(managed ? G.coach : team.coach).game * 0.3 +
-          (rosterMorale(roster) - 60) / 8 +
-          (managed ? (G.trust - 60) / 12 +
-            (boost('OC', 70, 8) + boost('DC', 70, 8)) / 2 : 0));
+      // All schools get the same staff model. A hired human coordinator
+      // replaces the assumed staff rating rather than stacking a free bonus.
+      const coordinatorRating = (team,role,coach=ratings(team.n===school().n?G.coach:team.coach)) =>
+        team.n===school().n && G.staff?.[role] ? G.staff[role].r :
+          Math.max(55,Math.min(90,70+(coach.game-70)*.5));
+      const coordinatorDevelopment = (team,role) =>
+        Math.max(0,Math.min(1,Math.round((coordinatorRating(team,role)-75)/15)));
+      const HOME_FIELD_POINTS=2.5, WIN_VARIANCE=9;
+      function teamPowerBreakdown(team) {
+        const managed=team.n===school().n, roster=managed?G.players:G.rosters?.[team.n];
+        if(!Array.isArray(roster))return {power:prestige(team)};
+        const coach=ratings(managed?G.coach:team.coach);
+        // Lineup slots, rather than giving the seven position groups equal
+        // weight; QB counts three times. The next unit matters for depth.
+        let starterSum=0,depthSum=0,weight=0;
+        for(const pos of POS) {
+          const n=N[pos], w=pos==='QB'?3:n;
+          const healthy=roster.filter(x=>x.pos===pos&&eligible(x)&&!x.out);
+          const grade=unit=>(unit.reduce((sum,x)=>sum+x.ovr,0)+(n-unit.length)*50)/n;
+          starterSum+=w*grade(healthy.slice(0,n));
+          depthSum+=w*grade(healthy.slice(n,2*n));
+          weight+=w;
+        }
+        const starters=starterSum/weight, depth=depthSum/weight,
+          rosterRating=.82*starters+.18*depth,
+          coordinator=(coordinatorRating(team,'OC',coach)+coordinatorRating(team,'DC',coach))/2,
+          staffEffect=(coordinator-70)*.08,
+          moraleEffect=(rosterMorale(roster)-65)*.06,
+          trustEffect=((managed?G.trust:70)-70)*.04;
+        return {starters,depth,rosterRating,coach:coach.game,coordinator,staffEffect,moraleEffect,trustEffect,
+          power:cl(.8*rosterRating+.2*coach.game+staffEffect+moraleEffect+trustEffect)};
       }
+      const teamPower=team=>teamPowerBreakdown(team).power;
       const power = () => teamPower(school());
-      const winChance = (a, b, homeEdge = 0) =>
-        1 / (1 + Math.exp(-(teamPower(a) - teamPower(b) + homeEdge) / 8));
+      const powerWinChance=(a,b,homeEdge=0)=>1/(1+Math.exp(-(a-b+homeEdge)/WIN_VARIANCE));
+      const winChance = (a,b,homeEdge=0)=>powerWinChance(teamPower(a),teamPower(b),homeEdge);
       const beat = (a, b, homeEdge = 0) => Math.random() < winChance(a, b, homeEdge);
 
       // Simulate regular-season results and generate recaps, news, and injuries.
@@ -33,7 +55,7 @@
           upsets = [], leftovers = [];
         function game(a, b) {
           const aPower = teamPower(a), bPower = teamPower(b),
-            chance = 1/(1+Math.exp(-(aPower-bPower+3)/8)), aWon = Math.random()<chance, win = aWon ? a : b, lose = aWon ? b : a,
+            chance = powerWinChance(aPower,bPower,HOME_FIELD_POINTS), aWon = Math.random()<chance, win = aWon ? a : b, lose = aWon ? b : a,
             isConf = CONF[a.n] !== 'Independent' && CONF[a.n] === CONF[b.n];
           mark(win.n, true, isConf);
           mark(lose.n, false, isConf);
@@ -161,7 +183,7 @@
             SCHOOLS.find((s) => s.n === oppName) || pick(field().filter((x) => x.n !== school().n)),
           fixture=scheduledGame(school().n),
           home = !po && (fixture ? fixture[0]===school().n : G.week % 2);
-        let chance=winChance(school(),opp,po?0:home?3:-3),
+        let chance=winChance(school(),opp,po?0:home?HOME_FIELD_POINTS:-HOME_FIELD_POINTS),
           win = Math.random()<chance,
           a = R(20, 38),
           b = Math.max(3, a - R(1, 17));

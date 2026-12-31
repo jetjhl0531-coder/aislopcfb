@@ -326,7 +326,8 @@
         let gone = players.filter((x) => canReturn(x) && x.m < 35),
           left = gone.map((x) => x.n + ' (' + WHY[x.w] + ')'),
           staying = players.filter((x) => eligible(x) && !gone.includes(x));
-        const previousStarters=new Set(POS.flatMap(pos=>starters(pos,players)));
+        const previousStarters=new Set(POS.flatMap(pos=>starters(pos,players))),
+          ocDevelopment=coordinatorDevelopment(team,'OC'),dcDevelopment=coordinatorDevelopment(team,'DC');
         staying.forEach((x) => {
           x.priorOvr=x.ovr;
           x.returningStarter=previousStarters.has(x)?1:0;
@@ -341,7 +342,7 @@
             99,
             x.ovr +
               annualDevelopment(dev,x.growth) +
-              (team.n === school().n ? Math.max(0, boost(['QB', 'RB', 'WR', 'OL'].includes(x.pos) ? 'OC' : 'DC', 68, 9)) : 0),
+              (['QB','RB','WR','OL'].includes(x.pos)?ocDevelopment:dcDevelopment),
           );
         });
         let eligiblePlayers = staying.filter(eligible),

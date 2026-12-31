@@ -8,8 +8,13 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scriptPaths = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(m => m[1]);
 const scripts = scriptPaths.map(file => new vm.Script(fs.readFileSync(path.resolve(root, file), 'utf8'), { filename: file }));
+// Offline-only instrumentation: defer serialization until G.done and skip
+// UI rendering. Real season-end saves still use the exact production serializer.
+const headlessScripts=scriptPaths.map((file,i)=>path.normalize(file)==='js/core/save.js'
+  ? new vm.Script(fs.readFileSync(path.resolve(root,file),'utf8').replace('const serializeSave =','let serializeSave ='),{filename:file})
+  : scripts[i]);
 
-async function game(storage = {}, { seed = 123456789, readData = url => JSON.parse(fs.readFileSync(path.resolve(root, url), 'utf8')) } = {}) {
+async function game(storage = {}, { seed = 123456789, headless=false, readData = url => JSON.parse(fs.readFileSync(path.resolve(root, url), 'utf8')) } = {}) {
   const app = { innerHTML: '' };
   const fetched = [];
   const context = vm.createContext({
@@ -31,12 +36,13 @@ async function game(storage = {}, { seed = 123456789, readData = url => JSON.par
   vm.runInContext("let testSeed = " + (seed >>> 0) + "; Math.random = () => ((testSeed = (Math.imul(testSeed, 1664525) + 1013904223) >>> 0) / 4294967296);", context);
   // Load each classic script in the same global context and in the exact order
   // used by GitHub Pages. Await the final asynchronous boot script.
-  for (const script of scripts) await script.runInContext(context);
+  for (const script of headless?headlessScripts:scripts) await script.runInContext(context);
+  if(headless)vm.runInContext('var productionSerialize=serializeSave;serializeSave=g=>g?.done?productionSerialize(g):"";render=()=>{renderRanks=null;};',context);
   return { run: expression => vm.runInContext(expression, context), app, storage, context, fetched };
 }
 
-async function fresh(team = 'Ohio State', seed = 123456789) {
-  const g = await game({}, { seed });
+async function fresh(team = 'Ohio State', seed = 123456789, options={}) {
+  const g = await game({}, { seed,...options });
   g.run(`start(SCHOOLS.findIndex(x => x.n === ${JSON.stringify(team)}));`);
   return g;
 }

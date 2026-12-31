@@ -190,6 +190,41 @@ RECENTLY IMPLEMENTED
   separately review the managed team power advantage and annual recruiting
   strength progression, with additional random seeds.
 
+- Shared team-power recalibration: healthy starters and second-unit depth
+  are weighted by lineup slots (with extra QB weight), head-coach game
+  rating is 20% of base power, and the same coordinator proxy applies to
+  CPU and managed schools unless a coordinator is hired. Staff/trust/morale
+  effects are bounded; coordinator development is shared. One win model
+  (scale 9, 2.5 regular-season home points) drives both sides, goal-setting
+  and game previews. No roster ratings or saved reputations are reset.
+- Slower prestige and recruiting-strength progression: ordinary annual
+  changes bounded at two, national champions can gain three. Positive
+  gains taper above 85. Recruiting strength uses class points per signee,
+  shrinks small classes toward prestige, and adds modest postseason bonuses.
+  Legacy saves retain existing values and save validation accepts older
+  four-point historical changes.
+- Added a resumable 350-season matrix runner (seven schools, five seeds,
+  ten seasons), with source fingerprint, bounded worker count, atomic
+  progress, and per-run/aggregate results. Tracks power components,
+  regular-season home/upset rates, recruiting concentration, playoffs,
+  national titles and firings. Ordinary and headless seeded results are
+  compared in regression tests.
+  Completed the full matrix (350 seasons, 297,850 games): mean 7.15
+  managed regular-season wins vs 7.19 expected; home win rate 56.21%,
+  underdog win rate 35.56%, underdogs with 25% or lower win probability
+  won 17.60%. No empty managed classes or league position-season instances
+  below two-deep scholarships; average managed signees 20.23, walk-ons
+  4.97. Average 8.43 schools at 90+ recruiting strength and none at 99.
+  Illinois across 50 seasons: 6.54 regular wins, 11 playoffs, zero titles,
+  average class rank 28.12, final average recruiting strength 79.8.
+  Georgia won 65 of 350 league championships, Oregon 46 and Miami 44;
+  top ten recruiting classes signed 67.09% of five-stars. Boise State
+  averaged rank 17.5 despite lower initial prestige; investigate schedule
+  strength, conference/recruiting access, top-end concentration and the
+  absence of GM firings across the full matrix. These are seed-controlled
+  gameplay experiments, not real-world calibration. Existing CPU staff
+  are a coach-based proxy, not a new AI hiring or management system.
+
 PLANNED (NOT IMPLEMENTED)
 
 Architecture phase 2 (incremental, before major additions when practical):

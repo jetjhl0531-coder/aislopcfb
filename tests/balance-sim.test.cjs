@@ -62,3 +62,17 @@ test('balance runner completes a seeded season and reports actual spending and s
   assert.equal(report.signees,row.signees);
   assert.equal(report.wins,row.wins);
 });
+
+test('headless dynasty mode matches normal browser-script results and season-end save size', {timeout:120000}, async()=>{
+  const c={team:'Illinois',seasons:1,seed:987654321};
+  const normal=await simulate(c),headless=await simulate({...c,headless:true});
+  assert.deepEqual(headless,normal);
+});
+
+test('matrix configuration covers seven programs and five distinct seeds',()=>{
+  const {options:matrixOptions,TEAMS,SEEDS,summary}=require('../scripts/balance-matrix.cjs');
+  assert.equal(new Set(TEAMS).size,7);assert.equal(new Set(SEEDS).size,5);
+  assert.equal(TEAMS.length*SEEDS.length*matrixOptions([]).seasons,350);
+  assert.throws(()=>matrixOptions(['--jobs','0']));
+  assert.equal(summary([],350,0).seasons,0);
+});

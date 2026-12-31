@@ -139,9 +139,22 @@ GM is fired, the runner records the dismissal but continues the same school
 in a deliberately counterfactual scenario to preserve the selected horizon.
 This does not change the game's firing rules or browser saves.
 
+Run the larger seeded matrix (seven schools, five seeds, ten seasons each):
+```bash
+node scripts/balance-matrix.cjs --jobs 4 --output-dir ../balance-matrix-results
+```
+This defaults to 350 seasons and writes full per-run JSON, atomic per-season
+progress, and a summary of completed cells. Restart the same command to skip
+completed runs; incomplete cells restart from their seed. A source fingerprint
+prevents resuming an output directory with different code/configuration.
+The offline headless mode skips rendering and defers saving until season end;
+the real serializer and reload remain in use and a seeded parity test
+compares headless and ordinary results.
+
 The JSON report includes regular-season and career results, playoff seeds,
 national champions, class ranks, star counts, prestige, recruiting strength,
-team power, job security, action spending and roster/save-size metrics,
+team power and its components, job security, action spending, home wins,
+underdog wins and expected managed regular-season wins, roster/save-size metrics,
 including national positional supply and projected vacancies, team depth
 surpluses/shortages, league walk-ons and unsigned prospects. These
 are seeded experiments, not forecasts. Run different teams and seeds before
@@ -191,7 +204,10 @@ import buttons to move one.
   This is a gameplay calibration, not an official recruiting ranking; the
   old summed-class index no longer determines the starting rating.
   After each season, actual recruiting class rankings and playoff success
-  change every school's strength by up to four points. Prestige and recruiting
+  change every school's strength by up to two points (three for a national
+  champion), with diminishing positive gains near the upper end. Signing
+  quality uses points per signee rather than total class volume and is
+  blended with prestige; small classes carry less evidence. Prestige and recruiting
   strength together affect initial recruit interest, weekly rival interest,
   CPU recruiting assignments and the projected quality of future classes.
 - Coach names are real; generated players, ratings, events, and game results
@@ -297,11 +313,15 @@ import buttons to move one.
 - Play a 12-game regular season one week at a time. Each week provides action
   points for recruiting and program management, and may bring an event or
   injury.
-- All programs use their healthy starters at each position, player morale,
-  and head coach to determine team power. Your staff and coach relationship
-  also contribute. A missing starter is rated at 50; injuries, development and
-  recruiting change power over time. Games use the same win probability model,
-  with a small home-field advantage in the regular season.
+- All programs use the same team-power formula: 80% roster (healthy starters
+  82%, second unit 18%, weighted by lineup size with extra QB weight) and 20%
+  head-coach game rating, plus small staff, morale and relationship effects.
+  Missing lineup slots are rated at 50. CPU and unhired managed coordinators
+  use the same coach-based proxy; a hired coordinator replaces it. CPU trust
+  is neutral at 70 and managed trust has a small bounded effect. Coordinator
+  development bonuses use the same rules for both. Regular home field is
+  2.5 power points; all games, previews and goals use the same logistic model
+  (scale 9) and postseason games have neutral sites.
 - All schools share one 12-week schedule with no repeat regular-season
   opponents, six home and six away games, protected rivalries, and balanced
   conference home/away splits. The game's 2027 alignment uses nine SEC,
@@ -329,7 +349,9 @@ import buttons to move one.
 - Program prestige starts at its original school rating. Each offseason,
   every school's prestige changes based on its win percentage relative to
   expectations, regular-season conference finishes, playoff qualification and a national title.
-  Changes are capped at four points per year, within a range of 35 to 99.
+  Ordinary changes are capped at two points per year, with up to three for
+  a national champion and diminishing positive growth above 85; ratings
+  remain within 35 to 99.
   Prestige influences recruiting, NIL and staff budgets, goals, and the
   coaching carousel. The Programs screen displays current prestige, the
   latest annual changes, recruiting strength and team power for every school.

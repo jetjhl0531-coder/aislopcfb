@@ -109,7 +109,7 @@
         const po=G.week>12, name=po?nextPlayoffOpp():G.sched[G.week-1],opp=schoolByName(name);
         if(!opp) return '';
         const fixture=scheduledGame(school().n),home=!po&&(fixture?fixture[0]===school().n:G.week%2);
-        const chance=winChance(school(),opp,po?0:home?3:-3), r=G.std[name];
+        const chance=winChance(school(),opp,po?0:home?HOME_FIELD_POINTS:-HOME_FIELD_POINTS), r=G.std[name];
         const playoff=(G.postseason||[]).filter(x=>x[0]>0&&(x[1]===name||x[2]===name));
         const pw=playoff.filter(x=>x[x[3]>x[4]?1:2]===name).length;
         return '<div class="c preview"><div class="row"><b>'+ (po?'Playoff round '+G.bracket.round+' · Neutral site':

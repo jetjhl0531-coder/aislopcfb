@@ -6,11 +6,12 @@ const {fresh, game} = require('../tests/helpers.cjs');
 const {BALANCED_BUDGET,balancedWeek} = require('./balance-policy.cjs');
 
 function options(args) {
-  const config = {team:'Ohio State', seasons:20, seed:987654321, output:null};
+  const config = {team:'Ohio State', seasons:20, seed:987654321, output:null, headless:false, checkpoint:null};
   for(let i=0;i<args.length;i+=2) {
     const key=args[i].slice(2), value=args[i+1];
     if(!args[i].startsWith('--')||!Object.hasOwn(config,key)||value===undefined) throw Error('Unknown or missing argument: '+args[i]);
-    config[key]=['seasons','seed'].includes(key)?Number(value):value;
+    if(key==='headless'&&!['true','false'].includes(value))throw Error('headless must be true or false');
+    config[key]=['seasons','seed'].includes(key)?Number(value):key==='headless'?value==='true':value;
   }
   if(!Number.isInteger(config.seasons)||config.seasons<1||config.seasons>100)throw Error('Seasons must be between 1 and 100.');
   if(!Number.isInteger(config.seed)||config.seed<0||config.seed>0xffffffff)throw Error('Seed must be an unsigned 32-bit integer.');
@@ -23,13 +24,14 @@ async function simulate(config, onSeason=()=>{}) {
   const budgets=BALANCED_BUDGET;
   const probe=await game({}, {seed:config.seed});
   if(!probe.run(`SCHOOLS.some(t=>t.n===${JSON.stringify(config.team)})`))throw Error('Unknown school: '+config.team);
-  let g=await fresh(config.team,config.seed), results=[];
+  let g=await fresh(config.team,config.seed,{headless:!!config.headless}), results=[];
   for(let offset=0;offset<config.seasons;offset++){
     const {run,storage}=g, year=run('G.year');
     const opening=data(run,`(()=>{
       const demand=nationalPositionDemand();
       return {prestige:prestige(school()), recruitment:recruitingStrength(school()), power:teamPower(school()),
-        coach:G.coach, goal:goal(),
+        coach:G.coach, goal:goal(),powerBreakdown:teamPowerBreakdown(school()),
+        leaguePower: SCHOOLS.map(t=>teamPower(t)).sort((a,b)=>a-b),
         leagueMeanRating:Object.values(G.rosters).flat().reduce((s,p)=>s+p.ovr,0)/(SCHOOLS.length*ROSTER_LIMIT),
         leagueWalkOns:Object.values(G.rosters).flat().filter(p=>p.walkOn).length,
         prospectCount:G.rec.length,classVacancies:nationalClassDemand(),
@@ -40,6 +42,7 @@ async function simulate(config, onSeason=()=>{}) {
     opening.managedNeeds=data(run,`POS.map(pos=>({position:pos,...positionNeeds()[pos],
       board:G.rec.filter(r=>r.t&&r.pos===pos&&!r.st&&!r.ni).length}))`);
     let recAP=0, managementAP=0, eventAP=0, regularWeeks=0;
+    const outcomes={games:0,homeWins:0,underdogGames:0,upsets:0,strongUnderdogGames:0,strongUpsets:0,expectedManagedWins:0};
     for(let guard=0; !run('G.done')&&guard<25;guard++){
       let before=run('G.ap');
       run('if(G.event){const i=G.event.o.findIndex(([,e])=>G.nil+(e.nil||0)>=0&&G.ap+(e.ap||0)>=0);if(i<0)throw Error("No affordable event");choose(i)}');
@@ -51,7 +54,21 @@ async function simulate(config, onSeason=()=>{}) {
         recAP+=spent.recAP;
         assert.ok(run('G.ap>=0&&G.nil>=0&&boardCount()<=BOARD_LIMIT&&G.rec.filter(r=>r.of).length<=40'),`resource limit: ${year}`);
       }
+      const isRegular=run('G.week<=12'), week=run('G.week');
+      const forecast=isRegular?data(run,`G.leagueSchedule[G.week-1].map(([a,b])=>[a,b,winChance(schoolByName(a),schoolByName(b),HOME_FIELD_POINTS)])`):[];
       run('play()');
+      if(isRegular){
+        const games=data(run,`G.results[${week-1}]`), index=new Map(games.map(g=>[g[0]+'|'+g[1],g]));
+        for(const [a,b,p] of forecast){
+          const game=index.get(a+'|'+b);
+          assert.ok(game,'missing forecast game');
+          const homeWon=game[2]>game[3], underdog=p<.5?homeWon:!homeWon;
+          outcomes.games++;outcomes.homeWins+=Number(homeWon);
+          if(p!==.5){outcomes.underdogGames++;outcomes.upsets+=Number(underdog);}
+          if(Math.min(p,1-p)<=.25){outcomes.strongUnderdogGames++;outcomes.strongUpsets+=Number(underdog);}
+          if(a===config.team||b===config.team)outcomes.expectedManagedWins+=a===config.team?p:1-p;
+        }
+      }
     }
     assert.ok(run('G.done'),`season did not finish: ${year}`);
     assert.equal(regularWeeks,12);
@@ -102,12 +119,19 @@ async function simulate(config, onSeason=()=>{}) {
         })};
     })()`);
     assert.equal(run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),row.signees);
-    Object.assign(row,{opening,recAP,managementAP,eventAP,saveBytes:Buffer.byteLength(storage.warroom2)});
+    Object.assign(row,{opening,recAP,managementAP,eventAP,outcomes,saveBytes:Buffer.byteLength(storage.warroom2)});
     results.push(row);
     onSeason(row);
+    // Atomic per-season progress is for inspection, not resuming from a
+    // partial season. Completed matrix cells can be resumed separately.
+    if(config.checkpoint){
+      const tmp=config.checkpoint+'.tmp';
+      fs.writeFileSync(tmp,JSON.stringify({team:config.team,seed:config.seed,seasons:results},null,2)+'\n');
+      fs.renameSync(tmp,config.checkpoint);
+    }
     // Restore the exact season-end save, and explicitly keep the same school
     // in this experimental counterfactual if fired (record the firing above).
-    g=await game({warroom2:storage.warroom2},{seed:(config.seed+year)>>>0});
+    g=await game({warroom2:storage.warroom2},{seed:(config.seed+year)>>>0,headless:!!config.headless});
     assert.equal(g.run('G?.year'),year);
     assert.equal(g.run('G?.done'),true);
     assert.equal(g.run('classFor(school().n).length'),row.signees);
@@ -130,7 +154,7 @@ function summarize(run) {
 
 async function main(){
   if(process.argv.includes('--help')) {
-    console.log('node scripts/balance-sim.cjs [--team "Ohio State"] [--seasons 20] [--seed 987654321] [--output report.json]');
+    console.log('node scripts/balance-sim.cjs [--team "Ohio State"] [--seasons 20] [--seed 987654321] [--output report.json] [--headless true] [--checkpoint progress.json]');
     return;
   }
   const config=options(process.argv.slice(2));

@@ -32,10 +32,10 @@ test('prestige changes for every program, persists in saves, and resets in a new
     G.champs = {[CONF[weak.n]]:weak.n};
     G.bracket = {seeds:[weak.n],champ:weak.n};
     updatePrestige();`);
-  assert.equal(run('prestige(weak) - baselineWeak'), 4);
-  assert.equal(run('prestige(strong) - baselineStrong'), -4);
+  assert.equal(run('prestige(weak) - baselineWeak'), 3);
+  assert.equal(run('prestige(strong) - baselineStrong'), -2);
   assert.ok(run('prestige(school()) > original'));
-  assert.equal(run('SCHOOLS.every(x => Math.abs(G.prestigeChanges[x.n]) <= 4 && prestige(x) >= 35 && prestige(x) <= 99)'), true);
+  assert.equal(run('SCHOOLS.every(x => Math.abs(G.prestigeChanges[x.n]) <= 3 && prestige(x) >= 35 && prestige(x) <= 99)'), true);
   assert.equal(run('var snapshot=JSON.stringify(G.prestige); updatePrestige(); snapshot === JSON.stringify(G.prestige)'), true);
   assert.equal(run('programsPage().includes("Program rankings")'), true);
   // Save a real bracket state; old saves with no prestige fields initialize at baseline.
@@ -59,7 +59,7 @@ test('recruiting strength reflects signing-day class and playoff outcomes, and m
     G.bracket={seeds:[rebuild.n],r4:[[rebuild.n,elite.n]],champ:rebuild.n};
     updateRecruitingStrength();`);
   assert.equal(run('classTable(true)[0].x.n'), run('rebuild.n'));
-  assert.equal(run('recruitingStrength(rebuild)'), Math.min(99, initial+4));
+  assert.equal(run('recruitingStrength(rebuild)'), Math.min(99, initial+3));
   assert.equal(run('var rs=JSON.stringify(G.recruitStrength); updateRecruitingStrength(); JSON.stringify(G.recruitStrength)===rs'), true);
   run('G.recruitStrength[rebuild.n]=40; var lowAppeal=recruitingAppeal(rebuild), lowFive=recruitingWeights(rebuild)[0]; G.recruitStrength[rebuild.n]=90;');
   assert.ok(run('recruitingAppeal(rebuild)>lowAppeal && recruitingWeights(rebuild)[0]>lowFive'));
@@ -127,4 +127,40 @@ test('initial recruiting strength is quality and prestige based for every school
       && initialRecruitingStrength(t,[1,NaN,1,5])===77
       && initialRecruitingStrength({n:'Test',p:60},[1,1,0,0])<initialRecruitingStrength({n:'Test',p:60},[1,12,0,0]);
   })()`));
+});
+
+test('managed and CPU power match with identical roster, coach, default staff and neutral trust', async()=>{
+  const {run}=await fresh('Illinois');
+  run(`var a=school(), b=schoolByName('Iowa');
+    b.coach=G.coach;G.rosters[b.n]=G.players.map(p=>({...p}));
+    G.trust=70;G.staff={};
+    var neutral=teamPowerBreakdown(a);`);
+  assert.equal(run('teamPower(a)'),run('teamPower(b)'));
+  assert.equal(run('coordinatorDevelopment(a,"OC")'),run('coordinatorDevelopment(b,"OC")'));
+  run('G.trust=100;G.staff.OC={r:99};G.staff.DC={r:99}');
+  assert.ok(run('teamPower(a)-teamPower(b)<=4'));
+  assert.ok(run('teamPower(a)>=neutral.power'));
+});
+
+test('healthy depth affects power separately from starters and injury loss is measurable',async()=>{
+  const {run}=await fresh('Illinois');
+  run(`var team=school(), group=G.players.filter(p=>p.pos==='QB');
+    group.forEach((p,i)=>{p.ovr=i===0?90:55;p.out=0;});
+    var shallow=teamPowerBreakdown(team);
+    group[1].ovr=85;var deep=teamPowerBreakdown(team);
+    group[0].out=1;var hurt=teamPowerBreakdown(team);`);
+  assert.ok(run('deep.starters===shallow.starters&&deep.depth>shallow.depth&&deep.rosterRating>shallow.rosterRating'));
+  assert.ok(run('hurt.starters<deep.starters&&hurt.rosterRating<deep.rosterRating'));
+  assert.ok(run('powerWinChance(80,80,HOME_FIELD_POINTS)>.55&&powerWinChance(80,80,HOME_FIELD_POINTS)<.6'));
+  assert.ok(run('powerWinChance(90,80)>.7&&powerWinChance(90,80)<.8'));
+});
+
+test('reputation gains taper at elite ratings and ordinary seasons cannot add more than two',async()=>{
+  const {run}=await game();
+  assert.equal(run('reputationStep(75,10)'),77);
+  assert.equal(run('reputationStep(75,10,true)'),78);
+  assert.equal(run('reputationStep(95,3,true)'),96);
+  assert.equal(run('reputationStep(95,-10)'),93);
+  assert.equal(run('reputationStep(99,10,true)'),99);
+  assert.equal(run('reputationStep(35,-10)'),35);
 });

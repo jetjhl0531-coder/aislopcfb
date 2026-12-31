@@ -66,7 +66,7 @@
       function seasonExpectation() {
         const expected = G.leagueSchedule.reduce((sum, week) => {
           const [h, a] = week.find((pair) => pair.includes(school().n));
-          return sum + winChance(school(), schoolByName(h === school().n ? a : h), h === school().n ? 3 : -3);
+          return sum + winChance(school(), schoolByName(h === school().n ? a : h), h === school().n ? HOME_FIELD_POINTS : -HOME_FIELD_POINTS);
         }, 0);
         return Math.max(2, Math.min(11, Math.round(expected * .75 + (2 + (prestige(school()) - 35) / 9) * .25)));
       }
