@@ -1,472 +1,155 @@
-War Room - Development Roadmap
+WAR ROOM - ACTIVE DEVELOPMENT ROADMAP
+Updated: 2026-12-31
 
-RECENTLY IMPLEMENTED
+This is the current work list. Items below distinguish existing behavior from
+remaining work. Detailed implementation notes, historical simulation results
+and the earlier roadmap are preserved in docs/DEVELOPMENT_HISTORY.txt.
+Update this file after each feature or balance pass; archive superseded
+diagnostics with their sample sizes and assumptions rather than losing them.
 
-- Header cleanup: program ratings and coach details moved to a Program &
-  coaching card below Overview links and season review; Home and theme
-  controls share a footer, leaving gameplay resources and navigation at top.
+NEXT UP: PLAYER AND TEAM STATISTICS
+Status: planned; recap text exists, but individual season/career statistics
+and consistent game box scores are not yet modeled.
+- Generate ratings-driven, position-aware performances for both teams from
+  each actual game result. Store box scores, playing time and season/career
+  totals. Preserve player IDs through development, transfer and graduation.
+- Add clickable game/player stat views, national and conference leaders,
+  school records and performance-based award comparisons.
+- Validate score/box-score consistency, statistical distributions, eligibility,
+  roster changes, save/reload and ten-season performance.
+- Make later development, recruiting, morale, awards and game recaps consume
+  these recorded results rather than disconnected performance descriptions.
 
-- Management interface expansion: sticky navigation/AP/NIL, overview metrics
-  and priority tasks, sortable tables, original school-colored monograms,
-  board battle colors/grouping, recruiting alerts, two-prospect and two-player
-  comparison, locally remembered filters, simulation progress, responsive
-  field/list depth chart, and weekly categorized news with playoff outlook.
-- Program trajectory records actual all-school season records, final class
-  ranks and playoff qualification from the first newly completed season.
-  Validated optional history is compatible with older saves; no fabricated
-  historical seasons or gameplay balance changes.
-- Follow-up: verify desktop/mobile browser layout and consider official school
-  logo assets if licensed or supplied by the user.
+FEATURE ROADMAP (RECOMMENDED ORDER)
 
-- Recruiting interface cleanup: grouped in-season navigation, compact game
-  strip, prospect lists with 15 per page, a dedicated Needs view, optional
-  advanced filters, board status filtering, quick calls/offers/scouting and
-  expandable full recruiting actions. Auto-assign is compact; the multi-week
-  Auto recruit switch and detailed game preview live on Overview. Gameplay,
-  action prices, recruiting policy and save format are unchanged.
-  Follow-up: real-browser desktop/mobile visual review and usability feedback.
+1. Player attributes, scouting and development [PARTIAL]
+   Existing: overall/position ratings, development modifiers, recruit upside,
+   scouting, positional needs and offseason rating changes.
+   Remaining: position-specific attributes, physical traits, scouting
+   uncertainty and progressive discovery, training choices and individual
+   development histories. Track starter conversion and multi-year class impact.
 
-- Recruiting timeline rebalance: removed the universal Week 5 commitment
-  event. Stable prospect decision windows spread across Weeks 1–12 and
-  signing day, with a small early cohort and roughly 20% scheduled to wait
-  until signing day. CPU class pacing now builds gradually; no late playoff
-  recruiting rounds give finalists extra weekly decisions. Current offers
-  need real contact; neglect weakens interest and near-term decisions require
-  a follow-up in the current or prior week. Rival results and closing pressure
-  affect interest. Auto-assign prioritizes impending decisions and stale
-  offers rather than stopping after building a large early lead.
-- Decision windows are visible on cards/profiles and filterable; board sort
-  includes decision timing. Withdraw outstanding offers with an interest
-  penalty, no NIL refund, and no AP charge; offers lost to CPU schools release
-  capacity. Existing commitments and save compatibility are preserved.
-- Paired 14-season (seven schools, two seeds per build) comparison using the
-  same browser auto-recruit policy: managed commitments through Week 5
-  fell from 93.5% to 27.2%; Week 9 onward or signing day rose from 3.1% to
-  46.8%. Average managed signees 18.57 -> 17.86; national signees
-  3365.43 -> 3367.29; elite top-ten class share 37.7% -> 37.4%. Late
-  recruiting AP use improved; stronger continued competition is intentional.
-  These are simulated tuning results, not actual college recruiting rates.
-  All 133 regression tests passed, including the ten-season dynasty test
-  (largest save 2,821,362 bytes). Seven final UI tests also passed.
-  Future work: optional verbal decommitments, detailed CPU offer histories,
-  visits and competing NIL, and separately modeled early/regular signing dates.
+2. Team identity and coaching schemes [PLANNED]
+   Add offensive/defensive schemes, play style, player fit and coaching
+   tendencies; connect them to game outcomes, development and recruiting.
+   Keep the overall ratings and shared power model as a migration baseline.
 
-- Weekly class movement and commitment history: retain actual national class
-  ranks after each played week, show changes from the prior ranking, and
-  browse this season's commitments by week, school or signing day. Older
-  saves begin tracking movement from the first newly processed week.
-- Separate recruiting watchlist: unlimited within the existing prospect pool,
-  with no action-point, board-space, scholarship or interest effects. Watches
-  persist on save/reload and reset with the next recruiting class.
-- Projected next-season two-deep: eligible returners, likely transfer
-  departures, scholarship commits and retained walk-on estimates. No hidden
-  recruit upside or deterministic freshman rating is revealed. Current depth
-  now shows offseason rating changes; development view summarizes gains.
-- Programs subviews: conference strength ranks by average current team power,
-  with average prestige/recruiting strength, nonconference record and ranked
-  team count. Program trajectory records baseline and end-of-season prestige
-  and recruiting strength for every school, including career job changes.
-  Existing careers begin at known ratings rather than fabricated past data.
-- Optional auto recruiting when simulating the regular season or rest of
-  season: refresh inactive board targets, fill available slots and use the
-  existing scouting-aware auto-assign policy up to 14 available actions per
-  regular-season week. No automatic personnel management; off by default.
-  The default simulation remains unchanged. Stop after the current game
-  remains available.
-  Verified 127 regression tests, the extended ten-season history test
-  (largest save 2,816,643 bytes), and three seeded full-season auto-recruit
-  runs (Illinois, Ohio State, Kent State).
+3. Active CPU recruiting [PARTIAL]
+   Existing: weekly national fit-based commitments, positional/scholarship
+   checks, class pacing, competing interest and signing-day completion.
+   Remaining: actual CPU boards, AP allocation, offers, visits, rival actions,
+   alternative targets and persistent school budgets. All schools should use
+   the same competition rules, with appropriate resource differences.
+   Extend individual preferences, state/regional pipelines, relationship
+   history, playing-time opportunities, development and scheme fit.
 
-- Weekly national recruiting: all CPU schools now pursue and receive actual
-  commitments during each common regular-season week, with deterministic
-  prospect decision windows, staggered class pacing, school fit, modest
-  current-season form, and available scholarship/position limits. A genuinely
-  contested offered recruit can wait; unoffered board listings cannot block
-  competition. Signing day fills remaining openings with the same fit model.
-  Commits persist and are never reassigned. Class rankings and clickable
-  school classes are live, with commitment week or signing-day labels.
-  Existing saves retain their commits (older commitment dates are unknown).
-- Performance phase 1: one-pass recruiting class aggregation, indexed school
-  lookups, scoped recruiting vacancy snapshots, fewer repeated polls and
-  rankings, one-pass team power/health calculations, indexed schedule strength,
-  and recruiting-only reuse of packed roster data. Autosaves are still
-  immediate and maintain the existing JSON format. Ordinary saves rebuild
-  the roster snapshot; no storage migration or persistent calculation cache.
-  Added a repeatable diagnostic benchmark and live-recruiting regression
-  tests; the balance runner records national weekly and signing-day commits.
-  A 15-season/12,765-game paired sample across seven schools had 66.7% of
-  commitments before signing day, similar national class sizes (3,235 before,
-  3,238 after) and top-ten elite-prospect share (39.7% before, 40.3% after).
-  The three-run offline benchmark found class ranking 4.52 -> 0.14 ms,
-  league power 17.15 -> 9.01 ms, recruiting save 35.99 -> 24.43 ms, and
-  complete season 5.33 -> 4.16 seconds. Browser performance is not yet profiled.
-  The full 118-test suite passed, including the ten-season dynasty test.
+4. Competitive NIL [PARTIAL]
+   Existing: prospect-specific user NIL asks and payment actions.
+   Remaining: negotiable offers, competing CPU bids, budget opportunity cost
+   and multi-season obligations; financial and nonfinancial preferences must
+   both influence commitments. Analyze spending and unused balances.
 
-- Clickable player profiles from rosters and depth charts (game recap links and
-  individual game history are still planned).
-- Automatic recruiting board filling and action assignment.
-- Recruiting class rankings, smaller saves, and recruiting balance adjustments.
-- Correct playoff automatic bids, injury-aware starter selection, save import
-  validation, and automated regression tests.
-- Roster-based game power for all schools, including CPU recruiting and
-  development, injuries, coaching, and full postseason simulation.
-- Dynamic program prestige with annual changes based on season results and
-  postseason achievements.
-- Dynamic recruiting strength, replacing the old static recruiting index.
-  Recruiting class rankings and playoff success influence next year's strength
-  and recruiting competitiveness. Both ratings are visible on the Programs
-  screen, alongside team power.
-- A complete shared 12-game calendar for every school: conference-specific
-  game counts, protected rivalries, rotating matchups, six home and six away,
-  and balanced conference home/away splits. Weekly scores populate a single
-  record ledger. Conference standings use win percentage and head-to-head
-  when all tied schools played one another; common conference opponents, overall record and opponent win
-  rate break remaining ties. Ratings, standings and playoff links open team
-  records and schedules, including postseason results.
-- Calibrated player morale for human and CPU teams, reduced backup frustration,
-  injury-aware playing time promises, accurate transfer/graduation counts,
-  and preseason AD goals based on scheduled opponents and team strength.
-- Quality-of-life update: game previews with win probability, ranked team
-  labels, preseason and weekly Top 25 snapshots and rank movement, national
-  weekly/playoff scoreboards, color-coded results, roster sorting and
-  position filters, recruiting commitments and needs by position, returning
-  starters and offseason rating progression, stoppable regular-season/full
-  season simulation, and a persistent system/light/dark theme selector.
-- The 24-team playoff replaces conference championship games. Final
-  regular-season conference standings determine the automatic conference
-  qualifiers. Conference winner history and old title-game results are kept.
-- File structure refactor (phase 1): extracted the stylesheet, static
-  school/conference catalog, configuration loading, shared utilities and save
-  handling. Game systems and UI views now have their own files. All scripts
-  load in order on GitHub Pages, with no build step or change to save format
-  or simulation rules.
+5. Recruiting decisions, visits and consequences [PARTIAL]
+   Existing: staggered decision windows across weeks 1-12 and signing day,
+   contact freshness, offer withdrawal, offer limits, duplicate-offer/scout
+   rejection and per-prospect weekly coach/campus visit and pitch limits.
+   Remaining: scheduled visits, separate early/regular signing deadlines,
+   verbal decommitments/flips, credible promises and consequences. Do not
+   reintroduce the former universal commitment week or give playoff teams
+   extra recruiting rounds. Preserve existing action validation and cooldowns.
 
-- Unified game data: moved the school catalog, configuration loader and all
-  four JSON files into top-level data/. Updated script paths and regression
-  tests; configuration values and save format are unchanged.
+6. Transfer portal and retention [PARTIAL]
+   Existing: departures, eligible roster returners, portal reserve capacity,
+   positional fit and replacement checks, walk-on and scholarship handling.
+   Remaining: deeper player profiles, transfer preferences, CPU competition,
+   actual offers, recruiting windows, NIL commitments and real player
+   movement. Test an actively recruiting portal policy over multiple seasons.
 
-- Expanded regression coverage into independent system test files with a
-  shared deterministic harness. Added long-term dynasty, recruiting, roster,
-  finance, playoff, scheduling, UI-render and save-size checks and automatic
-  GitHub Actions testing on pushes and pull requests.
+7. Watch games and performance-driven management [PLANNED]
+   Add a drive-by-drive or play-by-play view with live clock and score, based
+   on the same game simulation that produces results and statistics.
+   Feed actual performances into recaps, development, morale, recruiting
+   and season reviews. Preserve fast-sim capability.
 
-- Ten-season dynasty test now recruits each regular-season week through the
-  existing auto-board and the shared 14 recruiting / 6 management policy;
-  verifies every signing class is
-  nonempty and incoming freshmen persist across saves.
+8. Advanced scheduling and conference rules [PARTIAL]
+   Existing: shared 12-game schedule, conference-specific counts, protected
+   rivalries, rotating matchups, balanced home/away, standings tiebreakers,
+   strength of schedule and 24-team playoff without conference title games.
+   Remaining: real calendar dates, bye weeks, future opponent contracts,
+   multi-year conference rotation, protected rivalry dates, conference-
+   specific full tiebreakers, realignment and more detailed schedule strength.
 
-- Added an offline seeded balance simulation runner using the sole balanced
-  preset (14 recruiting / 6 management). The ten-season regression shares
-  this policy. Includes season-by-season reports, real gameplay actions, and
-  short automated validation of the runner.
+9. Dynasty yearbook [PARTIAL]
+   Existing: prestige and recruiting strength trajectories, recorded season
+   records, class ranks, playoff appearances and conference winner history.
+   Remaining: browse past schedules/results, game box scores, full recruiting
+   class rosters, champions, award winners and player careers. Do not fabricate
+   missing history for existing saves.
 
-- National prospect pool now scales to 120% of projected class vacancies
-  (minimum 3,000, maximum 4,200), retaining the existing five- and four-star
-  totals and expanding the three-star pool. Updated save validation and tests.
-- National recruit position distribution now follows projected league-wide
-  vacancies (75%) and roster position shares (25%). CPU commitments and
-  signing-day selection account for real projected positional depth, including
-  existing commitments; existing saves retain their current prospect class.
-  Added regression checks for quotas and CPU positional limits. In nine
-  matched simulated seasons per version (three seasons each) (Ohio State, Illinois, Kent State),
-  the combined changes reduced average league-wide positional surplus from
-  836 to 2.7, and walk-ons from 2,064 to 587. The new pool averaged 3,194
-  prospects, with 71 unsigned and no empty school signing classes. These
-  are short seeded diagnostics, not guarantees for every dynasty.
+10. Coaching staffs [PARTIAL]
+    Existing: staff hiring, coaching attributes and shared CPU coordinator
+    proxy. Remaining: distinct school-specific CPU coordinators, staff
+    development, hires and departures; connect staff expertise to scheme fit
+    and recruiting without granting artificial managed-school advantages.
 
-- Recruiting realism: variable historical-style five-, four- and three-star
-  supply plus two-star/unranked prospects; appeal-sensitive school matching
-  with positional vacancies, geography and rival interest retained. Incoming
-  ability follows recruit rating with overlap, and scouted upside maps to
-  persistent development modifiers. Recruit cards show upside after scouting
-  in all recruit views. Class rankings, filters and legacy saves
-  support all tiers. The offline balanced audit measures talent concentration,
-  freshman ability, roster ratings and starter conversion.
-  Historical reference: 247Sports Composite data for 2017–2024, Table 2 in
-  https://www.andrew.cmu.edu/user/derdenge/NIL_Paper.pdf (lower-tier counts
-  are design estimates, not measured historical totals). Matched 80-season
-  audit (same four balanced runs, 68,080 games) averaged 34 five-stars,
-  379 four-stars, 2,048 three-stars, 552 two-stars and 165 unranked prospects
-  per year. Top ten classes captured 73.2% of five-stars (previously 43.2%)
-  and 43.5% of four-stars (previously 30.7%). Mean league OVR in year 20
-  decreased from 74.08 to 71.29. No school had an empty class. Revisit the
-  frequency of 85+ players from two-star/unranked backgrounds, small-school
-  playoff odds and the persistent absence of GM firings in future audits.
+ONGOING BALANCE AND VALIDATION
 
-- Roster-needs rebalance: revised 105-player position targets to 5 QB,
-  7 RB, 16 WR, 24 OL, 20 DL, 13 LB, 20 DB; legacy rosters are preserved.
-  Boards allocate coverage by vacancies, projected starter quality,
-  eligibility and upside; an explicit Rebalance board action preserves active
-  offers and commitments. Bounded manual oversign limits protect critical
-  depth, and temporary transfer risks do not open scholarship slots before
-  departures are confirmed. Flexible portal reservation and position-aware
-  portal targets/replacements reduce the risk of creating new holes.
-  Walk-ons fill the most critical depth gaps first. Added targeted tests
-  and expanded balance-simulation positional diagnostics.
-  Matched 40-season audit: 34,040 games, every one of 244 open positions
-  targeted (including 83 urgent); average league positional surplus decreased
-  from 5.08 to 1.48 versus each version's targets; managed walk-ons fell from
-  14.03 to 11.50, average signees rose from 18.3 to 18.9, and average class
-  rank moved from 32.8 to 45.3. League average ratings remained 68.26.
-  Separate active portal tests signed 15 players in 21 pitches across
-  three schools and did not create new positional shortages.
-  Future calibration: retain positional balance while improving achievable
-  talent, especially for lower-prestige schools; continue testing real CPU
-  boards and long-term active portal recruiting.
+- Preserve the 105-player roster, scholarship/eligibility and positional
+  limits; calibrate the dynamic 3,000-4,200 national recruit pool and star
+  tiers only when current evidence supports changes. Watch unsigned prospects,
+  positional shortages, walk-ons, lower-tier breakout players and elite
+  prospect concentration.
+- Keep one adaptive balanced recruiting policy for simulations (14 recruiting
+  / 6 management baseline). Existing auto-board and scouting-aware auto-assign
+  already refresh targets, recompute needs, use revealed upside and respect
+  action limits. Extend the policy when CPU/NIL/portal features warrant it,
+  not by multiplying presets. Retain manual user control.
+- Recheck small-school reachability and Boise State's strong results relative
+  to initial prestige. Inspect schedule, playoff access, recruiting appeal,
+  annual ratings and elite-title concentration across seeds.
+- Investigate sustained underperformance and job security: prior 240- and
+  350-season experiments had no GM firings. Avoid punishing one losing season.
+- Recheck NIL utilization (216 of 240 earlier seasons finished with at least
+  $10M unspent under the then-current automation), active portal use, scouting
+  coverage and signed upside distribution. Treat historical results as
+  diagnostic, not as current behavior or real-world calibration.
+- Use seeded multi-school/multi-year runs and the existing matrix runner.
+  Compare current baseline with changed builds using matching seeds/policies.
+  Track talent, roster depth, commitments, class/rating trajectories, AP/NIL,
+  player performance/development, portal movement, wins, playoffs, champions,
+  injuries, firings, runtime and save size. Add focused regressions and
+  preserve ten-season save/eligibility checks.
 
-- Roster/recruiting synchronization: fresh dynasties seed five fictional
-  recruiting cohorts using the same star supply, school appeal, recruit ability
-  and growth model as live recruiting. Each school starts with 21 players per
-  eligibility cohort, staggered across its positions. Existing saves keep their
-  rosters. Walk-ons no longer consume future scholarship capacity or satisfy
-  scholarship positional targets; valid signees and scholarship returners are
-  retained first, with remaining walk-ons chosen by positional depth and OVR.
-  New emergency walk-ons are freshmen. Roster and recruiting screens expose
-  scholarship versus walk-on depth, and auto-recruiting prioritizes scholarship
-  two-deep holes and proportional need. The simulation now records initial
-  roster quality and positional scholarship shortfalls separately from headcount.
-  Four matched ten-season runs (34,040 games): mean managed walk-ons
-  11.50 -> 4.10; league-wide walk-ons 368.63 -> 61.38 per season; average
-  managed signees 18.90 -> 20.28; no managed position entirely walk-ons
-  (previously one), no managed position below two-deep scholarships
-  (previously five position-season instances). Mean positional surplus stayed
-  near 1.5 per league; starting league mean OVR 55.10 -> 71.63 and tenth-season
-  OVR 71.37 -> 71.48. Existing balanced policy without active portal pitches;
-  seed-matched rather than identical game outcomes. Continue to evaluate
-  small-school competitiveness, elite power saturation and active CPU/portal
-  decisions; a low walk-on count alone is not a complete realism measure.
+TECHNICAL AND UI FOLLOW-UPS
 
-- Reworked automatic recruiting actions: per-action recomputation of
-  scholarship needs and buffered commitment leads, proportional depth and
-  talent priority, action-point efficiency, deadline-sensitive reachability,
-  and NIL opportunity cost. Unknown recruit priorities are not used for
-  automatic matching pitches. Preserves manual boards and the single balanced
-  policy. Gives actionable stop reasons and actual spend/target counts.
-  Duplicate scholarship offers and same-type weekly visits are blocked in
-  game logic and UI; cooldowns survive saves.
-  Initial pre-scouting planner comparison (20 seasons, 17,020 games): average class rank 40.1 to
-  29.5, signees 20.25 to 20.2, recruiting AP/week 4.77 to 3.87, managed
-  walk-ons 4.05 to 5.1. No empty classes or league positions below two-deep
-  scholarships. Elite programs gained disproportionately: Ohio State averaged
-  ranks 9.4 and 10.0 across two runs, while Kent State fell from 58.6 to
-  69.4. Managed five-star signings rose from 2 to 36 across 20 seasons.
-  Follow up with small-school reachability, board refresh and more seeds
-  before further increasing elite recruiting efficiency.
-- Scouting-aware auto-assign: compare reachable unoffered alternatives early
-  in the season, spend no more than a quarter of the selected AP budget or
-  the weekly scouting cap (3 in weeks 1–4, 2 in weeks 5–8). Use revealed
-  development upside to rerank candidates and recommended boards; unknown
-  upside receives the same neutral population prior. Keep positional needs
-  and signing chances in the decision. Duplicate scouting is rejected;
-  weekly scouting use is saved. Balance reports now track scouted prospects,
-  scouted signees and the distribution of signed development upside.
-  Matched 20-season run vs initial planner: avg class rank 29.5 to 23.35,
-  avg signees 20.2 unchanged, managed walk-ons 5.1 to 4.75; 9.95 prospects
-  scouted and 7.9 scouted signees per season. Of 404 signees, 88 high and
-  53 star upside (34.9% combined). Prior runs did not measure upside, so
-  no measured improvement in that distribution can be claimed. Illinois
-  ranks improved 29.2 to 14.0, Kent State 69.4 to 56.6; Ohio State's two
-  runs shifted 9.4 to 11.6 and 10.0 to 11.2. No empty signing classes or
-  league positions below two-deep scholarships. Further evaluate the
-  upside concentration among scouted vs unscouted signings, and increase
-  scouting coverage only if it improves development without creating depth
-  gaps or spending too many actions.
+- Architecture phase 2: incremental ES modules, explicit imports/exports,
+  less shared global state, event listeners instead of inline handlers, and
+  isolated system tests. Keep GitHub Pages deployment and old saves working;
+  phase 1 separation of data, systems, UI and tests is complete.
+- Profile real desktop/mobile browsers before storage or simulation-worker
+  migrations. Phase 1 optimizations are implemented. Investigate DOM updates,
+  IndexedDB or workers only if measurement shows a meaningful bottleneck.
+  Maintain immediate autosaves, validation and legacy JSON import.
+- Verify the responsive UI, sticky navigation, recruiting board, field depth
+  chart and header/footer in real browsers. Current automated UI checks
+  validate rendered markup and workflows, not visual layout. Consider official
+  school logos only if appropriately sourced or supplied.
 
-- Recalibrated initial recruiting strength for all 138 schools: 75% base
-  prestige and up to 25% historical recorded three-to-five-star quality
-  mix, with extra weight for five-star prospects, a small-sample confidence
-  discount, and a bounded eight-point prestige adjustment. Missing data
-  falls back to prestige. Replaces the historical class-volume rank seed;
-  Illinois 91 to 76, Vanderbilt 97 to 72, Ohio State 91 to 96, Kent State
-  56 to 50. New dynasties use the recalibration; saved annual strengths
-  and the annual progression rules are unchanged.
-  All 138 schools recalculated (136 changed), 90+ starting ratings fell
-  from 21 to 7. Matched 20-season, 17,020-game comparison vs scouting-aware
-  planner: managed five-star signings 36 to 20, class rank 23.35 to 23.8,
-  signees 20.2 to 20.25, managed walk-ons 4.75 to 4.8, no empty classes
-  or league positions below two-deep scholarships. Illinois: 13 to 1
-  five-star signings, 14.0 to 21.2 avg class rank, 55 to 47 wins and
-  finishing recruiting strength 99 to 85. Opening game power remained 86;
-  separately review the managed team power advantage and annual recruiting
-  strength progression, with additional random seeds.
+RECENT COMPLETED MILESTONES (DO NOT REPLAN)
 
-- Shared team-power recalibration: healthy starters and second-unit depth
-  are weighted by lineup slots (with extra QB weight), head-coach game
-  rating is 20% of base power, and the same coordinator proxy applies to
-  CPU and managed schools unless a coordinator is hired. Staff/trust/morale
-  effects are bounded; coordinator development is shared. One win model
-  (scale 9, 2.5 regular-season home points) drives both sides, goal-setting
-  and game previews. No roster ratings or saved reputations are reset.
-- Slower prestige and recruiting-strength progression: ordinary annual
-  changes bounded at two, national champions can gain three. Positive
-  gains taper above 85. Recruiting strength uses class points per signee,
-  shrinks small classes toward prestige, and adds modest postseason bonuses.
-  Legacy saves retain existing values and save validation accepts older
-  four-point historical changes.
-- Added a resumable 350-season matrix runner (seven schools, five seeds,
-  ten seasons), with source fingerprint, bounded worker count, atomic
-  progress, and per-run/aggregate results. Tracks power components,
-  regular-season home/upset rates, recruiting concentration, playoffs,
-  national titles and firings. Ordinary and headless seeded results are
-  compared in regression tests.
-  Completed the full matrix (350 seasons, 297,850 games): mean 7.15
-  managed regular-season wins vs 7.19 expected; home win rate 56.21%,
-  underdog win rate 35.56%, underdogs with 25% or lower win probability
-  won 17.60%. No empty managed classes or league position-season instances
-  below two-deep scholarships; average managed signees 20.23, walk-ons
-  4.97. Average 8.43 schools at 90+ recruiting strength and none at 99.
-  Illinois across 50 seasons: 6.54 regular wins, 11 playoffs, zero titles,
-  average class rank 28.12, final average recruiting strength 79.8.
-  Georgia won 65 of 350 league championships, Oregon 46 and Miami 44;
-  top ten recruiting classes signed 67.09% of five-stars. Boise State
-  averaged rank 17.5 despite lower initial prestige; investigate schedule
-  strength, conference/recruiting access, top-end concentration and the
-  absence of GM firings across the full matrix. These are seed-controlled
-  gameplay experiments, not real-world calibration. Existing CPU staff
-  are a coach-based proxy, not a new AI hiring or management system.
-
-PLANNED (NOT IMPLEMENTED)
-
-Architecture phase 2 (incremental, before major additions when practical):
-   Introduce explicit ES module imports/exports, reduce shared global state,
-   replace inline event handlers with event listeners, and add isolated
-   system tests. Phase 1 retains classic scripts to preserve the existing
-   game and reduce migration risk.
-
-1. Player and team statistics
-   Build ratings-driven individual performances, box scores, season and career
-   stats, league leaders, school records, and award comparisons.
-
-2. Advanced scheduling and conference rules
-   Add real calendar dates, bye weeks, future opponent contracts, multi-year
-   conference rotation, protected rivalry dates, conference-specific full
-   tiebreaker rules, realignment, and more detailed strength of schedule.
-   The league currently uses a generated 12-week schedule without bye weeks;
-   conference counts follow the game's fictional 2027 alignment.
-
-3. Watch games
-   Add a game-day view with an interactive play-by-play or drive-by-drive
-   broadcast, live score and clock.
-
-4. Connect games to the rest of the dynasty
-   Make actual player performances visible in recruiting, morale, development,
-   recaps, player profiles, and season reviews.
-
-5. Player development choices
-   Expand the new offseason rating-change view with training focuses,
-   individual rating histories, and player growth choices.
-
-6. Dynasty yearbook
-   Make past schedules, results, champions, award winners, prestige trends,
-   recruiting strength trends, and recruiting classes easy to revisit.
-
-7. Recruiting decisions
-   Add signing-day deadlines and clearer consequences for promises and missed
-   recruiting targets.
-
-8. Team identity
-   Let coaching style and play style influence game outcomes, player
-   development, and recruiting.
-
-9. Transfer portal
-   Expand portal recruiting with deeper player profiles, team-fit information,
-   competing offers, and a clearer offseason signing window.
-
-10. Coaching staffs
-    Add current offensive and defensive coordinators, school-specific CPU
-    staffs, and a more detailed staff hiring and development model.
-
-PRIORITY ROADMAP: RECRUITING OVERHAUL (NOT IMPLEMENTED)
-
-Research baseline: 240 simulated seasons across Ohio State (two seeds),
-Illinois, and Kent State. A separate targeted Illinois season generated
-2,232 prospects for 2,944 potential class slots; all prospects signed,
-yet at least one school signed nobody. Across the 240 seasons, the average
-managed class had 18.6 signees and the average roster 13.6 walk-ons.
-These are diagnostic results, not proof that all schools or seeds behave
-identically. The prior runs did not actively use the transfer portal.
-
-1. Recruit generation and positional demand
-   The dynamic national pool, positional generation, CPU depth checks and
-   two-star/unranked prospects are implemented. Further calibrate
-   scholarship limits, talent distribution, and walk-ons to avoid remaining
-   positional shortages.
-   The targeted season had 92 schools above their QB depth target and
-   111 below their DB target.
-
-2. Player ratings, scouting, and development
-   Recruit ratings now predict incoming ability with overlap and separate
-   scouted growth modifiers. Expand position-specific attributes, physical
-   traits and individual development decisions. Add scouting accuracy,
-   progressive discovery, and meaningful film evaluation. Calibrate initial
-   rosters against long-term development (league average overall rose from
-   57.6 to 68.8 in the first five seasons of the prior experiment).
-   Track how recruiting class quality affects future starters, team power,
-   and results over several years, not just the signing season.
-
-3. Active CPU recruiting
-   Give schools genuine recruiting boards, positional needs, weekly
-   recruiting actions, scholarship offers, rival interest, and budgets.
-   Replace display-only competing schools and most end-of-season bulk
-   assignments with actual recruitment throughout the year. Allow CPU
-   schools to pursue alternatives and build complete, credible classes.
-
-4. Recruit preferences, pipelines, and school fit
-   Add individual priorities and relative importance (winning, development,
-   playing time, coach relationships, NIL, geography and scheme fit).
-   Build state/regional pipelines, coach relationships, and fit with the
-   school's roster and style. Make schools' competing pitches meaningful.
-
-5. Competitive NIL
-   Introduce negotiable offers, prospect-specific financial expectations,
-   genuine competition from other schools, and multi-season budget
-   commitments. A recruit should be able to choose a school for nonfinancial
-   reasons even when another school offers more. Measure budget utilization:
-   prior simulations ended with at least $10M unspent in 216 of 240 seasons,
-   partly because of the automated recruiting policy.
-
-6. Visits, commitment timelines, and consequences
-   Build on the implemented weekly national commitment windows with scheduled
-   campus/coach visits and cooldowns, distinct signing deadlines, decommitments,
-   and meaningful promises.
-   Validate actions in game logic as well as in UI: duplicate scholarship
-   offers can currently increase interest if invoked directly, and campus
-   visits lack a per-prospect weekly limit. Prevent invalid or repetitive
-   actions from becoming dominant strategies.
-
-7. Realistic transfer portal
-   Extend the existing portal with real outgoing/incoming player movement,
-   player preferences, school fit, competing offers, roster opportunities,
-   realistic signing windows, and multi-year NIL commitments where relevant.
-   Evaluate portal recruiting alongside high-school recruiting, development,
-   and retention. Preserve roster and eligibility limits.
-
-8. Adaptive recruiting automation and balance testing
-   Build on the current single balanced 14/6 preset by making recruiting
-   more adaptive. Use one policy that responds
-   to class slots, positional needs, recruit interest, competition, resources,
-   visits, and portal opportunities; keep manual gameplay choices available.
-   Refresh inactive/committed targets, avoid wasteful actions, and explain
-   when actions cannot usefully be spent. Run seeded multi-school, multi-year
-   experiments using the same policy. Track recruiting pool supply/demand,
-   unsigned prospects, position depth, class size/rank, star distributions,
-   CPU competition, commitments/decommitments, NIL use, portal movement,
-   walk-ons, freshman ratings, development and starter conversion,
-   prestige/recruiting strength, wins, playoffs, champions, and job security.
-   Add regression checks for the new systems and compare against the
-   240-season baseline before changing balance values substantially.
-   Keep historical strategy reports as baseline evidence, not the focus of
-   new tests. Fixed strategy comparisons have been retired from the runner.
-
-Related balance review: investigate why no GM was fired in the 240-season
-baseline; consider sustained underperformance relative to program
-expectations without making a single losing season grounds for dismissal.
-
-Performance follow-up:
-- Profile the deployed browser on typical desktop/mobile devices. Investigate
-  selective DOM updates, asynchronous storage (IndexedDB), and worker-based
-  simulation only if profiling demonstrates a meaningful remaining bottleneck.
-  Continue to preserve immediate autosaves and legacy JSON imports.
-- Weekly CPU recruiting is aggregate fit-based matching, not an individual
-  per-school action-point, visit or NIL simulation. Add deeper CPU boards and
-  competing offers in a separate, balance-tested recruiting phase.
+- Common schedule, 24-team playoff, standings/scoreboard and team records.
+- Dynamic prestige and recruiting strength; roster-based shared power;
+  initial strength and rating progression recalibration.
+- Expanded national pool, positional recruiting, star tiers, scouting/upside,
+  scholarship-aware rosters, projected depth, recruiting board automation.
+- Weekly CPU commitment matching, varied decision windows, class rankings
+  and movement, commitment history, watchlist, offer withdrawal and alerts.
+- Modular classic-script structure, unified data configuration, packed saves,
+  validation, deterministic system tests, balanced and 350-season runners.
+- Compact recruiting layout, Overview, comparisons, sortable tables,
+  responsive field/list depth chart, program history, news and theme/footer.
+- Latest header cleanup: program and coaching details moved below Overview;
+  all 12 targeted UI/save tests passed. Previously the UI polish run passed
+  135 of 136 tests; the depth-chart failure was corrected and all 35 affected
+  regression tests subsequently passed. Full historical audit details are
+  archived; real-browser visual verification is still pending.

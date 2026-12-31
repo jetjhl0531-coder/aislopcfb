@@ -78,7 +78,8 @@ tests/                              Regression tests grouped by game system
   helpers.cjs                       Seeded browser-script test harness
 .github/workflows/tests.yml         Automatic tests on pushes and pull requests
 .vscode/                            F5 launch and server tasks
-FUTURE_CHANGES.txt                  Ideas for future development
+FUTURE_CHANGES.txt                  Active development roadmap
+docs/DEVELOPMENT_HISTORY.txt        Archived implementation notes and balance audits
 ```
 
 ### Architecture and development
@@ -549,7 +550,9 @@ import buttons to move one.
 
 Planned ideas, such as watchable games, player and team statistics, training
 focuses, a dynasty yearbook, and real coordinators for each school, are tracked
-in [`FUTURE_CHANGES.txt`](FUTURE_CHANGES.txt).
+in [`FUTURE_CHANGES.txt`](FUTURE_CHANGES.txt). Historical implementation notes,
+prior roadmaps and balance diagnostics are preserved in
+[`docs/DEVELOPMENT_HISTORY.txt`](docs/DEVELOPMENT_HISTORY.txt).
 
 ### Performance diagnostics
 
