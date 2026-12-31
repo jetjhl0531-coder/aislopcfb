@@ -46,11 +46,13 @@
         render();
         scrollTo(0, 0);
       }
+      // Keep cards and profiles in sync; scouting is required to reveal upside.
+      const recruitUpsideLabel = r => r.sc ? ['limited', 'solid', 'high', 'star'][recruitGrowth(r)+1] : 'not scouted';
       function card(r) {
         let i = r.nr - 1;
         let boardFull = boardCount() >= BOARD_LIMIT,
           boardLabel = r.t ? 'On my board' : r.ni ? 'Not interested' : boardFull ? 'Board full' : 'Add to board';
-        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${starLabel(r.stars)}<div class="d">${r.city}, ${r.h}.${r.stars ? ' #'+r.nr+' national, #'+r.pr+' '+r.pos+', #'+r.sr+' '+r.h : ' No public ranking.'}<br>${status(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}</div>`;
+        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${starLabel(r.stars)}<div class="d">${r.city}, ${r.h}.${r.stars ? ' #'+r.nr+' national, #'+r.pr+' '+r.pos+', #'+r.sr+' '+r.h : ' No public ranking.'}<br>${status(r)}<br><b>Upside:</b> ${recruitUpsideLabel(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}</div>`;
       }
       // Measure each prospect's progress toward commitment thresholds.
       function commitmentProgress(r) {
@@ -126,7 +128,7 @@
         return (
           btn('P=null;render()', 'Back to list') +
           `<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h / 12)}′${h % 12}″, ${b[1] + (hash(r, 'lb') % 25) - 12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${starLabel(r.stars)}</b> ${r.stars ? 'rating '+(r.rt/1000).toFixed(3)+'. National #'+r.nr+', '+r.pos+' #'+r.pr+', '+r.h+' #'+r.sr+'.' : r.sc ? 'Staff rating estimate '+(r.rt/1000).toFixed(3)+'. No public ranking.' : 'No public rating. Scout film for a staff estimate.'}</p>
-<p>Status: <b>${status(r)}</b> · ${lead(r)}<br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${r.sc ? ['limited', 'solid', 'high', 'star'][recruitGrowth(r)+1] : 'not scouted'}</p>
+<p>Status: <b>${status(r)}</b> · ${lead(r)}<br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${recruitUpsideLabel(r)}</p>
 <h3>His leaders</h3>${top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
 <h3>Actions</h3>${r.st ? '' : r.ni ? act2('reach', 'Reach out', 2, r.tries > 1) : act2('call', 'Call', 1) + act2('scout', 'Scout film', 1, r.sc) + act2('offer', 'Offer scholarship', 1, r.of) + act2('visit', 'Coach visit', 3) + act2('campus', 'Campus visit', 3) + btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), off || r.paid || G.ap < 1 || G.nil < r.ask) + '<p>Pitch (2 actions, once a week):</p>' + PITCH.map((p, k) => btn(`act(${i},'p${k}')`, p, G.ap < 2 || r.pw === G.week)).join('')}
 <h3>Your history with him</h3>${(r.k || []).join('<br>') || 'No contact yet.'}</div>`

@@ -358,7 +358,7 @@ import buttons to move one.
   fill smaller programs' needs. Geography, depth and individual variation still
   matter, and successful rebuilds can recruit increasingly well.
 - Recruit ratings predict freshman ability, with overlapping ranges. Scouting
-  reveals a prospect's development upside; progression varies independently
+  reveals a prospect's development upside on cards and profiles; progression varies independently
   of stars. Existing players keep their ratings, and older recruits keep
   their assigned stars; a new prospect pool appears at the next season.
 - Class rankings, recruit profiles and filters include two-star and unranked

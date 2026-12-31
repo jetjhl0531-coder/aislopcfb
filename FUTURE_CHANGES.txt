@@ -78,7 +78,8 @@ RECENTLY IMPLEMENTED
   supply plus two-star/unranked prospects; appeal-sensitive school matching
   with positional vacancies, geography and rival interest retained. Incoming
   ability follows recruit rating with overlap, and scouted upside maps to
-  persistent development modifiers. Class rankings, filters and legacy saves
+  persistent development modifiers. Recruit cards show upside after scouting
+  in all recruit views. Class rankings, filters and legacy saves
   support all tiers. The offline balanced audit measures talent concentration,
   freshman ability, roster ratings and starter conversion.
   Historical reference: 247Sports Composite data for 2017–2024, Table 2 in

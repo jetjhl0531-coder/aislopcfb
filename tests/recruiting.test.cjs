@@ -198,3 +198,26 @@ test('two-star and unranked recruits appear in filters, rankings, and saved clas
   run('G.players[0].stars=0;G.players[0].growth=2');
   assert.ok(run('parseSave(serializeSave(G)).players[0].stars===0&&parseSave(serializeSave(G)).players[0].growth===2'));
 });
+
+test('recruit cards reveal the same upside as profiles after scouting, including on the board',async()=>{
+  const {run}=await fresh();
+  assert.ok(run(`(()=>{
+    const labels=['limited','solid','high','star'];
+    for(let growth=-1;growth<=2;growth++){
+      const r=G.rec.find(r=>recruitGrowth(r)===growth);
+      r.sc=0;
+      if(!card(r).includes('Upside:</b> not scouted')||!profile(r).includes('Upside: not scouted'))return false;
+      r.sc=1;
+      if(!card(r).includes('Upside:</b> '+labels[growth+1])||!profile(r).includes('Upside: '+labels[growth+1]))return false;
+    }
+    const r=G.rec.find(r=>r.stars===2&&!r.st);
+    r.sc=0;r.ni=0;r.t=1;
+    F.recruitingView='My board';P=null;
+    const before=G.ap;
+    if(!recruiting().includes('Upside:</b> not scouted'))return false;
+    act(r.nr-1,'scout',true);
+    const label=labels[recruitGrowth(r)+1];
+    if(G.ap!==before-1||!recruiting().includes('Upside:</b> '+label))return false;
+    return parseSave(serializeSave(G)).rec[r.nr-1].sc===1;
+  })()`));
+});
