@@ -75,3 +75,12 @@ test('new recruiting, depth, and program views render real data and navigation',
   assert.match(app.innerHTML,/Georgia/);
   assert.doesNotMatch(app.innerHTML,/>undefined<|>NaN/);
 });
+
+test('recruit cards show personal decision windows and fresh contact rather than a universal week-five deadline',async()=>{
+  const {run,app}=await fresh('Illinois');
+  run('var p=G.rec.find(r=>recruitReadyWeek(r)===13);p.t=1;p.of=1;p.ni=0;openTab("Recruiting");F.recruitingView="My board";render()');
+  assert.match(app.innerHTML,/Decision:<\/b> Signing day/);
+  assert.match(app.innerHTML,/recent contact/);
+  assert.match(app.innerHTML,/Withdraw offer/);
+  assert.doesNotMatch(app.innerHTML,/commitments start Week 5/);
+});

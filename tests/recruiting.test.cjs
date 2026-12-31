@@ -307,7 +307,7 @@ test('auto assign respects zero budget, keeps board intact, and stops at buffere
   assert.equal(run('G.ap'),20);
   assert.equal(run('G.nil'),run('nil'));
   assert.ok(run('F.autoMsg.includes("0/0")'));
-  run('G.rec.forEach(r=>{if(r.t){r.me=100;r.them=55;r.of=1;r.ni=0}});autoPlan(20)');
+  run('G.rec.forEach(r=>{if(r.t){r.me=100;r.them=55;r.of=1;r.ni=0;r.contactWeek=G.week}});autoPlan(20)');
   assert.equal(run('G.ap'),20);
   assert.equal(run('G.rec.filter(r=>r.t).map(r=>r.nr).join(",")'),run('original'));
 });
@@ -405,10 +405,10 @@ test('weekly national classes use real commitments, advance together and persist
   run('var capsBefore=Object.fromEntries(SCHOOLS.map(t=>[t.n,initialClassCapacity(t.n)])); var openings=Object.fromEntries(SCHOOLS.map(t=>[t.n,cpuPositionVacancies(t.n,[],true)])); play()');
   const first=run('G.rec.filter(r=>r.committedTo).length');
   assert.ok(first>0&&first<500);
-  assert.ok(run('classTable().filter(r=>r.n>0).length>100'));
+  assert.ok(run('classTable().filter(r=>r.n>0).length>50'));
   assert.ok(run('classTable().reduce((n,r)=>n+r.n,0)===G.rec.filter(r=>r.committedTo).length'));
   assert.ok(run('classTable().every(row=>row.n===row.s5+row.s4+row.s3+row.s2+row.s0)'));
-  assert.ok(run('SCHOOLS.filter(t=>t.n!==school().n).every(t=>classFor(t.n).length<=Math.ceil(capsBefore[t.n]/16)&&POS.every(p=>classFor(t.n).filter(r=>r.pos===p).length<=Math.max(0,openings[t.n][p])))'));
+  assert.ok(run('SCHOOLS.filter(t=>t.n!==school().n).every(t=>classFor(t.n).length<=Math.ceil(capsBefore[t.n]*CPU_CLASS_PACE[0])&&POS.every(p=>classFor(t.n).filter(r=>r.pos===p).length<=Math.max(0,openings[t.n][p])))'));
   const snapshot=run('JSON.stringify(G.rec.map(r=>r.committedTo||null))');
   const restored=await require('./helpers.cjs').game({warroom2:storage.warroom2});
   assert.equal(restored.run('JSON.stringify(G.rec.map(r=>r.committedTo||null))'),snapshot);
@@ -416,12 +416,12 @@ test('weekly national classes use real commitments, advance together and persist
   run('var firstCommits=G.rec.filter(r=>r.committedTo).map(r=>[r.nr,r.committedTo]); if(G.event)choose(0);play()');
   assert.ok(run('G.rec.filter(r=>r.committedTo).length')>first);
   assert.ok(run('firstCommits.every(([nr,team])=>G.rec[nr-1].committedTo===team)'));
-  assert.ok(run('SCHOOLS.filter(t=>t.n!==school().n).every(t=>classFor(t.n).length<=Math.ceil(capsBefore[t.n]*2/16))'));
+  assert.ok(run('SCHOOLS.filter(t=>t.n!==school().n).every(t=>classFor(t.n).length<=Math.ceil(capsBefore[t.n]*CPU_CLASS_PACE[1]))'));
 });
 
 test('weekly CPU recruiting defers contested offered prospects but not an unoffered board listing',async()=>{
   const {run}=await fresh('Illinois',987654321);
-  run('var r=G.rec.find(r=>recruitReadyWeek(r)===1);r.t=1;r.of=1;r.ni=0;r.me=80;r.them=80; assignCpuRecruits(true)');
+  run('var r=G.rec.find(r=>recruitReadyWeek(r)===1);r.t=1;r.of=1;r.ni=0;r.me=80;r.them=80;r.contactWeek=G.week; assignCpuRecruits(true)');
   assert.equal(run('r.st'),'');
   run('r.of=0;G.week=2;assignCpuRecruits(true)');
   assert.equal(run('r.st'),'lost');
@@ -452,4 +452,68 @@ test('weekly class movement snapshots match actual rankings, persist, and reset 
   assert.equal(restored.run('JSON.stringify(G.classRankHistory)'),run('JSON.stringify(G.classRankHistory)'));
   run('newSeason()');
   assert.equal(run('JSON.stringify(G.classRankHistory)'), '{"0":[]}');
+});
+
+test('prospect decision windows are staggered and stable across save reloads',async()=>{
+  const {run,storage}=await fresh('Illinois',987654321);
+  assert.ok(run('G.rec.filter(r=>recruitReadyWeek(r)<=5).length/G.rec.length<.22'));
+  assert.ok(run('G.rec.filter(r=>recruitReadyWeek(r)>=9).length/G.rec.length>.55'));
+  assert.ok(run('G.rec.filter(r=>recruitReadyWeek(r)===13).length/G.rec.length>.16'));
+  const old=run('JSON.stringify(G.rec.map(recruitReadyWeek))');
+  const restored=await game({warroom2:storage.warroom2});
+  assert.equal(restored.run('JSON.stringify(G.rec.map(recruitReadyWeek))'),old);
+});
+
+test('strong recruits wait for their personal decision window and require current contact',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  run('var prospect=G.rec.find(r=>recruitReadyWeek(r)===10);prospect.t=1;prospect.of=1;prospect.ni=0;prospect.me=100;prospect.them=55;prospect.contactWeek=5;G.week=5');
+  assert.equal(run('readyForHumanCommit(prospect)'),false);
+  run('G.week=10');
+  assert.equal(run('readyForHumanCommit(prospect)'),false);
+  assert.equal(run('act(prospect.nr-1,"call",true)'),true);
+  assert.ok(run('readyForHumanCommit(prospect)'));
+  run('var late=G.rec.find(r=>recruitReadyWeek(r)===13);late.t=1;late.of=1;late.ni=0;late.me=90;late.them=70;late.contactWeek=12;G.week=12');
+  assert.equal(run('readyForHumanCommit(late)'),false);
+  assert.ok(run('signingDayEligible(late)'));
+  run('G.week=17');
+  assert.ok(run('signingDayEligible(late)'));
+});
+
+test('neglected offers lose their protection and stale strong leads can be refreshed by auto assign',async()=>{
+  const {run}=await fresh('Illinois');
+  run('var prospect=G.rec.find(r=>recruitReadyWeek(r)===8);G.rec.forEach(r=>r.t=0);prospect.t=1;prospect.of=1;prospect.ni=0;prospect.me=90;prospect.them=55;prospect.contactWeek=3;G.week=8');
+  assert.equal(run('contactFresh(prospect)'),false);
+  assert.equal(run('contestedOffer(prospect)'),false);
+  assert.equal(run('autoSecure(prospect)'),false);
+  run('autoPlan(1)');
+  assert.ok(run('prospect.contactWeek===8&&G.ap===19'));
+  assert.ok(run('autoSecure(prospect)'));
+  run('G.week=10');
+  assert.equal(run('contestedOffer(prospect)'),false);
+});
+
+test('withdrawal and CPU commitments release offers without refunding NIL or allowing offer inflation',async()=>{
+  const {run,storage}=await fresh();
+  run('var prospect=G.rec[0];prospect.ni=0;prospect.me=60;act(0,"offer",true);var beforeInterest=prospect.me,beforeNil=G.nil,beforeAp=G.ap;withdrawOffer(0)');
+  assert.equal(run('prospect.of'),0);
+  assert.equal(run('prospect.me'),run('beforeInterest-12'));
+  assert.equal(run('G.nil'),run('beforeNil'));
+  assert.equal(run('G.ap'),run('beforeAp'));
+  run('act(0,"offer",true)');
+  assert.ok(run('prospect.me<beforeInterest&&prospect.contactWeek===G.week'));
+  run('commitRecruit(prospect,prospect.rv);save()');
+  assert.equal(run('prospect.of'),0);
+  assert.equal(run('parseSave(localStorage.warroom2).rec[0].contactWeek'),1);
+});
+
+test('closing battles require a recent follow-up and signing-day filtering reveals only uncommitted holdouts',async()=>{
+  const {run}=await fresh('Illinois');
+  run('var p=G.rec.find(r=>recruitReadyWeek(r)===10);p.t=1;p.of=1;p.ni=0;p.me=100;p.them=50;p.contactWeek=8;G.week=10');
+  assert.equal(run('readyForHumanCommit(p)'),false);
+  run('p.contactWeek=9');
+  assert.equal(run('readyForHumanCommit(p)'),true);
+  run('F.decision="Signing day";var candidates=G.rec.filter(decisionMatches)');
+  assert.ok(run('candidates.length>0&&candidates.every(r=>recruitReadyWeek(r)===13&&!r.st)'));
+  run('commitRecruit(candidates[0],candidates[0].rv)');
+  assert.equal(run('decisionMatches(candidates[0])'),false);
 });

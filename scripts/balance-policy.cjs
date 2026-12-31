@@ -32,7 +32,7 @@ function manageWeek(run, limit) {
 function balancedWeek(run) {
   const managementAP=manageWeek(run,BALANCED_BUDGET.management);
   const before=run('G.ap'), limit=Math.min(before,BALANCED_BUDGET.recruiting);
-  if(limit>0)run(`autoPlan(${limit})`);
+  if(limit>0)run('simulateAutoRecruit()');
   return {managementAP,recAP:before-run('G.ap')};
 }
 

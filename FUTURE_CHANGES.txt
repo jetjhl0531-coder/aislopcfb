@@ -2,6 +2,31 @@ War Room - Development Roadmap
 
 RECENTLY IMPLEMENTED
 
+- Recruiting timeline rebalance: removed the universal Week 5 commitment
+  event. Stable prospect decision windows spread across Weeks 1–12 and
+  signing day, with a small early cohort and roughly 20% scheduled to wait
+  until signing day. CPU class pacing now builds gradually; no late playoff
+  recruiting rounds give finalists extra weekly decisions. Current offers
+  need real contact; neglect weakens interest and near-term decisions require
+  a follow-up in the current or prior week. Rival results and closing pressure
+  affect interest. Auto-assign prioritizes impending decisions and stale
+  offers rather than stopping after building a large early lead.
+- Decision windows are visible on cards/profiles and filterable; board sort
+  includes decision timing. Withdraw outstanding offers with an interest
+  penalty, no NIL refund, and no AP charge; offers lost to CPU schools release
+  capacity. Existing commitments and save compatibility are preserved.
+- Paired 14-season (seven schools, two seeds per build) comparison using the
+  same browser auto-recruit policy: managed commitments through Week 5
+  fell from 93.5% to 27.2%; Week 9 onward or signing day rose from 3.1% to
+  46.8%. Average managed signees 18.57 -> 17.86; national signees
+  3365.43 -> 3367.29; elite top-ten class share 37.7% -> 37.4%. Late
+  recruiting AP use improved; stronger continued competition is intentional.
+  These are simulated tuning results, not actual college recruiting rates.
+  All 133 regression tests passed, including the ten-season dynasty test
+  (largest save 2,821,362 bytes). Seven final UI tests also passed.
+  Future work: optional verbal decommitments, detailed CPU offer histories,
+  visits and competing NIL, and separately modeled early/regular signing dates.
+
 - Weekly class movement and commitment history: retain actual national class
   ranks after each played week, show changes from the prior ranking, and
   browse this season's commitments by week, school or signing day. Older

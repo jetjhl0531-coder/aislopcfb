@@ -64,7 +64,7 @@
             [
               'Recruiting',
               G.rec.length + ' recruits; board ' + board.length + '/' + BOARD_LIMIT + '.',
-              won + ' committed; ' + G.rec.filter((x) => x.of).length + ' of 40 offers sent.',
+              won + ' committed; ' + G.rec.filter((x) => x.of).length + ' of 40 active offers.',
             ],
             [
               'Class rankings',

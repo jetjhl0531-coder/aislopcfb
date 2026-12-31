@@ -104,7 +104,7 @@
             r.nr === i + 1 && isInt(r.pr, 1) && isInt(r.sr, 1) &&
             want(r.want) && rating(r.me) && rating(r.them) && finite(r.ask) && r.ask >= 0 &&
             ['', 'won', 'lost'].includes(r.st) && optional(r.committedTo, isTeam) &&
-            optional(r.commitWeek, week) && optional(r.commitPhase, v=>['season','signing'].includes(v)) &&
+            optional(r.contactWeek, week) && optional(r.commitWeek, week) && optional(r.commitPhase, v=>['season','signing'].includes(v)) &&
             optional(r.k, textList) && flag(r.watch) && flag(r.t) && flag(r.ni) && flag(r.of) &&
             flag(r.paid) && flag(r.sc) && optional(r.known, (v) => isFlag(v) || isInt(v)) &&
             optional(r.age, (v) => isInt(v, 16, 25)) &&

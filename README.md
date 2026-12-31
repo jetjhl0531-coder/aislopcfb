@@ -257,10 +257,27 @@ import buttons to move one.
   rather than static recruiting-strength projections. Click a school for its
   prospects, stars, points and commitment week (or signing day). Existing
   commitments stay in place; older saves may not contain their commitment dates.
-- Starting in Week 5, an offered recruit can commit when your interest reaches
-  70 and you lead by at least 10 points. Recruiting actions spend weekly action
-  points; scholarships are limited to 40 offers, and a class is limited to 25
-  signees.
+- Prospects have individual, stable decision windows distributed across the
+  entire regular season and signing day. There is no universal Week 5
+  commitment date. Strong early prospects can commit, but others may wait
+  until late in the season even if you lead. Browse/filter or sort recruits by
+  decision window. The tuned distribution is fictional, not a measured NCAA
+  commitment-date distribution.
+- A prospect needs a scholarship offer, sufficient interest and a lead,
+  and recent contact. Near the decision window, contact in the current or
+  previous week is required. Winning helps, but unattended offers cool off;
+  competing schools' form affects interest and rivals push harder near
+  decisions. The CPU can close a prospect if your offer is neglected or a
+  close battle remains unresolved after the decision window.
+- Recruiting actions consume weekly action points. The 40-offer limit covers
+  active offers and your commits, not lost recruits. Withdraw an uncommitted
+  offer to free space, at a 12-point interest cost; previously paid NIL is not
+  refunded. Classes remain capped at 25 and positional/portal rules apply.
+- The existing auto-assignment policy refreshes old contacts and prioritizes
+  upcoming decisions. Weekly recruiting rounds end after the 12-game regular
+  season; remaining unsigned prospects decide on the game's signing day.
+  Current commits are preserved when loading a save. The game still models
+  one signing day and does not yet include verbal decommitments.
 - Recruits have different priorities and interest levels; competing schools
   recruit them too. A pitch that matches a prospect's priorities is more
   effective.

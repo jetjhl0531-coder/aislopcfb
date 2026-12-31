@@ -87,6 +87,7 @@
         G.tr = G.tr || { nat: 0, conf: [], awards: [], picks: [], riv: [0, 0] };
         SCHOOLS.forEach((x, i) => (x.coach = G.hc[i] || ORIG[i]));
         ensureLeagueRosters();
+        for(const r of G.rec||[])if(r.st==='lost')r.of=0;
         rate();
         if(G.champs&&(G.done||G.week>12)) rememberConferenceWinners(G.year,G.champs,true);
       }
@@ -103,7 +104,7 @@
         G.event = null;
         // Prioritize position shortages when closing out remaining offers.
         const initialNeeds=positionNeeds();
-        G.rec.filter(r=>!r.st&&r.t&&r.of&&!r.ni&&r.me>=45&&r.me>r.them)
+        G.rec.filter(signingDayEligible)
           .sort((a,b)=>Number(initialNeeds[b.pos].urgent)-Number(initialNeeds[a.pos].urgent)||
             initialNeeds[b.pos].need-initialNeeds[a.pos].need||b.rt-a.rt)
           .forEach(r=>{if(humanCanCommit(r))commitRecruit(r,school().n);});

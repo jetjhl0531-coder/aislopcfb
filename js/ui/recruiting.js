@@ -77,23 +77,34 @@
       }
       // Keep cards and profiles in sync; scouting is required to reveal upside.
       const recruitUpsideLabel = r => r.sc ? ['limited', 'solid', 'high', 'star'][recruitGrowth(r)+1] : 'not scouted';
+      const decisionLabel=r=>recruitReadyWeek(r)===13?'Signing day':'Week '+recruitReadyWeek(r)+' or later';
+      const decisionMatches=r=>{
+        if(F.decision==='All')return true;
+        if(r.st)return false;
+        const w=recruitReadyWeek(r);
+        return F.decision==='Open now'?w<=12&&w<=G.week:
+          F.decision==='Weeks 1-4'?w<=4:F.decision==='Weeks 5-8'?w>=5&&w<=8:
+          F.decision==='Weeks 9-12'?w>=9&&w<=12:w===13;
+      };
       const watchButton=(r)=>btn('toggleWatch('+(r.nr-1)+')',r.watch?'Watching':'Watch',G.done,r.watch?'on':'');
       function card(r) {
         let i = r.nr - 1;
         let boardFull = boardCount() >= BOARD_LIMIT,
           boardLabel = r.t ? 'On my board' : r.ni ? 'Not interested' : boardFull ? 'Board full' : 'Add to board';
-        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${starLabel(r.stars)}<div class="d">${r.city}, ${r.h}.${r.stars ? ' #'+r.nr+' national, #'+r.pr+' '+r.pos+', #'+r.sr+' '+r.h : ' No public ranking.'}<br>${status(r)}<br><b>Upside:</b> ${recruitUpsideLabel(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}${watchButton(r)}</div>`;
+        return `<div class="c ${r.st || (r.ni ? 'lost' : '')}" style="border-left:6px solid ${SCHOOLS.find((x) => x.n === r.rv).col}"><b>${r.n}</b> ${r.pos} ${starLabel(r.stars)}<div class="d">${r.city}, ${r.h}.${r.stars ? ' #'+r.nr+' national, #'+r.pr+' '+r.pos+', #'+r.sr+' '+r.h : ' No public ranking.'}<br>${status(r)}<br><b>Upside:</b> ${recruitUpsideLabel(r)}${r.st?'':'<br><b>Decision:</b> '+decisionLabel(r)}</div>You ${r.me} · ${lead(r)}${bar(r.me)}${r.t && F.recruitingView === 'My board' ? commitmentProgress(r) + boardActions(r, i) : ''}${btn(`view(${i})`, 'Profile', 0, 'main')}${btn(`target(${i})`, boardLabel, !r.t && (r.ni || boardFull), r.t ? 'on' : '')}${watchButton(r)}</div>`;
       }
       // Measure each prospect's progress toward commitment thresholds.
       function commitmentProgress(r) {
         if (r.st) return '';
         let margin = r.me - r.them,
-          interestGap = Math.max(0, 70 - r.me),
-          leadGap = Math.max(0, 10 - margin),
+          interestGap = Math.max(0, commitInterest() - r.me),
+          leadGap = Math.max(0, commitLead(r) - margin),
           blockers = [];
         if (r.ni) blockers.push('reach out');
         if (!r.of) blockers.push('offer a scholarship');
-        if (G.week < 5) blockers.push('commitments start Week 5');
+        if(recruitReadyWeek(r)===13)blockers.push('waits until signing day');
+        else if(G.week<recruitReadyWeek(r))blockers.push('decision window '+decisionLabel(r));
+        if(!contactFresh(r,decisionContactWindow(r)))blockers.push('recent contact');
         if (recruitingSlots(school().n) <= 0) blockers.push('class full');
         else if(!humanCanCommit(r)) blockers.push('position limit or slots reserved for urgent needs');
         let next =
@@ -102,7 +113,7 @@
             : !interestGap && !leadGap
               ? 'Could commit after this week’s game'
               : 'Keep building interest and your lead';
-        return `<div class="d"><b>Commit path:</b> Interest ${r.me}/70 (${interestGap ? '+' + interestGap + ' needed' : 'met'}); lead ${margin >= 0 ? '+' : ''}${margin}/+10 (${leadGap ? '+' + leadGap + ' needed' : 'met'}).<br>${next}</div>`;
+        return `<div class="d"><b>Commit path:</b> Interest ${r.me}/${commitInterest()} (${interestGap ? '+' + interestGap + ' needed' : 'met'}); lead ${margin >= 0 ? '+' : ''}${margin}/+${commitLead(r)} (${leadGap ? '+' + leadGap + ' needed' : 'met'}).<br>${next}</div>`;
       }
       function boardActions(r, i) {
         if (r.st) return '';
@@ -112,7 +123,7 @@
         if (r.ni)
           return (
             '<div class="d"><b>Actions:</b> ' +
-            action('reach', 'Reach out (2)', 2, r.tries > 1) +
+            action('reach', 'Reach out (2)', 2, r.tries > 1) + (r.of?btn('withdrawOffer('+i+')','Withdraw offer'):'') +
             '</div>'
           );
         return (
@@ -120,6 +131,7 @@
           action('call', 'Call (1)', 1) +
           action('scout', 'Scout (1)', 1, r.sc) +
           action('offer', 'Offer (1)', 1, r.of || offerLimitReached) +
+          (r.of?btn('withdrawOffer('+i+')','Withdraw offer'): '')+
           action('visit', 'Coach visit (3)', 3, r.vw === G.week) +
           action('campus', 'Campus visit (3)', 3, r.cvw === G.week) +
           btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), G.ap < 1 || r.paid || G.nil < r.ask) +
@@ -159,9 +171,9 @@
         return (
           btn('P=null;render()', 'Back to list') + watchButton(r) +
           `<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h / 12)}′${h % 12}″, ${b[1] + (hash(r, 'lb') % 25) - 12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${starLabel(r.stars)}</b> ${r.stars ? 'rating '+(r.rt/1000).toFixed(3)+'. National #'+r.nr+', '+r.pos+' #'+r.pr+', '+r.h+' #'+r.sr+'.' : r.sc ? 'Staff rating estimate '+(r.rt/1000).toFixed(3)+'. No public ranking.' : 'No public rating. Scout film for a staff estimate.'}</p>
-<p>Status: <b>${status(r)}</b> · ${lead(r)}<br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${recruitUpsideLabel(r)}</p>
+<p>Status: <b>${status(r)}</b> · ${lead(r)}<br>${r.st?'':'Decision window: '+decisionLabel(r)+'<br>Last contact: '+(lastRecruitContact(r)?'Week '+lastRecruitContact(r):'None')+'<br>'}Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${recruitUpsideLabel(r)}</p>
 <h3>${r.st ? 'Recruiting decision' : 'His leaders'}</h3>${r.st ? status(r) : top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
-<h3>Actions</h3>${r.st ? '' : r.ni ? act2('reach', 'Reach out', 2, r.tries > 1) : act2('call', 'Call', 1) + act2('scout', 'Scout film', 1, r.sc) + act2('offer', 'Offer scholarship', 1, r.of) + act2('visit', 'Coach visit', 3, r.vw === G.week) + act2('campus', 'Campus visit', 3, r.cvw === G.week) + btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), off || r.paid || G.ap < 1 || G.nil < r.ask) + '<p>Pitch (2 actions, once a week):</p>' + PITCH.map((p, k) => btn(`act(${i},'p${k}')`, p, G.ap < 2 || r.pw === G.week)).join('')}
+<h3>Actions</h3>${r.st ? '' : r.ni ? act2('reach', 'Reach out', 2, r.tries > 1)+(r.of?btn('withdrawOffer('+i+')','Withdraw offer'):'') : act2('call', 'Call', 1) + act2('scout', 'Scout film', 1, r.sc) + act2('offer', 'Offer scholarship', 1, r.of) + (r.of?btn('withdrawOffer('+i+')','Withdraw offer'):'') + act2('visit', 'Coach visit', 3, r.vw === G.week) + act2('campus', 'Campus visit', 3, r.cvw === G.week) + btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), off || r.paid || G.ap < 1 || G.nil < r.ask) + '<p>Pitch (2 actions, once a week):</p>' + PITCH.map((p, k) => btn(`act(${i},'p${k}')`, p, G.ap < 2 || r.pw === G.week)).join('')}
 <h3>Your history with him</h3>${(r.k || []).join('<br>') || 'No contact yet.'}</div>`
         );
       }
@@ -210,7 +222,7 @@
             (boardCount() > BOARD_LIMIT
               ? ' This saved board is over the limit; remove prospects before adding more.'
               : '') +
-            ' Week 5 commits require an offer, 70+ interest, and a 10-point lead. Scholarships: 40; class limit: 25.</p>' +
+            ' Prospects decide at different times; maintain contact and a lead until their decision window. Some wait for signing day. Near decisions, contact within the current or preceding week is required. Offers: 40 active; class limit: 25.</p>' +
             btn('autoBoard()', 'Fill the board', boardFull || !suggestedRecruits().length) +
             btn('rebalanceBoard()', 'Rebalance board', !boardCount()) + needsPage();
         if (F.recruitingView === 'My board')
@@ -220,7 +232,7 @@
             autoPanel() +
             sel(
               'boardSort',
-              ['Closest to commit', 'Interest', 'Lead', 'Stars', 'National rank', 'Position'],
+              ['Closest to commit', 'Decision window', 'Interest', 'Lead', 'Stars', 'National rank', 'Position'],
               'Sort board',
             ) +
             grid(boardRecruits())
@@ -243,7 +255,7 @@
           (r) =>
             (F.stars === 'All' || (F.stars === 'Unranked' ? r.stars === 0 : r.stars == F.stars)) &&
             (F.pos === 'All' || r.pos === F.pos) &&
-            (F.state === 'All' || r.h === F.state) &&
+            (F.state === 'All' || r.h === F.state) && decisionMatches(r) &&
             (F.interest === 'All' ||
               (F.interest === 'Not interested' ? r.ni && !r.st : !r.ni && !r.st)),
         );
@@ -257,6 +269,7 @@
           sel('pos', ['All', ...POS], 'Position') +
           sel('state', ['All', ...GEO.map((g) => g.c).sort()], 'State') +
           sel('interest', ['All', 'Interested', 'Not interested'], 'Interest') +
+          sel('decision',['All','Open now','Weeks 1-4','Weeks 5-8','Weeks 9-12','Signing day'],'Decision window')+
           sel('by', ['rank', 'my interest'], 'Sort') +
           `<p>${l.length} recruits, page ${F.pg + 1} of ${n} ${btn('F.pg--;render()', 'Previous', !F.pg)}${btn('F.pg++;render()', 'Next', F.pg >= n - 1)}</p>` +
           grid(l.slice(F.pg * 20, F.pg * 20 + 20))

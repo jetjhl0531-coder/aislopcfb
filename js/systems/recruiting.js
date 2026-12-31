@@ -338,13 +338,15 @@
       function boardRecruits() {
         let recruits = G.rec.filter((r) => r.t),
           margin = (r) => r.me - r.them,
-          gap = (r) => Math.max(0, 70 - r.me) + Math.max(0, 10 - margin(r));
+          gap = (r) => Math.max(0,commitInterest()-r.me,commitLead(r)-margin(r)) +
+            4*Math.max(0,recruitReadyWeek(r)-Math.min(G.week,12))+(contactFresh(r,decisionContactWindow(r))?0:6);
         if (F.boardSort === 'Interest') recruits.sort((a, b) => b.me - a.me || a.nr - b.nr);
         else if (F.boardSort === 'Lead')
           recruits.sort((a, b) => margin(b) - margin(a) || a.nr - b.nr);
         else if (F.boardSort === 'Stars')
           recruits.sort((a, b) => b.stars - a.stars || b.rt - a.rt || a.nr - b.nr);
         else if (F.boardSort === 'National rank') recruits.sort((a, b) => a.nr - b.nr);
+        else if(F.boardSort==='Decision window') recruits.sort((a,b)=>Number(!!a.st)-Number(!!b.st)||recruitReadyWeek(a)-recruitReadyWeek(b)||gap(a)-gap(b)||a.nr-b.nr);
         else if (F.boardSort === 'Position')
           recruits.sort((a, b) => a.pos.localeCompare(b.pos) || a.nr - b.nr);
         else
@@ -434,6 +436,7 @@
       function commitRecruit(r, teamName) {
         r.st = teamName === school().n ? 'won' : 'lost';
         r.committedTo = teamName;
+        if(teamName!==school().n)r.of=0; // release the offer when a recruit chooses another school
         r.commitWeek = G.week;
         r.commitPhase = G.done ? 'signing' : 'season';
       }
@@ -441,8 +444,53 @@
       // with staggered prospect readiness, cumulative class pacing and a
       // modest current-season form bonus. Only the regular-season calendar
       // triggers weekly CPU rounds, so playoff length cannot grant extra ones.
+      // Cumulative decision windows: a small early group, a larger fall
+      // group, and about 20% who wait for signing day. The identity-based
+      // schedule is stable across save/reload and does not depend on the user.
+      const DECISION_CURVE=[.025,.05,.08,.12,.17,.24,.32,.41,.50,.60,.70,.80];
+      const CPU_CLASS_PACE=[.03,.05,.08,.11,.15,.20,.26,.33,.41,.50,.60,.70];
       function recruitReadyWeek(r) {
-        return 1 + Math.floor(recruitRoll(r,'commit-week') / 4294967296 * 16);
+        const roll=recruitRoll(r,'commit-week')/4294967296;
+        const i=DECISION_CURVE.findIndex(limit=>roll<limit);
+        return i<0?13:i+1;
+      }
+      // Existing saves can infer recent contact from recorded actions without
+      // pretending that a scouting report or an offer is ongoing contact.
+      function lastRecruitContact(r) {
+        if(Number.isInteger(r.contactWeek))return r.contactWeek;
+        const history=(r.k||[]).filter(line=>!line.includes('broke down his film')&&!line.includes('offer withdrawn')).map(line=>Number(/^Week (\d+):/.exec(line)?.[1]||0));
+        return Math.max(0,r.lw||0,r.vw||0,r.cvw||0,r.pw||0,...history);
+      }
+      const contactFresh=(r,window=3,week=G.week)=>{
+        const last=lastRecruitContact(r);
+        return last>0&&last<=week&&week-last<=window;
+      };
+      const decisionContactWindow=(r,week=G.week)=>recruitReadyWeek(r)<=week+1?1:3;
+      const plannerContactWindow=r=>Math.min(2,decisionContactWindow(r));
+      const commitInterest=(week=G.week)=>week<=4?76:70;
+      const commitLead=(r,week=G.week)=>Math.min(week<=4?12:10,Math.max(4,100-r.them));
+      function readyForHumanCommit(r,week=G.week) {
+        const ready=recruitReadyWeek(r);
+        return !r.st&&r.t&&r.of&&!r.ni&&ready<=12&&week>=ready&&
+          contactFresh(r,decisionContactWindow(r,week),week)&&r.me>=commitInterest(week)&&r.me-r.them>=commitLead(r,week);
+      }
+      function contestedOffer(r,week=G.week) {
+        return r.t&&r.of&&!r.ni&&contactFresh(r,3,week)&&r.me>=r.them-8&&
+          week<recruitReadyWeek(r)+2;
+      }
+      function signingDayEligible(r) {
+        return !r.st&&r.t&&r.of&&!r.ni&&r.me>=58&&r.me>r.them&&(contactFresh(r,2)||contactFresh(r,2,Math.min(12,G.week)));
+      }
+      function withdrawOffer(i) {
+        const r=G.rec[i];
+        if(G.done||!r?.of||r.st==='won')return;
+        r.of=0;
+        if(!r.st) {
+          r.me=cl(r.me-12);
+          r.k=[...(r.k||[]),'Week '+G.week+': Scholarship offer withdrawn (-12)'].slice(-8);
+          say('Withdrew the scholarship offer to '+r.n+'.','Recruiting');
+        }
+        save(true);render();
       }
       function cpuPositionVacancies(teamName, signed, weekly) {
         const needs={...ROSTER_SIZES};
@@ -457,7 +505,7 @@
         const index = recruitCommitIndex(), managed = school().n;
         const teams = SCHOOLS.filter(team=>team.n!==managed).map((team,idx)=>{
           const signed = index.get(team.n)||[], capacity = initialClassCapacity(team.n);
-          const slots = Math.max(0, (weekly ? Math.ceil(capacity * Math.min(1,G.week/16)) : capacity) - signed.length);
+          const slots = Math.max(0, (weekly ? Math.ceil(capacity * (CPU_CLASS_PACE[Math.min(12,G.week)-1]||0)) : capacity) - signed.length);
           // During the season do not assume unhappy scholarship players will leave.
           const needs=cpuPositionVacancies(team.n,signed,weekly);
           const record = G.std[team.n], form = record[2]-record[3];
@@ -473,7 +521,7 @@
           if(!remaining)break;
           // Give genuinely contested offered targets a chance to decide later.
           // A board listing alone does not block CPU recruiting.
-          if(weekly&&r.t&&r.of&&!r.ni&&r.me>=r.them-10) continue;
+          if(weekly&&contestedOffer(r)) continue;
           let target=null,best=-Infinity;
           const baseHash=hash(r,'fit'),region=REGION_BY_STATE[r.h];
           for(const candidate of candidatesByPos[r.pos]) {
@@ -578,6 +626,7 @@
           if (r.t || boardCount() < BOARD_LIMIT) r.t = 1;
           else if (type === 'reach') note += '; your board is full, so he was not added';
         }
+        if(type!=='scout')r.contactWeek=G.week;
         r.me = cl(r.me + g);
         r.k = [
           ...(r.k || []),
@@ -592,11 +641,11 @@
       }
       // One balanced planner: interest required is the maximum of the interest
       // and lead deficits, not their sum (a gain improves both). Keep a buffer
-      // against the next weekly simulation, particularly before Week 5.
-      const autoInterestTarget = r => Math.min(100,Math.max(G.week<5?78:75,r.them+(G.week<5?18:15)));
+      // against the next weekly simulation, particularly before early decision windows.
+      const autoInterestTarget = r => Math.min(100,Math.max(commitInterest()+5,r.them+commitLead(r)+5));
       const autoGap = r => Math.max(0,autoInterestTarget(r)-r.me);
       const autoSecure = r => r.of && autoGap(r)===0 &&
-        (r.me-r.them>=10 || (G.week>=10 && r.me>r.them));
+        contactFresh(r,plannerContactWindow(r))&&r.me-r.them>=commitLead(r);
       function autoPositionPriority(r,needs) {
         const n=needs[r.pos], upgrade=Math.max(0,publicRecruitRating(r)-n.starterFloor);
         return (n.critical?22+4*Math.min(3,n.critical):0)+16*n.need/ROSTER_SIZES[r.pos]+
@@ -616,8 +665,8 @@
         };
         if(!r.of && offers<40 && (r.known || gap<=16))
           add('offer',1,8,7);
-        if(r.lw!==G.week && gap>0)
-          add('call',1,5+recBoost,r.known?0:6);
+        if(r.lw!==G.week && (gap>0||r.of&&!contactFresh(r,plannerContactWindow(r))))
+          add('call',1,5+recBoost,(r.known?0:6)+(r.of&&!contactFresh(r,plannerContactWindow(r))?8:0));
         if(r.known && r.pw!==G.week)
           add('p'+r.want,2,13);
         if(r.known && !r.paid && G.nil>=r.ask && gap>0) {
@@ -671,11 +720,12 @@
             const gap=autoGap(r), behind=r.them-r.me;
             // Harder pursuits are possible early; narrow the search as
             // signing day approaches. Never spend on a capped-out interest bar.
-            if(behind>(G.week<5?48:G.week<9?38:28)||gap>Math.max(22,(13-G.week)*7))continue;
+            if(behind>(G.week<5?48:G.week<9?38:28)||gap>Math.max(24,(13-G.week)*7))continue;
             const action=autoAction(r,G.ap-floor,offers,slots,context);
             if(!action)continue;
             const score=autoPositionPriority(r,needs)-gap*(G.week<5?.45:G.week<9?.65:.9)+
-              (r.of?5:0)+(r.known?2:0)+(touched.has(r)?2:0)+action.value*1.6;
+              (r.of?5:0)+(r.known?2:0)+(touched.has(r)?2:0)+action.value*1.6+
+              (recruitReadyWeek(r)<=G.week+2?5:0)+(r.of&&!contactFresh(r,plannerContactWindow(r))?4:0);
             candidates.push({r,action,score});
           }
           candidates.sort((a,b)=>b.score-a.score||a.r.nr-b.r.nr);
@@ -709,16 +759,26 @@
       }
 
       function simulateRecruitingWeek(win) {
-        let form = Math.max(-4, Math.min(4, G.w - G.l)),
-          resultSwing = (win ? 2 : -2) + form * 0.35,
-          recruiter = Math.round(boost('REC', 68, 10) / 3),
-          managed=school(), appeal=recruitingAppeal(managed),
-          rivalAppeals=new Map(SCHOOLS.map(t=>[t.n,recruitingAppeal(t)]));
-        G.rec.forEach((r) => {
-          if (r.st) return;
-          let home = HOME[managed.n] === r.h ? 1 : 0,
-            rivalEdge = Math.max(-2, Math.min(2, (rivalAppeals.get(r.rv) - appeal) / (r.stars >= 4 ? 15 : 30)));
-          r.me = cl(r.me + R(-2, 2) + resultSwing + home + recruiter + (r.t ? 1 : 0));
-          r.them = cl(r.them + R(-2, 3) + rivalEdge);
+        const form=Math.max(-4,Math.min(4,G.w-G.l)),
+          resultSwing=(win?1.5:-1.5)+form*.22,
+          recruiter=Math.round(boost('REC',68,10)/3),
+          managed=school(),appeal=recruitingAppeal(managed),
+          rivalAppeals=new Map(SCHOOLS.map(t=>[t.n,recruitingAppeal(t)])),
+          rivalForms=new Map(SCHOOLS.map(t=>{
+            const record=G.std[t.n];
+            return [t.n,record[2]+record[3]?(record[2]-record[3])/(record[2]+record[3]):0];
+          }));
+        G.rec.forEach(r=>{
+          if(r.st)return;
+          const home=HOME[managed.n]===r.h?1:0,
+            recent=contactFresh(r,2),
+            rivalEdge=Math.max(-1.5,Math.min(1.5,(rivalAppeals.get(r.rv)-appeal)/(r.stars>=4?18:32))),
+            // A winning program helps, but simply putting a prospect on a
+            // board no longer raises his interest for months without contact.
+            exposure=recent?1+recruiter:(r.of?-2.5:-1.5),
+            rivalForm=(rivalForms.get(r.rv)||0)*.8,
+            closingPush=recruitReadyWeek(r)<=G.week+2?1:0;
+          r.me=cl(r.me+R(-2,2)+resultSwing+home+exposure);
+          r.them=Math.min(94,cl(r.them+R(-2,3)+rivalEdge+rivalForm+closingPush));
         });
       }

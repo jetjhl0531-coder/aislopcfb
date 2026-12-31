@@ -219,25 +219,16 @@
         G.ad = cl(G.ad + (win ? 2+(1-chance)*3 : -(1+chance*3)));
         G.boost = cl(G.boost + (win ? 2 : -3));
         moods(win,school(),chance);
-        simulateRecruitingWeek(win);
-        G.rec.forEach((r) => {
+        if(!po)simulateRecruitingWeek(win);
+        if(!po)G.rec.forEach((r) => {
           if (r.st) return;
           if (r.t && !r.ni && !r.st && G.week > 6 && r.them > r.me + 30 && Math.random() < 0.3) {
             r.ni = 1;
             say(r.n + ' tells you he is no longer interested.', 'Recruiting');
           }
-          if (G.week >= 5) {
-            if (
-              r.t &&
-              r.of &&
-              !r.ni &&
-              r.me >= 70 &&
-              r.me >= r.them + 10 &&
-              humanCanCommit(r)
-            ) {
-              commitRecruit(r, school().n);
-              say(r.n + ' commits to you!');
-            }
+          if (readyForHumanCommit(r) && humanCanCommit(r)) {
+            commitRecruit(r, school().n);
+            say(r.n + ' verbally commits to you!');
           }
         });
         if(!po) {

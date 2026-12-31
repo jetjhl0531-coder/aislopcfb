@@ -15,6 +15,7 @@
         pos: 'All',
         state: 'All',
         interest: 'All',
+        decision: 'All',
         rs: 'position',
         recruitingView: 'All recruits',
         boardSort: 'Closest to commit',
