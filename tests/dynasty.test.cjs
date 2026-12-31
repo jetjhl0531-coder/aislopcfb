@@ -21,14 +21,14 @@ test('changing prestige and roster strength survive multiple complete seasons', 
 });
 
 
-test('ten-season dynasty preserves records, eligibility, unique identities and bounded saves', {timeout: 300000}, async t => {
+test('ten-season actively recruiting dynasty preserves signings, records, eligibility, identities and bounded saves', {timeout: 300000}, async t => {
   let g=await fresh('Ohio State', 987654321);
-  let maxBytes=0;
+  let maxBytes=0, totalSignees=0;
   const started=performance.now();
   for(let year=2027;year<2037;year++){
     const {run,storage}=g;
-    run('autoBoard();autoPlan(12)');
-    completeSeason(run);
+    run('autoBoard()');
+    completeSeason(run, { recruit: true });
     assert.equal(run('G.done'),true,`year ${year} did not finish`);
     assert.equal(run('G.year'),year);
     assert.equal(run('G.hist.length'),year-2026);
@@ -41,17 +41,24 @@ test('ten-season dynasty preserves records, eligibility, unique identities and b
     assert.equal(run('new Set(Object.values(G.rosters).flat().map(p=>p.id)).size'),run('SCHOOLS.length*ROSTER_LIMIT'));
     assert.ok(run('SCHOOLS.every(t=>[prestige(t),recruitingStrength(t)].every(v=>v>=35&&v<=99)&&Number.isFinite(teamPower(t)))'));
     assert.ok(run('G.nil>=0&&G.ap>=0'));
+    const signed=run('classFor(school().n).length');
+    assert.ok(signed>0&&signed<=25,`invalid signing class in ${year}: ${signed}`);
+    assert.equal(run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),signed,`signees missing from ${year} roster`);
+    totalSignees+=signed;
+    t.diagnostic(run(`school().n+' '+G.year+': '+G.w+'-'+G.l+', '+classFor(school().n).length+' signees, class No. '+classTable(true).find(r=>r.x.n===school().n).rank+', prestige '+prestige(school())+', recruiting strength '+recruitingStrength(school())+', champion '+G.bracket.champ`));
     maxBytes=Math.max(maxBytes,Buffer.byteLength(storage.warroom2));
     assert.ok(maxBytes<4*1024*1024,`save budget exceeded in ${year}`);
     // Reload completed seasons to catch accumulated migration or serialization errors.
     g=await game({warroom2:storage.warroom2},{seed:987654321+year});
     assert.equal(g.run('G?.year'),year);
     assert.equal(g.run('G?.done'),true);
+    assert.equal(g.run('classFor(school().n).length'),signed);
+    assert.equal(g.run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),signed);
     if(year<2036){
       // Stress-test the season engine even if a career is fired; make a valid job change then.
       g.run('G.fired?takeJob("Illinois"):next()');
       assert.ok(g.run('scheduleValid(G)&&G.week===1&&G.ap===20&&G.nil>=0&&!G.done'));
     }
   }
-  t.diagnostic(`Ten seasons: ${Math.round((performance.now()-started)/1000)}s; largest save: ${maxBytes} bytes`);
+  t.diagnostic(`Ten seasons: ${Math.round((performance.now()-started)/1000)}s; ${totalSignees} total signees; largest save: ${maxBytes} bytes`);
 });

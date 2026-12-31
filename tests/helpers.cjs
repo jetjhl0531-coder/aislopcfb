@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {BALANCED_BUDGET,balancedWeek} = require('../scripts/balance-policy.cjs');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -40,15 +41,22 @@ async function fresh(team = 'Ohio State', seed = 123456789) {
   return g;
 }
 
-function completeSeason(run) {
-  run(`for (let guard=0; !G.done && guard<25; guard++) {
-    if (G.event) {
+function completeSeason(run, { recruit = false } = {}) {
+  for (let guard=0; !run('G.done') && guard<25; guard++) {
+    run(`if (G.event) {
       const i=G.event.o.findIndex(([,e])=>G.nil+(e.nil||0)>=0&&G.ap+(e.ap||0)>=0);
       if (i<0) throw Error('No affordable event choice');
       choose(i);
+    }`);
+    // Real gameplay actions, with the same balanced policy as the offline runner.
+    if (recruit && run('G.week<=12')) {
+      const {recAP,managementAP}=balancedWeek(run);
+      if (recAP>BALANCED_BUDGET.recruiting || managementAP>BALANCED_BUDGET.management ||
+          !run('G.ap>=0&&G.nil>=0&&boardCount()<=BOARD_LIMIT&&G.rec.filter(r=>r.of).length<=40'))
+        throw Error('Recruiting exceeded the weekly action, NIL, offer or board limit');
     }
-    play();
-  }`);
+    run('play()');
+  }
 }
 
 module.exports = { game, fresh, completeSeason, root, html, scriptPaths };

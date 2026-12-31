@@ -72,6 +72,8 @@ data/
   t247.json                         Historical recruiting index and star counts
   recruiting.json                   Recruiting and CPU fit configuration
   rosters.json                      Roster sizes, starters, rating settings
+scripts/balance-sim.cjs             Offline seeded dynasty balance runner
+scripts/balance-policy.cjs          Shared balanced weekly test policy
 tests/                              Regression tests grouped by game system
   helpers.cjs                       Seeded browser-script test harness
 .github/workflows/tests.yml         Automatic tests on pushes and pull requests
@@ -105,8 +107,11 @@ node --test --test-concurrency=2 tests/*.test.cjs
 The suite includes startup/data, recruiting, scheduling, playoff, roster,
 simulation, dynasty, save, balance, management, UI render and performance tests.
 It exercises the browser scripts in a seeded Node VM (no dependencies).
-The ten-season test reloads saved dynasties each year, checks all league rosters,
-records and postseason results, and reports the largest save. Performance tests
+The ten-season test fills the recruiting board at the start of each season
+and uses the shared balanced policy every regular-season week (up to 6
+management and 14 recruiting action points). It checks that signees enter the roster and survive save
+reloads, checks all league rosters, records and postseason results, and
+reports yearly recruiting results and the largest save. Performance tests
 report timings rather than enforcing hardware-dependent speed thresholds.
 The UI tests exercise generated markup and navigation functions, not a real
 browser layout; test mobile layout and browser interaction separately.
@@ -114,6 +119,35 @@ browser layout; test mobile layout and browser interaction separately.
 Run a specific group, e.g. `node --test tests/recruiting.test.cjs`.
 GitHub Actions runs the complete suite on pushes and pull requests using Node 24.
 The workflow does not deploy the game or change its existing GitHub Pages setup.
+
+### Balance simulations
+
+Run a 20-season seeded dynasty using the balanced preset:
+
+```sh
+node scripts/balance-sim.cjs --team "Ohio State" --seasons 20 --seed 987654321 --output balance-results.json
+```
+
+The runner uses a single balanced policy (14 recruiting / 6 management
+actions per regular-season week), shared with the ten-season regression.
+Each season uses the actual recruiting board, auto-plan, relationship,
+booster and player-meeting actions. The first affordable weekly event choice
+is used before allocating remaining actions; management is assigned first
+up to its cap, then recruiting. Actual spending is recorded because either
+budget can be underused. Each completed season is saved and reloaded. If a
+GM is fired, the runner records the dismissal but continues the same school
+in a deliberately counterfactual scenario to preserve the selected horizon.
+This does not change the game's firing rules or browser saves.
+
+The JSON report includes regular-season and career results, playoff seeds,
+national champions, class ranks, star counts, prestige, recruiting strength,
+team power, job security, action spending and roster/save-size metrics. These
+are seeded experiments, not forecasts. Run different teams and seeds before
+changing balance. Historical multi-strategy reports remain useful as baseline
+evidence; the runner no longer accepts a strategy-selection argument. The 20-season
+experiments are intentionally separate from the routine GitHub regression suite;
+the suite includes a short validation of the policy and reporting harness.
+
 
 
 The test harness reads the script list from the HTML and runs each file in

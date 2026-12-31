@@ -1,0 +1,475 @@
+diff --git a/FUTURE_CHANGES.txt b/FUTURE_CHANGES.txt
+index 41f63c6..7df0d0e 100644
+--- a/FUTURE_CHANGES.txt
++++ b/FUTURE_CHANGES.txt
+@@ -50,6 +50,16 @@ RECENTLY IMPLEMENTED
+   finance, playoff, scheduling, UI-render and save-size checks and automatic
+   GitHub Actions testing on pushes and pull requests.
+ 
++- Ten-season dynasty test now recruits each regular-season week through the
++  existing auto-board and the shared 14 recruiting / 6 management policy;
++  verifies every signing class is
++  nonempty and incoming freshmen persist across saves.
++
++- Added an offline seeded balance simulation runner using the sole balanced
++  preset (14 recruiting / 6 management). The ten-season regression shares
++  this policy. Includes season-by-season reports, real gameplay actions, and
++  short automated validation of the runner.
++
+ PLANNED (NOT IMPLEMENTED)
+ 
+ Architecture phase 2 (incremental, before major additions when practical):
+@@ -100,3 +110,90 @@ Architecture phase 2 (incremental, before major additions when practical):
+ 10. Coaching staffs
+     Add current offensive and defensive coordinators, school-specific CPU
+     staffs, and a more detailed staff hiring and development model.
++
++PRIORITY ROADMAP: RECRUITING OVERHAUL (NOT IMPLEMENTED)
++
++Research baseline: 240 simulated seasons across Ohio State (two seeds),
++Illinois, and Kent State. A separate targeted Illinois season generated
++2,232 prospects for 2,944 potential class slots; all prospects signed,
++yet at least one school signed nobody. Across the 240 seasons, the average
++managed class had 18.6 signees and the average roster 13.6 walk-ons.
++These are diagnostic results, not proof that all schools or seeds behave
++identically. The prior runs did not actively use the transfer portal.
++
++1. Recruit generation and positional demand
++   Size each national class using projected league-wide vacancies, rather
++   than a fixed 2,200-2,800 pool. Generate two-star and unranked prospects
++   as well as highly ranked recruits. Weight position generation by roster
++   demand and account for each school's returning players and commitments
++   in CPU recruiting. Avoid unnecessary walk-ons and positional shortages.
++   The targeted season had 92 schools above their QB depth target and
++   111 below their DB target.
++
++2. Player ratings, scouting, and development
++   Make individual recruiting ratings predictive of incoming overall
++   ability while preserving individual variation and recruiting busts or
++   gems. Separate current ability, position-specific attributes, physical
++   traits, and long-term potential/development rate. Add scouting accuracy,
++   progressive discovery, and meaningful film evaluation. Calibrate initial
++   rosters against long-term development (league average overall rose from
++   57.6 to 68.8 in the first five seasons of the prior experiment).
++   Track how recruiting class quality affects future starters, team power,
++   and results over several years, not just the signing season.
++
++3. Active CPU recruiting
++   Give schools genuine recruiting boards, positional needs, weekly
++   recruiting actions, scholarship offers, rival interest, and budgets.
++   Replace display-only competing schools and most end-of-season bulk
++   assignments with actual recruitment throughout the year. Allow CPU
++   schools to pursue alternatives and build complete, credible classes.
++
++4. Recruit preferences, pipelines, and school fit
++   Add individual priorities and relative importance (winning, development,
++   playing time, coach relationships, NIL, geography and scheme fit).
++   Build state/regional pipelines, coach relationships, and fit with the
++   school's roster and style. Make schools' competing pitches meaningful.
++
++5. Competitive NIL
++   Introduce negotiable offers, prospect-specific financial expectations,
++   genuine competition from other schools, and multi-season budget
++   commitments. A recruit should be able to choose a school for nonfinancial
++   reasons even when another school offers more. Measure budget utilization:
++   prior simulations ended with at least $10M unspent in 216 of 240 seasons,
++   partly because of the automated recruiting policy.
++
++6. Visits, commitment timelines, and consequences
++   Add scheduled campus/coach visits and cooldowns, varied commitment
++   timelines, signing deadlines, decommitments, and meaningful promises.
++   Validate actions in game logic as well as in UI: duplicate scholarship
++   offers can currently increase interest if invoked directly, and campus
++   visits lack a per-prospect weekly limit. Prevent invalid or repetitive
++   actions from becoming dominant strategies.
++
++7. Realistic transfer portal
++   Extend the existing portal with real outgoing/incoming player movement,
++   player preferences, school fit, competing offers, roster opportunities,
++   realistic signing windows, and multi-year NIL commitments where relevant.
++   Evaluate portal recruiting alongside high-school recruiting, development,
++   and retention. Preserve roster and eligibility limits.
++
++8. Adaptive recruiting automation and balance testing
++   Build on the current single balanced 14/6 preset by making recruiting
++   more adaptive. Use one policy that responds
++   to class slots, positional needs, recruit interest, competition, resources,
++   visits, and portal opportunities; keep manual gameplay choices available.
++   Refresh inactive/committed targets, avoid wasteful actions, and explain
++   when actions cannot usefully be spent. Run seeded multi-school, multi-year
++   experiments using the same policy. Track recruiting pool supply/demand,
++   unsigned prospects, position depth, class size/rank, star distributions,
++   CPU competition, commitments/decommitments, NIL use, portal movement,
++   walk-ons, freshman ratings, development and starter conversion,
++   prestige/recruiting strength, wins, playoffs, champions, and job security.
++   Add regression checks for the new systems and compare against the
++   240-season baseline before changing balance values substantially.
++   Keep historical strategy reports as baseline evidence, not the focus of
++   new tests. Fixed strategy comparisons have been retired from the runner.
++
++Related balance review: investigate why no GM was fired in the 240-season
++baseline; consider sustained underperformance relative to program
++expectations without making a single losing season grounds for dismissal.
+diff --git a/README.md b/README.md
+index 97c7440..2245218 100644
+--- a/README.md
++++ b/README.md
+@@ -72,6 +72,8 @@ data/
+   t247.json                         Historical recruiting index and star counts
+   recruiting.json                   Recruiting and CPU fit configuration
+   rosters.json                      Roster sizes, starters, rating settings
++scripts/balance-sim.cjs             Offline seeded dynasty balance runner
++scripts/balance-policy.cjs          Shared balanced weekly test policy
+ tests/                              Regression tests grouped by game system
+   helpers.cjs                       Seeded browser-script test harness
+ .github/workflows/tests.yml         Automatic tests on pushes and pull requests
+@@ -105,8 +107,11 @@ node --test --test-concurrency=2 tests/*.test.cjs
+ The suite includes startup/data, recruiting, scheduling, playoff, roster,
+ simulation, dynasty, save, balance, management, UI render and performance tests.
+ It exercises the browser scripts in a seeded Node VM (no dependencies).
+-The ten-season test reloads saved dynasties each year, checks all league rosters,
+-records and postseason results, and reports the largest save. Performance tests
++The ten-season test fills the recruiting board at the start of each season
++and uses the shared balanced policy every regular-season week (up to 6
++management and 14 recruiting action points). It checks that signees enter the roster and survive save
++reloads, checks all league rosters, records and postseason results, and
++reports yearly recruiting results and the largest save. Performance tests
+ report timings rather than enforcing hardware-dependent speed thresholds.
+ The UI tests exercise generated markup and navigation functions, not a real
+ browser layout; test mobile layout and browser interaction separately.
+@@ -115,6 +120,35 @@ Run a specific group, e.g. `node --test tests/recruiting.test.cjs`.
+ GitHub Actions runs the complete suite on pushes and pull requests using Node 24.
+ The workflow does not deploy the game or change its existing GitHub Pages setup.
+ 
++### Balance simulations
++
++Run a 20-season seeded dynasty using the balanced preset:
++
++```sh
++node scripts/balance-sim.cjs --team "Ohio State" --seasons 20 --seed 987654321 --output balance-results.json
++```
++
++The runner uses a single balanced policy (14 recruiting / 6 management
++actions per regular-season week), shared with the ten-season regression.
++Each season uses the actual recruiting board, auto-plan, relationship,
++booster and player-meeting actions. The first affordable weekly event choice
++is used before allocating remaining actions; management is assigned first
++up to its cap, then recruiting. Actual spending is recorded because either
++budget can be underused. Each completed season is saved and reloaded. If a
++GM is fired, the runner records the dismissal but continues the same school
++in a deliberately counterfactual scenario to preserve the selected horizon.
++This does not change the game's firing rules or browser saves.
++
++The JSON report includes regular-season and career results, playoff seeds,
++national champions, class ranks, star counts, prestige, recruiting strength,
++team power, job security, action spending and roster/save-size metrics. These
++are seeded experiments, not forecasts. Run different teams and seeds before
++changing balance. Historical multi-strategy reports remain useful as baseline
++evidence; the runner no longer accepts a strategy-selection argument. The 20-season
++experiments are intentionally separate from the routine GitHub regression suite;
++the suite includes a short validation of the policy and reporting harness.
++
++
+ 
+ The test harness reads the script list from the HTML and runs each file in
+ a separate script evaluation in one VM context, mirroring ordered classic-script
+diff --git a/scripts/balance-policy.cjs b/scripts/balance-policy.cjs
+new file mode 100644
+index 0000000..66f4790
+--- /dev/null
++++ b/scripts/balance-policy.cjs
+@@ -0,0 +1,39 @@
++// Shared offline policy for the dynasty regression and balance simulation.
++// The browser game is not changed by this module.
++const BALANCED_BUDGET = Object.freeze({recruiting:14, management:6});
++
++// Spend only the management allocation, choosing legal actions according to
++// team needs. A meeting costs two, boosters three, player conversation one.
++function manageWeek(run, limit) {
++  return run(`(()=>{
++    const initial=G.ap, floor=Math.max(0,initial-${limit});
++    for(let guard=0;G.ap>floor&&guard<20;guard++){
++      const room=G.ap-floor, before=G.ap;
++      if(room>=2&&G.trust<75) manage('coach');
++      else if(room>=2&&G.ad<70) manage('ad');
++      else if(room>=3&&(G.boost<75||G.nil<3)) manage('boost');
++      else if(room>=2&&caps().some(p=>p.m<65)) {
++        const i=caps().map((p,i)=>[p,i]).sort((a,b)=>a[0].m-b[0].m)[0][1];
++        manage('p'+i);
++      }
++      else if(room>=3&&G.boost<100) manage('boost');
++      else if(room>=2&&(G.trust<100||G.ad<100))manage(G.trust<=G.ad?'coach':'ad');
++      else if(room>=1) {
++        const p=G.players.filter(p=>eligible(p)&&p.d?.meet!==G.week&&p.m<100).sort((a,b)=>a.m-b.m)[0];
++        if(p){Q=p.id;talk('meet');Q=null;}else break;
++      }
++      if(G.ap===before)break;
++    }
++    return initial-G.ap;
++  })()`);
++}
++
++// Resolve management first, then spend up to the recruiting allocation.
++function balancedWeek(run) {
++  const managementAP=manageWeek(run,BALANCED_BUDGET.management);
++  const before=run('G.ap'), limit=Math.min(before,BALANCED_BUDGET.recruiting);
++  if(limit>0)run(`autoPlan(${limit})`);
++  return {managementAP,recAP:before-run('G.ap')};
++}
++
++module.exports={BALANCED_BUDGET,manageWeek,balancedWeek};
+diff --git a/scripts/balance-sim.cjs b/scripts/balance-sim.cjs
+new file mode 100644
+index 0000000..946dacd
+--- /dev/null
++++ b/scripts/balance-sim.cjs
+@@ -0,0 +1,100 @@
++// Offline dynasty balance experiment; never changes the browser game or its saves.
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const {fresh, game} = require('../tests/helpers.cjs');
++
++const {BALANCED_BUDGET,balancedWeek} = require('./balance-policy.cjs');
++
++function options(args) {
++  const config = {team:'Ohio State', seasons:20, seed:987654321, output:null};
++  for(let i=0;i<args.length;i+=2) {
++    const key=args[i].slice(2), value=args[i+1];
++    if(!args[i].startsWith('--')||!Object.hasOwn(config,key)||value===undefined) throw Error('Unknown or missing argument: '+args[i]);
++    config[key]=['seasons','seed'].includes(key)?Number(value):value;
++  }
++  if(!Number.isInteger(config.seasons)||config.seasons<1||config.seasons>100)throw Error('Seasons must be between 1 and 100.');
++  if(!Number.isInteger(config.seed)||config.seed<0||config.seed>0xffffffff)throw Error('Seed must be an unsigned 32-bit integer.');
++  return config;
++}
++
++function data(run, expr) {return JSON.parse(run('JSON.stringify('+expr+')'));}
++
++async function simulate(config, onSeason=()=>{}) {
++  const budgets=BALANCED_BUDGET;
++  const probe=await game({}, {seed:config.seed});
++  if(!probe.run(`SCHOOLS.some(t=>t.n===${JSON.stringify(config.team)})`))throw Error('Unknown school: '+config.team);
++  let g=await fresh(config.team,config.seed), results=[];
++  for(let offset=0;offset<config.seasons;offset++){
++    const {run,storage}=g, year=run('G.year');
++    const opening=data(run,'({prestige:prestige(school()), recruitment:recruitingStrength(school()), power:teamPower(school()), coach:G.coach, goal:goal()})');
++    run('autoBoard()');
++    let recAP=0, managementAP=0, eventAP=0, regularWeeks=0;
++    for(let guard=0; !run('G.done')&&guard<25;guard++){
++      let before=run('G.ap');
++      run('if(G.event){const i=G.event.o.findIndex(([,e])=>G.nil+(e.nil||0)>=0&&G.ap+(e.ap||0)>=0);if(i<0)throw Error("No affordable event");choose(i)}');
++      eventAP+=before-run('G.ap');
++      if(run('G.week<=12')){
++        regularWeeks++;
++        const spent=balancedWeek(run);
++        managementAP+=spent.managementAP;
++        recAP+=spent.recAP;
++        assert.ok(run('G.ap>=0&&G.nil>=0&&boardCount()<=BOARD_LIMIT&&G.rec.filter(r=>r.of).length<=40'),`resource limit: ${year}`);
++      }
++      run('play()');
++    }
++    assert.ok(run('G.done'),`season did not finish: ${year}`);
++    assert.equal(regularWeeks,12);
++    assert.ok(recAP<=12*budgets.recruiting&&managementAP<=12*budgets.management);
++    assert.ok(run('G.results.flat().length===12*SCHOOLS.length/2&&G.postseason.length===23&&SCHOOLS.every(t=>G.rosters[t.n].length===ROSTER_LIMIT&&G.rosters[t.n].every(eligible))'));
++    const row=data(run,`(()=>{
++      const me=school().n, cl=classTable(true).find(r=>r.x.n===me), champ=G.bracket.champ;
++      const games=G.results.flat(), winners=[...games,...G.postseason.map(p=>p.slice(1))];
++      const teamStats=Object.values(G.rosters).flat(), my=G.players;
++      return {year:G.year,team:me,wins:G.w,losses:G.l,regularWins:G.std[me][2],regularLosses:G.std[me][3],seed:G.bracket.me+1,
++        champion:champ,championConference:CONF[champ],title:champ===me,conferenceWinner:G.champs[conf()]===me,
++        signees:cl.n,classRank:cl.rank,fiveStars:cl.s5,fourStars:cl.s4,prestige:prestige(school()),recruitingStrength:recruitingStrength(school()),
++        power:teamPower(school()),ad:G.ad,trust:G.trust,boosters:G.boost,nilRemaining:G.nil,missedGoal:G.missedGoals||0,fired:!!G.fired,
++        walkOns:my.filter(p=>p.walkOn).length,meanRosterRating:my.reduce((s,p)=>s+p.ovr,0)/my.length,
++        leagueMeanRating:teamStats.reduce((s,p)=>s+p.ovr,0)/teamStats.length,
++        leagueGames:winners.length,meanCombinedScore:winners.reduce((s,p)=>s+p[2]+p[3],0)/winners.length,
++        leagueUndefeated:SCHOOLS.filter(t=>G.std[t.n][2]===12).length};
++    })()`);
++    assert.equal(run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),row.signees);
++    Object.assign(row,{opening,recAP,managementAP,eventAP,saveBytes:Buffer.byteLength(storage.warroom2)});
++    results.push(row);
++    onSeason(row);
++    // Restore the exact season-end save, and explicitly keep the same school
++    // in this experimental counterfactual if fired (record the firing above).
++    g=await game({warroom2:storage.warroom2},{seed:(config.seed+year)>>>0});
++    assert.equal(g.run('G?.year'),year);
++    assert.equal(g.run('G?.done'),true);
++    assert.equal(g.run('classFor(school().n).length'),row.signees);
++    if(offset<config.seasons-1)g.run('next()');
++  }
++  return {strategy:'balanced',budgets,team:config.team,seed:config.seed,seasons:results};
++}
++
++function summarize(run) {
++  const a=run.seasons, sum=k=>a.reduce((n,r)=>n+r[k],0), end=a.at(-1);
++  const championships=Object.fromEntries([...new Set(a.map(r=>r.champion))].sort().map(t=>[t,a.filter(r=>r.champion===t).length]));
++  return {team:run.team,strategy:run.strategy,seasons:a.length, wins:sum('wins'),losses:sum('losses'),regularWins:sum('regularWins'),
++    playoffAppearances:a.filter(r=>r.seed>0).length,titles:a.filter(r=>r.title).length,conferenceFirsts:a.filter(r=>r.conferenceWinner).length,
++    signees:sum('signees'),averageClassRank:sum('classRank')/a.length,fiveStars:sum('fiveStars'),fourStars:sum('fourStars'),
++    firings:a.filter(r=>r.fired).length,endingPrestige:end.prestige,endingRecruiting:end.recruitingStrength,endingPower:end.power,
++    averageRecruitingAP:sum('recAP')/(12*a.length),averageManagementAP:sum('managementAP')/(12*a.length),maxSaveBytes:Math.max(...a.map(r=>r.saveBytes)),
++    championCounts:championships};
++}
++
++async function main(){
++  if(process.argv.includes('--help')) {
++    console.log('node scripts/balance-sim.cjs [--team "Ohio State"] [--seasons 20] [--seed 987654321] [--output report.json]');
++    return;
++  }
++  const config=options(process.argv.slice(2));
++  const result=await simulate(config,row=>console.error(`${config.team} balanced ${row.year}: ${row.wins}-${row.losses}, ${row.signees} signees (No. ${row.classRank}), champion ${row.champion}`));
++  const runs=[{...result,summary:summarize(result)}];
++  const json=JSON.stringify({method:{eventPolicy:'first affordable option',firingPolicy:'record dismissal, continue same school for controlled comparison',actionPolicy:'balanced (14 recruiting / 6 management); management first; regular-season only',reseed:'same starting seed, then seed+year on reload'},runs},null,2)+'\n';
++  if(config.output)fs.writeFileSync(config.output,json);else process.stdout.write(json);
++}
++if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
++module.exports={options,simulate,summarize};
+diff --git a/tests/balance-sim.test.cjs b/tests/balance-sim.test.cjs
+new file mode 100644
+index 0000000..a6e9ab4
+--- /dev/null
++++ b/tests/balance-sim.test.cjs
+@@ -0,0 +1,54 @@
++const {test}=require('node:test');
++const assert=require('node:assert/strict');
++const {fresh}=require('./helpers.cjs');
++const {options,simulate,summarize}=require('../scripts/balance-sim.cjs');
++const {BALANCED_BUDGET,manageWeek,balancedWeek}=require('../scripts/balance-policy.cjs');
++
++test('the only balance preset allocates 14 recruiting and 6 management actions',()=>{
++  assert.deepEqual(BALANCED_BUDGET,{recruiting:14,management:6});
++  assert.equal(BALANCED_BUDGET.recruiting+BALANCED_BUDGET.management,20);
++  assert.ok(Object.isFrozen(BALANCED_BUDGET));
++  assert.throws(()=>options(['--seasons','0']));
++  for(const preset of ['recruiting','balanced','management','all']) {
++    assert.throws(()=>options(['--strategy',preset]),/Unknown/);
++  }
++  assert.throws(()=>options(['--seed','-1']));
++  assert.equal(options([]).seasons,20);
++});
++
++test('management policy consumes only allocated actions using real game mechanics',async()=>{
++  const {run}=await fresh();
++  assert.equal(manageWeek(run,0),0);
++  const before=run('G.trust');
++  assert.equal(manageWeek(run,6),6);
++  assert.equal(run('G.ap'),14);
++  assert.ok(run('G.trust')>before);
++  assert.equal(manageWeek(run,30),14);
++  assert.equal(run('G.ap'),0);
++});
++
++test('shared balanced policy respects remaining actions after events',async()=>{
++  const {run}=await fresh();
++  run('autoBoard(); G.ap=9;');
++  const spent=balancedWeek(run);
++  assert.equal(spent.managementAP,6);
++  assert.ok(spent.recAP<=3&&spent.recAP>=0);
++  assert.equal(run('G.ap'),9-spent.managementAP-spent.recAP);
++  run('G.ap=0');
++  assert.deepEqual(balancedWeek(run),{managementAP:0,recAP:0});
++});
++
++test('balance runner completes a seeded season and reports actual spending and signing results',{timeout:60000},async()=>{
++  const result=await simulate({team:'Ohio State',seasons:1,seed:987654321});
++  const [row]=result.seasons, report=summarize(result);
++  assert.equal(result.strategy,'balanced');
++  assert.deepEqual(result.budgets,BALANCED_BUDGET);
++  assert.equal(row.year,2027);
++  assert.equal(row.regularWins+row.regularLosses,12);
++  assert.equal(row.leagueGames,851);
++  assert.ok(row.recAP>0&&row.recAP<=14*12);
++  assert.ok(row.managementAP>0&&row.managementAP<=6*12);
++  assert.ok(row.signees>0&&row.signees<=25);
++  assert.equal(report.signees,row.signees);
++  assert.equal(report.wins,row.wins);
++});
+diff --git a/tests/dynasty.test.cjs b/tests/dynasty.test.cjs
+index 8e2af06..028e87c 100644
+--- a/tests/dynasty.test.cjs
++++ b/tests/dynasty.test.cjs
+@@ -21,14 +21,14 @@ test('changing prestige and roster strength survive multiple complete seasons',
+ });
+ 
+ 
+-test('ten-season dynasty preserves records, eligibility, unique identities and bounded saves', {timeout: 300000}, async t => {
++test('ten-season actively recruiting dynasty preserves signings, records, eligibility, identities and bounded saves', {timeout: 300000}, async t => {
+   let g=await fresh('Ohio State', 987654321);
+-  let maxBytes=0;
++  let maxBytes=0, totalSignees=0;
+   const started=performance.now();
+   for(let year=2027;year<2037;year++){
+     const {run,storage}=g;
+-    run('autoBoard();autoPlan(12)');
+-    completeSeason(run);
++    run('autoBoard()');
++    completeSeason(run, { recruit: true });
+     assert.equal(run('G.done'),true,`year ${year} did not finish`);
+     assert.equal(run('G.year'),year);
+     assert.equal(run('G.hist.length'),year-2026);
+@@ -41,17 +41,24 @@ test('ten-season dynasty preserves records, eligibility, unique identities and b
+     assert.equal(run('new Set(Object.values(G.rosters).flat().map(p=>p.id)).size'),run('SCHOOLS.length*ROSTER_LIMIT'));
+     assert.ok(run('SCHOOLS.every(t=>[prestige(t),recruitingStrength(t)].every(v=>v>=35&&v<=99)&&Number.isFinite(teamPower(t)))'));
+     assert.ok(run('G.nil>=0&&G.ap>=0'));
++    const signed=run('classFor(school().n).length');
++    assert.ok(signed>0&&signed<=25,`invalid signing class in ${year}: ${signed}`);
++    assert.equal(run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),signed,`signees missing from ${year} roster`);
++    totalSignees+=signed;
++    t.diagnostic(run(`school().n+' '+G.year+': '+G.w+'-'+G.l+', '+classFor(school().n).length+' signees, class No. '+classTable(true).find(r=>r.x.n===school().n).rank+', prestige '+prestige(school())+', recruiting strength '+recruitingStrength(school())+', champion '+G.bracket.champ`));
+     maxBytes=Math.max(maxBytes,Buffer.byteLength(storage.warroom2));
+     assert.ok(maxBytes<4*1024*1024,`save budget exceeded in ${year}`);
+     // Reload completed seasons to catch accumulated migration or serialization errors.
+     g=await game({warroom2:storage.warroom2},{seed:987654321+year});
+     assert.equal(g.run('G?.year'),year);
+     assert.equal(g.run('G?.done'),true);
++    assert.equal(g.run('classFor(school().n).length'),signed);
++    assert.equal(g.run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),signed);
+     if(year<2036){
+       // Stress-test the season engine even if a career is fired; make a valid job change then.
+       g.run('G.fired?takeJob("Illinois"):next()');
+       assert.ok(g.run('scheduleValid(G)&&G.week===1&&G.ap===20&&G.nil>=0&&!G.done'));
+     }
+   }
+-  t.diagnostic(`Ten seasons: ${Math.round((performance.now()-started)/1000)}s; largest save: ${maxBytes} bytes`);
++  t.diagnostic(`Ten seasons: ${Math.round((performance.now()-started)/1000)}s; ${totalSignees} total signees; largest save: ${maxBytes} bytes`);
+ });
+diff --git a/tests/helpers.cjs b/tests/helpers.cjs
+index 7073153..629baa9 100644
+--- a/tests/helpers.cjs
++++ b/tests/helpers.cjs
+@@ -2,6 +2,7 @@
+ const fs = require('node:fs');
+ const path = require('node:path');
+ const vm = require('node:vm');
++const {BALANCED_BUDGET,balancedWeek} = require('../scripts/balance-policy.cjs');
+ 
+ const root = path.join(__dirname, '..');
+ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+@@ -40,15 +41,22 @@ async function fresh(team = 'Ohio State', seed = 123456789) {
+   return g;
+ }
+ 
+-function completeSeason(run) {
+-  run(`for (let guard=0; !G.done && guard<25; guard++) {
+-    if (G.event) {
++function completeSeason(run, { recruit = false } = {}) {
++  for (let guard=0; !run('G.done') && guard<25; guard++) {
++    run(`if (G.event) {
+       const i=G.event.o.findIndex(([,e])=>G.nil+(e.nil||0)>=0&&G.ap+(e.ap||0)>=0);
+       if (i<0) throw Error('No affordable event choice');
+       choose(i);
++    }`);
++    // Real gameplay actions, with the same balanced policy as the offline runner.
++    if (recruit && run('G.week<=12')) {
++      const {recAP,managementAP}=balancedWeek(run);
++      if (recAP>BALANCED_BUDGET.recruiting || managementAP>BALANCED_BUDGET.management ||
++          !run('G.ap>=0&&G.nil>=0&&boardCount()<=BOARD_LIMIT&&G.rec.filter(r=>r.of).length<=40'))
++        throw Error('Recruiting exceeded the weekly action, NIL, offer or board limit');
+     }
+-    play();
+-  }`);
++    run('play()');
++  }
+ }
+ 
+ module.exports = { game, fresh, completeSeason, root, html, scriptPaths };

@@ -50,6 +50,16 @@ RECENTLY IMPLEMENTED
   finance, playoff, scheduling, UI-render and save-size checks and automatic
   GitHub Actions testing on pushes and pull requests.
 
+- Ten-season dynasty test now recruits each regular-season week through the
+  existing auto-board and the shared 14 recruiting / 6 management policy;
+  verifies every signing class is
+  nonempty and incoming freshmen persist across saves.
+
+- Added an offline seeded balance simulation runner using the sole balanced
+  preset (14 recruiting / 6 management). The ten-season regression shares
+  this policy. Includes season-by-season reports, real gameplay actions, and
+  short automated validation of the runner.
+
 PLANNED (NOT IMPLEMENTED)
 
 Architecture phase 2 (incremental, before major additions when practical):
@@ -100,3 +110,90 @@ Architecture phase 2 (incremental, before major additions when practical):
 10. Coaching staffs
     Add current offensive and defensive coordinators, school-specific CPU
     staffs, and a more detailed staff hiring and development model.
+
+PRIORITY ROADMAP: RECRUITING OVERHAUL (NOT IMPLEMENTED)
+
+Research baseline: 240 simulated seasons across Ohio State (two seeds),
+Illinois, and Kent State. A separate targeted Illinois season generated
+2,232 prospects for 2,944 potential class slots; all prospects signed,
+yet at least one school signed nobody. Across the 240 seasons, the average
+managed class had 18.6 signees and the average roster 13.6 walk-ons.
+These are diagnostic results, not proof that all schools or seeds behave
+identically. The prior runs did not actively use the transfer portal.
+
+1. Recruit generation and positional demand
+   Size each national class using projected league-wide vacancies, rather
+   than a fixed 2,200-2,800 pool. Generate two-star and unranked prospects
+   as well as highly ranked recruits. Weight position generation by roster
+   demand and account for each school's returning players and commitments
+   in CPU recruiting. Avoid unnecessary walk-ons and positional shortages.
+   The targeted season had 92 schools above their QB depth target and
+   111 below their DB target.
+
+2. Player ratings, scouting, and development
+   Make individual recruiting ratings predictive of incoming overall
+   ability while preserving individual variation and recruiting busts or
+   gems. Separate current ability, position-specific attributes, physical
+   traits, and long-term potential/development rate. Add scouting accuracy,
+   progressive discovery, and meaningful film evaluation. Calibrate initial
+   rosters against long-term development (league average overall rose from
+   57.6 to 68.8 in the first five seasons of the prior experiment).
+   Track how recruiting class quality affects future starters, team power,
+   and results over several years, not just the signing season.
+
+3. Active CPU recruiting
+   Give schools genuine recruiting boards, positional needs, weekly
+   recruiting actions, scholarship offers, rival interest, and budgets.
+   Replace display-only competing schools and most end-of-season bulk
+   assignments with actual recruitment throughout the year. Allow CPU
+   schools to pursue alternatives and build complete, credible classes.
+
+4. Recruit preferences, pipelines, and school fit
+   Add individual priorities and relative importance (winning, development,
+   playing time, coach relationships, NIL, geography and scheme fit).
+   Build state/regional pipelines, coach relationships, and fit with the
+   school's roster and style. Make schools' competing pitches meaningful.
+
+5. Competitive NIL
+   Introduce negotiable offers, prospect-specific financial expectations,
+   genuine competition from other schools, and multi-season budget
+   commitments. A recruit should be able to choose a school for nonfinancial
+   reasons even when another school offers more. Measure budget utilization:
+   prior simulations ended with at least $10M unspent in 216 of 240 seasons,
+   partly because of the automated recruiting policy.
+
+6. Visits, commitment timelines, and consequences
+   Add scheduled campus/coach visits and cooldowns, varied commitment
+   timelines, signing deadlines, decommitments, and meaningful promises.
+   Validate actions in game logic as well as in UI: duplicate scholarship
+   offers can currently increase interest if invoked directly, and campus
+   visits lack a per-prospect weekly limit. Prevent invalid or repetitive
+   actions from becoming dominant strategies.
+
+7. Realistic transfer portal
+   Extend the existing portal with real outgoing/incoming player movement,
+   player preferences, school fit, competing offers, roster opportunities,
+   realistic signing windows, and multi-year NIL commitments where relevant.
+   Evaluate portal recruiting alongside high-school recruiting, development,
+   and retention. Preserve roster and eligibility limits.
+
+8. Adaptive recruiting automation and balance testing
+   Build on the current single balanced 14/6 preset by making recruiting
+   more adaptive. Use one policy that responds
+   to class slots, positional needs, recruit interest, competition, resources,
+   visits, and portal opportunities; keep manual gameplay choices available.
+   Refresh inactive/committed targets, avoid wasteful actions, and explain
+   when actions cannot usefully be spent. Run seeded multi-school, multi-year
+   experiments using the same policy. Track recruiting pool supply/demand,
+   unsigned prospects, position depth, class size/rank, star distributions,
+   CPU competition, commitments/decommitments, NIL use, portal movement,
+   walk-ons, freshman ratings, development and starter conversion,
+   prestige/recruiting strength, wins, playoffs, champions, and job security.
+   Add regression checks for the new systems and compare against the
+   240-season baseline before changing balance values substantially.
+   Keep historical strategy reports as baseline evidence, not the focus of
+   new tests. Fixed strategy comparisons have been retired from the runner.
+
+Related balance review: investigate why no GM was fired in the 240-season
+baseline; consider sustained underperformance relative to program
+expectations without making a single losing season grounds for dismissal.
