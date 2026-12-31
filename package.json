@@ -1,0 +1,11 @@
+{
+  "name": "war-room-dynasty",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:quick": "node --test tests/startup.test.cjs tests/ui.test.cjs",
+    "test": "node --test --test-concurrency=4 tests/balance.test.cjs tests/management.test.cjs tests/performance.test.cjs tests/playoffs.test.cjs tests/recruiting.test.cjs tests/rosters.test.cjs tests/saves.test.cjs tests/scheduling.test.cjs tests/simulation.test.cjs tests/startup.test.cjs tests/ui.test.cjs",
+    "test:full": "node --test --test-concurrency=2 tests/*.test.cjs",
+    "test:balance": "node scripts/balance-matrix.cjs --jobs 4 --output-dir ../balance-matrix-results"
+  }
+}
