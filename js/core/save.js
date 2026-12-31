@@ -137,7 +137,7 @@
             !finite(g.nil) || g.nil < 0 || ![g.trust, g.ad, g.boost].every(rating) ||
             ![g.w, g.l, g.po].every((v) => isInt(v)) || !isFlag(g.done) || !flag(g.fired) ||
             !roster(g.players) || !Array.isArray(g.rec) || !g.rec.length ||
-            g.rec.length > 3000 || !g.rec.every(recruit) ||
+            g.rec.length > MAX_RECRUIT_POOL || !g.rec.every(recruit) ||
             !isRecord(g.std) || !SCHOOLS.every((team) => record(g.std[team.n])) ||
             !listOf(g.sched, isTeam, 12) || g.sched.length !== 12 ||
             !optional(g.postseason, (v)=>listOf(v,r=>Array.isArray(r)&&r.length===5&&

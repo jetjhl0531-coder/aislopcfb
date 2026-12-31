@@ -43,10 +43,47 @@
           total = weights.reduce((a, b) => a + b, 0);
         return weights.map((v) => v * Math.min(1, 25 / Math.max(total, 1)));
       }
+      // Class size follows total available scholarships before commitments,
+      // not last year's signing class. Allow a surplus of prospects so
+      // schools compete and some recruits can remain unsigned.
+      function nationalClassDemand() {
+        return SCHOOLS.reduce((sum, team) => sum +
+          Math.max(0, Math.min(25, ROSTER_LIMIT - expectedReturners(G.rosters[team.n]))), 0);
+      }
+      function recruitPoolSize(demand = nationalClassDemand()) {
+        return Math.min(MAX_RECRUIT_POOL, Math.max(3000, Math.ceil(demand * 1.2)));
+      }
+
+      // Allocate the national pool by projected vacancies, with a baseline
+      // roster-share component to keep every position represented. Largest
+      // remainder rounding preserves the exact requested class size.
+      function nationalPositionDemand() {
+        const demand = Object.fromEntries(POS.map(pos => [pos, 0]));
+        SCHOOLS.forEach(team => {
+          const needs = positionNeeds(team.n, false);
+          POS.forEach(pos => demand[pos] += needs[pos].need);
+        });
+        return demand;
+      }
+      function recruitPositionQuotas(count, demand = nationalPositionDemand()) {
+        const total = POS.reduce((sum, pos) => sum + demand[pos], 0);
+        const shares = POS.map(pos => {
+          const baseline = ROSTER_SIZES[pos] / ROSTER_LIMIT;
+          const exact = count * (total ? 0.75 * demand[pos] / total + 0.25 * baseline : baseline);
+          return {pos, number: Math.floor(exact), remainder: exact - Math.floor(exact)};
+        });
+        const remaining = count - shares.reduce((sum, x) => sum + x.number, 0);
+        shares.sort((a,b) => b.remainder - a.remainder || POS.indexOf(a.pos) - POS.indexOf(b.pos));
+        for (let i=0; i<remaining; i++) shares[i].number++;
+        return Object.fromEntries(shares.map(x => [x.pos, x.number]));
+      }
+
       // Generate fictional prospects with rival weights from current recruiting strength.
       function makeRecruits() {
         let me = school(),
-          count = R(2200, 2800),
+          count = recruitPoolSize(),
+          quotas = recruitPositionQuotas(count),
+          positions = shuffle(POS.flatMap(pos => Array(quotas[pos]).fill(pos))),
           rivals = SCHOOLS.filter((x) => x !== me),
           weights = Object.fromEntries(rivals.map((team) => [team.n, recruitingWeights(team)])),
           rivalPickers = [1, 2, 3].map((k) =>
@@ -59,7 +96,7 @@
             home = HOME[me.n] === g.c;
           return {
             n: name(),
-            pos: POS[R(0, 6)],
+            pos: positions[i],
             age: R(18, 19),
             stars,
             rt: stars === 5 ? R(980, 999) : stars === 4 ? R(890, 979) : R(830, 889),
@@ -157,13 +194,22 @@
           .sort((a, b) => recommendationScore(b,needs) - recommendationScore(a,needs) || a.nr - b.nr);
       }
       const boardCount = () => G.rec.filter((r) => r.t).length;
-      function positionNeeds() {
-        return Object.fromEntries(POS.map(pos=>{
-          const roster=G.players.filter(x=>x.pos===pos&&eligible(x));
-          const returning=roster.filter(x=>canReturn(x)&&x.m>=35).length;
-          const commits=G.rec.filter(r=>r.pos===pos&&r.committedTo===school().n).length;
-          const projected=returning+commits, need=Math.max(0,ROSTER_SIZES[pos]-projected);
-          return [pos,{returning,commits,projected,need,urgent:projected<N[pos]*2||need>=Math.ceil(ROSTER_SIZES[pos]*.4)}];
+      // One definition of projected positional depth for the player, CPU,
+      // and national generation. Ignore old commitments at season creation.
+      function positionNeeds(teamName = school().n, includeCommits = true) {
+        const returning = Object.fromEntries(POS.map(pos => [pos, 0])),
+          commits = Object.fromEntries(POS.map(pos => [pos, 0]));
+        (G.rosters[teamName] || []).forEach(x => {
+          if (canReturn(x) && x.m >= 35) returning[x.pos]++;
+        });
+        if (includeCommits) (G.rec || []).forEach(r => {
+          if (r.committedTo === teamName) commits[r.pos]++;
+        });
+        return Object.fromEntries(POS.map(pos => {
+          const projected = returning[pos] + commits[pos],
+            need = Math.max(0, ROSTER_SIZES[pos] - projected);
+          return [pos, {returning:returning[pos], commits:commits[pos], projected, need,
+            urgent:projected < N[pos]*2 || need >= Math.ceil(ROSTER_SIZES[pos]*.4)}];
         }));
       }
 
@@ -257,23 +303,20 @@
         r.st = teamName === school().n ? 'won' : 'lost';
         r.committedTo = teamName;
       }
+      // CPU may recruit only into a projected vacancy. Existing commitments
+      // (including those in older saves) always remain intact.
+      function cpuCanCommit(r) {
+        return classSlots(r.rv) > 0 && positionNeeds(r.rv)[r.pos].need > 0;
+      }
       function assignCpuRecruits() {
-        let signed = G.rec.filter((r) => r.committedTo && r.committedTo !== school().n);
-        let signedCounts = {};
-        signed.forEach((r) => {
-          signedCounts[r.committedTo] ||= {};
-          signedCounts[r.committedTo][r.pos] = (signedCounts[r.committedTo][r.pos] || 0) + 1;
+        let teams = SCHOOLS.filter(team => team.n !== school().n).map(team => {
+          const depth = positionNeeds(team.n);
+          return {
+            team,
+            slots: classSlots(team.n),
+            needs: Object.fromEntries(POS.map(pos => [pos, depth[pos].need])),
+          };
         });
-        let teams = SCHOOLS.filter((team) => team.n !== school().n).map((team) => ({
-          team,
-          slots: classSlots(team.n),
-          needs: Object.fromEntries(
-            POS.map((pos) => [
-              pos,
-              Math.max(0, POSITION_TARGETS[pos] - (signedCounts[team.n]?.[pos] || 0)),
-            ]),
-          ),
-        }));
         G.rec
           .filter((r) => !r.st)
           .sort((a, b) => b.rt - a.rt)
@@ -281,7 +324,7 @@
             let target = null,
               best = -Infinity;
             teams.forEach((candidate) => {
-              if (!candidate.slots) return;
+              if (!candidate.slots || !candidate.needs[r.pos]) return;
               let team = candidate.team,
                 teamRegion = REGION_BY_STATE[HOME[team.n]],
                 recruitRegion = REGION_BY_STATE[r.h],

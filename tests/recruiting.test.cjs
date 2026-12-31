@@ -19,9 +19,63 @@ test('recruiting needs reflect commitments and projected returners, roster sorti
 
 test('generated recruits are nationally ranked, valid and sorted by rating', async () => {
   const {run}=await fresh();
-  assert.ok(run('G.rec.length>=2200&&G.rec.length<=2800'));
+  assert.ok(run('G.rec.length>=3000&&G.rec.length<=MAX_RECRUIT_POOL'));
+  assert.equal(run('G.rec.length'),run('recruitPoolSize()'));
+  assert.equal(run('G.rec.filter(r=>r.stars===4).length'),258);
   assert.ok(run('G.rec.every((r,i,a)=>r.nr===i+1&&POS.includes(r.pos)&&isState(r.h)&&isTeam(r.rv)&&r.rv!==school().n&&(!i||a[i-1].rt>=r.rt))'));
   assert.equal(run('G.rec.filter(r=>r.stars===5).length'), run('STAR_COUNTS.five'));
+});
+
+test('national pool scales with class vacancy demand and stays within save limits',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  assert.equal(run('recruitPoolSize(0)'),3000);
+  assert.equal(run('recruitPoolSize(2944)'),3533);
+  assert.equal(run('recruitPoolSize(3450)'),4140);
+  assert.equal(run('recruitPoolSize(99999)'),run('MAX_RECRUIT_POOL'));
+  assert.ok(run('G.rec.length>=nationalClassDemand()'));
+  const before=run('nationalClassDemand()');
+  run('Object.values(G.rosters).flat().forEach(p=>p.seasonsUsed=MAX_SEASONS-1)');
+  assert.ok(run('nationalClassDemand()')>before);
+  assert.equal(run('nationalClassDemand()'),run('SCHOOLS.length*25'));
+  assert.equal(run('recruitPoolSize()'),4140);
+});
+
+test('national prospect positions follow exact demand-weighted quotas without stale commitments', async () => {
+  const {run}=await fresh('Illinois',987654321);
+  assert.ok(run(`(()=>{
+    const quotas=recruitPositionQuotas(G.rec.length);
+    return POS.every(pos=>G.rec.filter(r=>r.pos===pos).length===quotas[pos])
+      && G.rec.filter(r=>r.pos==='DB').length>G.rec.filter(r=>r.pos==='QB').length*3;
+  })()`));
+  assert.ok(run(`(()=>{
+    const before=JSON.stringify(nationalPositionDemand());
+    commitRecruit(G.rec[0],school().n);
+    return JSON.stringify(nationalPositionDemand())===before;
+  })()`));
+  assert.ok(run(`(()=>{
+    const demand=Object.fromEntries(POS.map(pos=>[pos,0]));
+    const baseline=recruitPositionQuotas(1050,demand);
+    if(!POS.every(pos=>baseline[pos]===ROSTER_SIZES[pos]*10)) return false;
+    demand.DB=100;
+    const skewed=recruitPositionQuotas(1050,demand);
+    return skewed.DB>baseline.DB && POS.every(pos=>skewed[pos]>0)
+      && Object.values(skewed).reduce((a,b)=>a+b,0)===1050;
+  })()`));
+});
+
+test('CPU weekly eligibility uses actual returners and already committed positions', async () => {
+  const {run}=await fresh();
+  run(`var cpu=SCHOOLS.find(t=>t.n!==school().n).n;
+    var prospect=G.rec.find(r=>r.pos==='QB'); prospect.rv=cpu;
+    G.rosters[cpu].filter(p=>p.pos==='QB').forEach(p=>{p.age=18;p.seasonsUsed=0;p.m=80});`);
+  assert.equal(run('positionNeeds(cpu).QB.need'),0);
+  assert.equal(run('cpuCanCommit(prospect)'),false);
+  run('G.rosters[cpu].find(p=>p.pos==="QB").seasonsUsed=MAX_SEASONS-1');
+  assert.equal(run('positionNeeds(cpu).QB.need'),1);
+  assert.ok(run('classSlots(cpu)>0&&cpuCanCommit(prospect)'));
+  run('commitRecruit(prospect,cpu)');
+  assert.equal(run('positionNeeds(cpu).QB.need'),0);
+  assert.equal(run('cpuCanCommit(prospect)'),false);
 });
 
 test('automatic board filling is capped, excludes uninterested recruits and is idempotent', async () => {
@@ -78,10 +132,12 @@ test('auto planning honors its action budget and the board and offer caps', asyn
 
 test('CPU signing day respects school class limits and preserves existing commitments', async () => {
   const {run}=await fresh();
-  run('var r=G.rec[0]; commitRecruit(r,school().n); var limits=Object.fromEntries(SCHOOLS.map(t=>[t.n,classSlots(t.n)+classFor(t.n).length])); assignCpuRecruits()');
+  run('var r=G.rec[0]; commitRecruit(r,school().n); var existing=G.rec.find(x=>x!==r); commitRecruit(existing,existing.rv); var limits=Object.fromEntries(SCHOOLS.map(t=>[t.n,classSlots(t.n)+classFor(t.n).length])); var depths=Object.fromEntries(SCHOOLS.map(t=>[t.n,positionNeeds(t.n)])); assignCpuRecruits()');
   assert.equal(run('r.committedTo'),run('school().n'));
   assert.ok(run('SCHOOLS.every(t=>classFor(t.n).length<=limits[t.n])'));
   assert.ok(run('G.rec.every(r=>!r.committedTo||isTeam(r.committedTo))'));
+  assert.equal(run('existing.committedTo'),run('existing.rv'));
+  assert.ok(run('SCHOOLS.filter(t=>t.n!==school().n).every(t=>POS.every(pos=>positionNeeds(t.n)[pos].projected<=Math.max(ROSTER_SIZES[pos],depths[t.n][pos].projected)))'));
 });
 
 test('class rankings count each signed recruit exactly once and sort by points', async () => {

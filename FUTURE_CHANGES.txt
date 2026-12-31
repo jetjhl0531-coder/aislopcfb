@@ -60,6 +60,20 @@ RECENTLY IMPLEMENTED
   this policy. Includes season-by-season reports, real gameplay actions, and
   short automated validation of the runner.
 
+- National prospect pool now scales to 120% of projected class vacancies
+  (minimum 3,000, maximum 4,200), retaining the existing five- and four-star
+  totals and expanding the three-star pool. Updated save validation and tests.
+- National recruit position distribution now follows projected league-wide
+  vacancies (75%) and roster position shares (25%). CPU commitments and
+  signing-day selection account for real projected positional depth, including
+  existing commitments; existing saves retain their current prospect class.
+  Added regression checks for quotas and CPU positional limits. In nine
+  matched simulated seasons per version (three seasons each) (Ohio State, Illinois, Kent State),
+  the combined changes reduced average league-wide positional surplus from
+  836 to 2.7, and walk-ons from 2,064 to 587. The new pool averaged 3,194
+  prospects, with 71 unsigned and no empty school signing classes. These
+  are short seeded diagnostics, not guarantees for every dynasty.
+
 PLANNED (NOT IMPLEMENTED)
 
 Architecture phase 2 (incremental, before major additions when practical):
@@ -122,11 +136,10 @@ These are diagnostic results, not proof that all schools or seeds behave
 identically. The prior runs did not actively use the transfer portal.
 
 1. Recruit generation and positional demand
-   Size each national class using projected league-wide vacancies, rather
-   than a fixed 2,200-2,800 pool. Generate two-star and unranked prospects
-   as well as highly ranked recruits. Weight position generation by roster
-   demand and account for each school's returning players and commitments
-   in CPU recruiting. Avoid unnecessary walk-ons and positional shortages.
+   The dynamic national pool, positional generation, and CPU depth checks
+   are implemented. Add two-star and unranked prospects and further calibrate
+   scholarship limits, talent distribution, and walk-ons to avoid remaining
+   positional shortages.
    The targeted season had 92 schools above their QB depth target and
    111 below their DB target.
 

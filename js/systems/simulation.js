@@ -205,7 +205,7 @@
             ) {
               commitRecruit(r, school().n);
               say(r.n + ' commits to you!');
-            } else if (r.them >= 80 && r.them > r.me + 10 && classSlots(r.rv) > 0) {
+            } else if (r.them >= 80 && r.them > r.me + 10 && cpuCanCommit(r)) {
               commitRecruit(r, r.rv);
               r.t && say(r.n + ' commits to ' + r.rv + '.');
             }

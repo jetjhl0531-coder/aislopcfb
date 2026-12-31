@@ -26,7 +26,12 @@ async function simulate(config, onSeason=()=>{}) {
   let g=await fresh(config.team,config.seed), results=[];
   for(let offset=0;offset<config.seasons;offset++){
     const {run,storage}=g, year=run('G.year');
-    const opening=data(run,'({prestige:prestige(school()), recruitment:recruitingStrength(school()), power:teamPower(school()), coach:G.coach, goal:goal()})');
+    const opening=data(run,`(()=>{
+      const demand=nationalPositionDemand();
+      return {prestige:prestige(school()), recruitment:recruitingStrength(school()), power:teamPower(school()),
+        coach:G.coach, goal:goal(), prospectCount:G.rec.length,classVacancies:nationalClassDemand(),
+        positions:POS.map(pos=>({position:pos,prospects:G.rec.filter(r=>r.pos===pos).length,vacancies:demand[pos]}))};
+    })()`);
     run('autoBoard()');
     let recAP=0, managementAP=0, eventAP=0, regularWeeks=0;
     for(let guard=0; !run('G.done')&&guard<25;guard++){
@@ -57,7 +62,16 @@ async function simulate(config, onSeason=()=>{}) {
         walkOns:my.filter(p=>p.walkOn).length,meanRosterRating:my.reduce((s,p)=>s+p.ovr,0)/my.length,
         leagueMeanRating:teamStats.reduce((s,p)=>s+p.ovr,0)/teamStats.length,
         leagueGames:winners.length,meanCombinedScore:winners.reduce((s,p)=>s+p[2]+p[3],0)/winners.length,
-        leagueUndefeated:SCHOOLS.filter(t=>G.std[t.n][2]===12).length};
+        leagueUndefeated:SCHOOLS.filter(t=>G.std[t.n][2]===12).length,
+        leagueWalkOns:teamStats.filter(p=>p.walkOn).length,
+        unsignedProspects:G.rec.filter(r=>!r.committedTo).length,
+        leaguePositions:POS.map(pos=>{
+          const counts=Object.values(G.rosters).map(roster=>roster.filter(p=>p.pos===pos).length), target=ROSTER_SIZES[pos];
+          return {position:pos,target,teamsAbove:counts.filter(n=>n>target).length,
+            teamsBelow:counts.filter(n=>n<target).length,
+            surplus:counts.reduce((s,n)=>s+Math.max(0,n-target),0),
+            deficit:counts.reduce((s,n)=>s+Math.max(0,target-n),0)};
+        })};
     })()`);
     assert.equal(run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),row.signees);
     Object.assign(row,{opening,recAP,managementAP,eventAP,saveBytes:Buffer.byteLength(storage.warroom2)});
@@ -82,6 +96,7 @@ function summarize(run) {
     signees:sum('signees'),averageClassRank:sum('classRank')/a.length,fiveStars:sum('fiveStars'),fourStars:sum('fourStars'),
     firings:a.filter(r=>r.fired).length,endingPrestige:end.prestige,endingRecruiting:end.recruitingStrength,endingPower:end.power,
     averageRecruitingAP:sum('recAP')/(12*a.length),averageManagementAP:sum('managementAP')/(12*a.length),maxSaveBytes:Math.max(...a.map(r=>r.saveBytes)),
+    averageLeagueWalkOns:sum('leagueWalkOns')/a.length,averageUnsignedProspects:sum('unsignedProspects')/a.length,
     championCounts:championships};
 }
 

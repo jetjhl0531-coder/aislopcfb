@@ -1,6 +1,9 @@
 // Shared dynasty and UI state. Save data stays in G.
 // Loaded as an ordered classic script; shared bindings are intentional in this phase.
 
+      // Upper bound shared by recruit generation and save validation.
+      const MAX_RECRUIT_POOL = 4200;
+
       let G,
         tab = 'Overview',
         saveMsg = '';

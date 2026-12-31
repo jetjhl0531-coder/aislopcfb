@@ -141,7 +141,9 @@ This does not change the game's firing rules or browser saves.
 
 The JSON report includes regular-season and career results, playoff seeds,
 national champions, class ranks, star counts, prestige, recruiting strength,
-team power, job security, action spending and roster/save-size metrics. These
+team power, job security, action spending and roster/save-size metrics,
+including national positional supply and projected vacancies, team depth
+surpluses/shortages, league walk-ons and unsigned prospects. These
 are seeded experiments, not forecasts. Run different teams and seeds before
 changing balance. Historical multi-strategy reports remain useful as baseline
 evidence; the runner no longer accepts a strategy-selection argument. The 20-season
@@ -191,10 +193,18 @@ import buttons to move one.
 
 ### Recruit a high-school class
 
-- Browse 2,200–2,800 generated recruits each year by star rating, position,
+- Browse a dynamically sized national class (at least 3,000 prospects,
+  3,000–3,533 in the initial nine-season comparison). The pool is 120% of projected league-wide
+  class vacancies, with a 3,000 minimum and 4,200 save/generation maximum.
+  Browse by star rating, position,
   state, national rank, position rank, and home-state rank; filter by interest
   status, including uninterested recruits.
 - Each class has 32 five-star prospects, following the 247Sports top-32 tier.
+- National prospect positions are apportioned using 75% projected league-wide
+  positional vacancies and 25% configured roster proportions. The exact
+  calculated prospect count and elite-tier totals are preserved; positions are shuffled
+  across the class so ratings are not assigned by position. The additional
+  prospects use the existing three-star tier; lower tiers remain planned.
 - Review suggested prospects based on talent, interest, home-state ties, and
   roster needs, then fill any open board spots with recommended prospects.
 - Keep up to 40 recruits on your board. The **Recruiting** screen combines
@@ -232,7 +242,11 @@ import buttons to move one.
   state-region groupings are configured in
   `data/recruiting.json`.
 - CPU recruiting classes are assigned to their signing schools and join those
-  teams' rosters after the season.
+  teams' rosters after the season. A CPU school accepts new commitments only
+  when it has an open class slot and projected vacancy at that position,
+  accounting for returners, transfer risk, and existing commitments. Extras
+  can remain unsigned; existing commitments and manual recruiting choices
+  are preserved. Existing saves use the improved allocation for new classes.
 - Review player positions, ratings, class years, ages, remaining eligibility,
   home states, moods, injuries, and captain status on the roster.
 - Click a player name on the roster, depth chart, or League rosters to open a

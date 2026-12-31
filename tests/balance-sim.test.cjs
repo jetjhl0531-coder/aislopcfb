@@ -46,6 +46,11 @@ test('balance runner completes a seeded season and reports actual spending and s
   assert.equal(row.year,2027);
   assert.equal(row.regularWins+row.regularLosses,12);
   assert.equal(row.leagueGames,851);
+  assert.ok(row.opening.prospectCount>=row.opening.classVacancies);
+  assert.equal(row.opening.positions.length,7);
+  assert.equal(row.opening.positions.reduce((sum,p)=>sum+p.prospects,0),row.opening.prospectCount);
+  assert.equal(row.leaguePositions.reduce((sum,p)=>sum+p.surplus,0),row.leaguePositions.reduce((sum,p)=>sum+p.deficit,0));
+  assert.ok(row.leagueWalkOns>=row.walkOns&&row.unsignedProspects>=0);
   assert.ok(row.recAP>0&&row.recAP<=14*12);
   assert.ok(row.managementAP>0&&row.managementAP<=6*12);
   assert.ok(row.signees>0&&row.signees<=25);

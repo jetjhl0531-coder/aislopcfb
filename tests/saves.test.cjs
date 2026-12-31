@@ -109,6 +109,19 @@ test('packed round trip preserves an additional player property and unique roste
   assert.equal(run('back.rosters[school().n][0].id'),run('G.players[0].id'));
 });
 
+test('expanded and legacy recruiting pools load; oversized pools are rejected',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  assert.ok(run('G.rec.length>3000'));
+  assert.equal(run('parseSave(serializeSave(G)).rec.length'),run('G.rec.length'));
+  assert.equal(run('var legacy=JSON.parse(serializeSave(G));legacy.rec=legacy.rec.slice(0,2400);parseSave(JSON.stringify(legacy)).rec.length'),2400);
+  assert.equal(run(`var extended=JSON.parse(serializeSave(G));
+    while(extended.rec.length<MAX_RECRUIT_POOL){
+      extended.rec.push({...extended.rec.at(-1),nr:extended.rec.length+1});
+    }
+    parseSave(JSON.stringify(extended)).rec.length`),run('MAX_RECRUIT_POOL'));
+  assert.throws(()=>run('extended.rec.push({...extended.rec.at(-1),nr:extended.rec.length+1});parseSave(JSON.stringify(extended))'));
+});
+
 test('save parser rejects invalid sizes, non-text input and deeply nested data', async () => {
   const {run}=await game();
   assert.throws(()=>run('parseSave(null)'));
