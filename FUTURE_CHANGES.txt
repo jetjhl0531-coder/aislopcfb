@@ -93,6 +93,49 @@ RECENTLY IMPLEMENTED
   frequency of 85+ players from two-star/unranked backgrounds, small-school
   playoff odds and the persistent absence of GM firings in future audits.
 
+- Roster-needs rebalance: revised 105-player position targets to 5 QB,
+  7 RB, 16 WR, 24 OL, 20 DL, 13 LB, 20 DB; legacy rosters are preserved.
+  Boards allocate coverage by vacancies, projected starter quality,
+  eligibility and upside; an explicit Rebalance board action preserves active
+  offers and commitments. Bounded manual oversign limits protect critical
+  depth, and temporary transfer risks do not open scholarship slots before
+  departures are confirmed. Flexible portal reservation and position-aware
+  portal targets/replacements reduce the risk of creating new holes.
+  Walk-ons fill the most critical depth gaps first. Added targeted tests
+  and expanded balance-simulation positional diagnostics.
+  Matched 40-season audit: 34,040 games, every one of 244 open positions
+  targeted (including 83 urgent); average league positional surplus decreased
+  from 5.08 to 1.48 versus each version's targets; managed walk-ons fell from
+  14.03 to 11.50, average signees rose from 18.3 to 18.9, and average class
+  rank moved from 32.8 to 45.3. League average ratings remained 68.26.
+  Separate active portal tests signed 15 players in 21 pitches across
+  three schools and did not create new positional shortages.
+  Future calibration: retain positional balance while improving achievable
+  talent, especially for lower-prestige schools; continue testing real CPU
+  boards and long-term active portal recruiting.
+
+- Roster/recruiting synchronization: fresh dynasties seed five fictional
+  recruiting cohorts using the same star supply, school appeal, recruit ability
+  and growth model as live recruiting. Each school starts with 21 players per
+  eligibility cohort, staggered across its positions. Existing saves keep their
+  rosters. Walk-ons no longer consume future scholarship capacity or satisfy
+  scholarship positional targets; valid signees and scholarship returners are
+  retained first, with remaining walk-ons chosen by positional depth and OVR.
+  New emergency walk-ons are freshmen. Roster and recruiting screens expose
+  scholarship versus walk-on depth, and auto-recruiting prioritizes scholarship
+  two-deep holes and proportional need. The simulation now records initial
+  roster quality and positional scholarship shortfalls separately from headcount.
+  Four matched ten-season runs (34,040 games): mean managed walk-ons
+  11.50 -> 4.10; league-wide walk-ons 368.63 -> 61.38 per season; average
+  managed signees 18.90 -> 20.28; no managed position entirely walk-ons
+  (previously one), no managed position below two-deep scholarships
+  (previously five position-season instances). Mean positional surplus stayed
+  near 1.5 per league; starting league mean OVR 55.10 -> 71.63 and tenth-season
+  OVR 71.37 -> 71.48. Existing balanced policy without active portal pitches;
+  seed-matched rather than identical game outcomes. Continue to evaluate
+  small-school competitiveness, elite power saturation and active CPU/portal
+  decisions; a low walk-on count alone is not a complete realism measure.
+
 PLANNED (NOT IMPLEMENTED)
 
 Architecture phase 2 (incremental, before major additions when practical):

@@ -236,9 +236,12 @@ import buttons to move one.
 
 - Every school has a fictional 105-player roster. Browse the current roster or
   use **League rosters** to inspect any school's players.
-- Roster position sizes, starter counts, recruiting targets, prestige-based
-  ratings, hometown shares, and walk-on ratings are data-driven in
-  `data/rosters.json`. CPU recruiting fit weights and
+- Roster position sizes, starter counts, hometown shares and walk-on ratings
+  are data-driven in `data/rosters.json`. Fresh dynasties have five fictional
+  recruiting cohorts, with staggered eligibility by position. Their high-school
+  stars, overall ratings, growth and school fit follow the live recruiting
+  model; older players receive development for their seasons already used.
+  Existing saved players and ratings are not regenerated. CPU recruiting fit weights and
   state-region groupings are configured in
   `data/recruiting.json`.
 - CPU recruiting classes are assigned to their signing schools and join those
@@ -364,6 +367,35 @@ import buttons to move one.
 - Class rankings, recruit profiles and filters include two-star and unranked
   prospects. The balanced simulation reports all five tiers, class concentration,
   incoming ratings and former recruits who become starters or reach 85 overall.
+
+### Roster planning and recruiting coverage
+
+- The 105-player roster uses targets of 5 QB, 7 RB, 16 WR, 24 OL, 20 DL,
+  13 LB and 20 DB. These are gameplay targets for the existing seven
+  position groups, not NCAA-mandated position limits. Existing rosters
+  are kept and converge toward the new targets as players leave.
+- Suggested and automatic boards cover urgent vacancies first and then
+  distribute remaining targets across positions proportionally, accounting
+  for current targets, projected starter quality, eligibility and growth.
+  Rebalance board redistributes unoffered or inactive targets while preserving
+  active offers and commitments.
+- High-school recruiting needs anticipate transfer risks, but class
+  capacity counts potential scholarship returners until departures are confirmed.
+  Walk-ons are provisional depth: they do not consume future signing capacity
+  or count as filled scholarship needs. On signing day all valid signees and
+  returning scholarship players receive roster places before the highest-rated
+  returning walk-ons fill remaining positional vacancies. New walk-ons begin as
+  freshmen rather than randomly assigned veterans. The roster and league roster
+  screens report scholarship and walk-on depth; the recruiting needs table
+  distinguishes these groups. Automatic action priority emphasizes two-deep
+  scholarship shortages and percentage of positional need, not just raw size.
+  The portal reserve ranges from zero to four slots based on vacancies and
+  critical depth. Human signings may exceed a position target by one player
+  for QB/RB or two elsewhere, while protecting critical two-deep needs.
+  CPU schools still prioritize filling actual positional vacancies.
+- Portal offers are weighted toward roster weaknesses. At the roster limit,
+  a weaker walk-on can be replaced at the same position, or from a surplus
+  position when the incoming player fills a true shortage.
 
 ### Use the transfer portal
 

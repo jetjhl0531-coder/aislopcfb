@@ -144,30 +144,51 @@
       }
 
       // Build team rosters and maintain league-wide roster records.
-      // Weak programs start with better rosters than a straight prestige scale gives them, and
-      // incoming freshmen start slightly lower, so one recruiting class cannot replace a whole roster.
       const TUNE = { lift: 0.45 };
       const rosterAnchor = (p) => (p < 62 ? p + (62 - p) * TUNE.lift : p);
-      function makeRoster(team = school()) {
-        let profile = rosterProfile(team);
-        return POS.flatMap((k) => {
-          let position = ROSTER_CONFIG.positions[k];
-          return Array.from({ length: ROSTER_SIZES[k] }, () => {
-            let yr = R(1, 5);
-            return man(
-              k,
-              rosterAnchor(prestige(team)) +
-                R(profile.ratingOffsets[0], profile.ratingOffsets[1]) +
-                position.ratingBias +
-                (profile.positionBias[k] || 0) +
-                (profile.ratingAdjustment || 0),
-              yr,
-              undefined,
-              team,
-              profile,
-            );
-          }).sort((a, b) => b.ovr - a.ovr);
-        });
+      // Seed five fictional historical recruiting cohorts. Each position has
+      // staggered eligibility, and scarce blue chips use the same team appeal
+      // and incoming ability/development model as future recruiting classes.
+      function makeOpeningRosters() {
+        const rosters=Object.fromEntries(SCHOOLS.map(team=>[team.n,[]])),
+          cohorts=Array.from({length:MAX_SEASONS},()=>[]),
+          profiles=Object.fromEntries(SCHOOLS.map(team=>[team.n,rosterProfile(team)])),
+          fit=Object.fromEntries(SCHOOLS.map(team=>[team.n,Object.fromEntries(RECRUIT_TIERS.map(k=>[k,recruitFit(team,k)]))]));
+        for(const team of SCHOOLS) {
+          let offset=R(0,MAX_SEASONS-1);
+          for(const pos of POS) {
+            for(let i=0;i<ROSTER_SIZES[pos];i++) {
+              const used=offset++%MAX_SEASONS;
+              cohorts[used].push({team,pos,used});
+            }
+          }
+        }
+        for(const cohort of cohorts) {
+          const quotas=recruitStarQuotas(recruitPoolSize(cohort.length));
+          let remaining=cohort;
+          // Historical enrolled classes, not the whole unsigned prospect pool.
+          // Keep a small lower-tier tail; allocate rare tiers without replacement.
+          const lower=Math.max(0,cohort.length-quotas[5]-quotas[4]-quotas[3]);
+          quotas[2]=Math.round(lower*.90);
+          for(const stars of RECRUIT_TIERS) {
+            const count=stars===0?remaining.length:Math.min(quotas[stars],remaining.length);
+            if(!count)continue;
+            const ranked=remaining.map(slot=>({slot,score:fit[slot.team.n][stars]-
+              Math.log(-Math.log(Math.max(1e-12,Math.min(1-1e-12,Math.random()))))}))
+              .sort((a,b)=>b.score-a.score);
+            for(const {slot:{team,pos,used}} of ranked.slice(0,count)) {
+              const profile=profiles[team.n], h=playerHometown(profile),
+                r={pos,stars,rt:R(...recruitRatingRange[stars]),n:name(),city:h,nr:playerSerial+1,h,age:R(18,19),want:R(0,3)},
+                player=incomingPlayer(r,team,profile);
+              player.age+=used;player.yr=used+1;player.seasonsUsed=used;
+              for(let year=0;year<used;year++)player.ovr=Math.min(99,player.ovr+annualDevelopment(ratings(team.coach).dev,player.growth));
+              rosters[team.n].push(player);
+            }
+            remaining=ranked.slice(count).map(x=>x.slot);
+          }
+        }
+        for(const team of SCHOOLS)rosters[team.n].sort((a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||b.ovr-a.ovr);
+        return rosters;
       }
       function completeRoster(players, team) {
         let roster = players.filter((x) => x && typeof x === 'object');
@@ -188,18 +209,18 @@
         let counts = Object.fromEntries(POS.map((k) => [k, roster.filter((x) => x.pos === k).length]));
         let profile = roster.length < ROSTER_LIMIT ? rosterProfile(team) : null;
         while (roster.length < ROSTER_LIMIT) {
-          let pos = POS.find((k) => counts[k] < ROSTER_SIZES[k]) || POS[roster.length % POS.length],
+          let pos = POS.filter(k=>counts[k]<ROSTER_SIZES[k]).sort((a,b)=>
+            Math.max(0,2*N[b]-counts[b])-Math.max(0,2*N[a]-counts[a]) ||
+            (ROSTER_SIZES[b]-counts[b])/ROSTER_SIZES[b]-(ROSTER_SIZES[a]-counts[a])/ROSTER_SIZES[a]
+          )[0] || POS[roster.length % POS.length],
             position = ROSTER_CONFIG.positions[pos],
-            yr = R(1, 5),
+            yr = 1,
             walkOn = Object.assign(
               man(
                 pos,
-                prestige(team) +
-                  R(profile.ratingOffsets[0], profile.ratingOffsets[1]) +
-                  position.ratingBias +
-                  (profile.positionBias[pos] || 0) +
-                  (profile.ratingAdjustment || 0) +
-                  ROSTER_CONFIG.walkOnRatingOffset,
+                Math.max(45,Math.min(62,rosterAnchor(prestige(team))+
+                  R(...profile.ratingOffsets)+position.ratingBias+
+                  (profile.positionBias[pos]||0)+(profile.ratingAdjustment||0)+ROSTER_CONFIG.walkOnRatingOffset)),
                 yr,
                 undefined,
                 team,
@@ -224,13 +245,15 @@
             .concat(legacyPlayers || [])
             .map((x) => Number(String(x.id || '').replace('player-', '')) || 0),
         );
+        const opening=SCHOOLS.some(team=>!Array.isArray(savedRosters[team.n])&&!(team.n===school().n&&legacyPlayers))
+          ?makeOpeningRosters():null;
         G.rosters = Object.fromEntries(
           SCHOOLS.map((team) => {
             let players = Array.isArray(savedRosters[team.n])
               ? savedRosters[team.n]
               : team.n === school().n && legacyPlayers
                 ? legacyPlayers
-                : makeRoster(team);
+                : opening[team.n];
             return [team.n, completeRoster(players, team)];
           }),
         );
@@ -256,8 +279,12 @@
       // Track recruiting class limits and assign CPU signees to their schools.
       const canReturn = x => eligible(x) && x.age+1<MAX_AGE &&
         x.seasonsUsed+1<MAX_SEASONS+x.approvedWaiverSeasons;
+      // Walk-ons occupy roster places today, but do not block future signings.
+      function scholarshipReturners(players, confirmed=false) {
+        return players.filter(x=>!x.walkOn&&canReturn(x)&&(!confirmed||x.m>=35));
+      }
       function expectedReturners(players) {
-        return players.filter(x=>canReturn(x)&&x.m>=35).length;
+        return scholarshipReturners(players,true).length;
       }
 
       // Convert signees to roster players and process offseason movement.
@@ -272,8 +299,8 @@
         const p=pot(r);
         return p<2?-1:p<6?0:p<8?1:2;
       }
-      function incomingPlayer(r, team) {
-        return Object.assign(man(r.pos, recruitOverall(r), 1, r.h, team), {
+      function incomingPlayer(r, team, profile=rosterProfile(team)) {
+        return Object.assign(man(r.pos, recruitOverall(r), 1, r.h, team, profile), {
           n: r.n,
           age: r.age || 18,
           seasonsUsed: 0,
@@ -283,6 +310,17 @@
           w: r.want,
           m: 75,
         });
+      }
+      const annualDevelopment=(dev,growth=0)=>Math.max(0,R(0,4)+Math.round((dev-78)/8)+growth);
+      // Preserve scholarship returners and every valid signee first. Retain the
+      // best veteran walk-ons only in positions with remaining depth vacancies.
+      function retainWalkOns(scholarships,walkOns) {
+        const counts=Object.fromEntries(POS.map(pos=>[pos,scholarships.filter(p=>p.pos===pos).length])), kept=[];
+        for(const p of walkOns.slice().sort((a,b)=>b.ovr-a.ovr)) {
+          if(scholarships.length+kept.length>=ROSTER_LIMIT)break;
+          if(counts[p.pos]<ROSTER_SIZES[p.pos]){kept.push(p);counts[p.pos]++;}
+        }
+        return kept;
       }
       function offseason(players, signed, dev, team) {
         let gone = players.filter((x) => canReturn(x) && x.m < 35),
@@ -302,20 +340,24 @@
           x.ovr = Math.min(
             99,
             x.ovr +
-              Math.max(0, R(0, 4) + Math.round((dev - 78) / 8) + (x.growth || 0)) +
+              annualDevelopment(dev,x.growth) +
               (team.n === school().n ? Math.max(0, boost(['QB', 'RB', 'WR', 'OL'].includes(x.pos) ? 'OC' : 'DC', 68, 9)) : 0),
           );
         });
         let eligiblePlayers = staying.filter(eligible),
           grads = staying.length - eligiblePlayers.length,
+          returningScholarships=eligiblePlayers.filter(p=>!p.walkOn),
+          returningWalkOns=eligiblePlayers.filter(p=>p.walkOn),
           newcomers = signed
-            .slice(0, ROSTER_LIMIT - eligiblePlayers.length)
+            .slice(0, ROSTER_LIMIT - returningScholarships.length)
             .map((r) => incomingPlayer(r, team)),
-          roster = completeRoster(eligiblePlayers.concat(newcomers), team);
+          scholarships=returningScholarships.concat(newcomers),
+          keptWalkOns=retainWalkOns(scholarships,returningWalkOns),
+          roster = completeRoster(scholarships.concat(keptWalkOns), team);
         roster = POS.flatMap((k) =>
           roster.filter((x) => x.pos === k).sort((a, b) => b.ovr - a.ovr),
         );
-        return [roster, left, grads];
+        return [roster, left, grads, returningWalkOns.length-keptWalkOns.length];
       }
       function up(id) {
         let l = G.players,

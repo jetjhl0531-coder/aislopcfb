@@ -199,7 +199,7 @@
               r.t &&
               r.of &&
               !r.ni &&
-              recruitingSlots(school().n) > 0 &&
+              humanCanCommit(r) &&
               r.me >= 70 &&
               r.me >= r.them + 10
             ) {

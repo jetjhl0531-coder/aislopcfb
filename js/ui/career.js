@@ -31,16 +31,21 @@
       }
 
       function portalPage() {
-        return (
-          `<h2>Transfer portal</h2><p>${G.tp} pitches left. A pitch that matches why he left works far more often.</p><div class="grid">` +
-          (G.portal || [])
-            .map(
-              (x, i) =>
-                `<div class="c"><b>${x.n}</b> ${x.pos} ${YR[x.yr]} ${x.ovr}<div class="d">Age ${x.age}; ${seasonsRemaining(x)} eligibility season${seasonsRemaining(x) === 1 ? '' : 's'} left.<br>From ${x.from}. Left because he ${WHY[x.w]}.<br>Your starter floor at ${x.pos}: ${at(x.pos)[N[x.pos] - 1].ovr}</div>${x.s || PITCH.map((p, k) => btn(`pitch(${i},${k})`, p, !G.tp || !transferRoom(x))).join('')}</div>`,
-            )
-            .join('') +
-          '</div>'
-        );
+        const needs=portalNeeds();
+        return '<h2>Transfer portal</h2><p>'+G.tp+' pitches left. Recommended transfers address position shortages or improve starters. At the roster limit, only a weaker walk-on at the same position (or a surplus position if filling a shortage) can be replaced.</p>'+
+          tbl(['Position','Roster','Target','Walk-ons','Starter floor'],POS.map(pos=>[pos,needs[pos].count,ROSTER_SIZES[pos],needs[pos].walkOns,needs[pos].starterFloor]))+
+          '<div class="grid">'+(G.portal||[]).map((x,i)=>({x,i})).sort((a,b)=>
+            Number(!!a.x.s)-Number(!!b.x.s)||Number(transferRoom(b.x))-Number(transferRoom(a.x))||
+            portalFit(b.x,needs)-portalFit(a.x,needs)).map(({x,i})=>{
+              const n=needs[x.pos],cut=portalReplacement(x,needs);
+              return '<div class="c"><b>'+x.n+'</b> '+x.pos+' '+YR[x.yr]+' '+x.ovr+
+                '<div class="d">Age '+x.age+'; '+seasonsRemaining(x)+' seasons left. From '+x.from+
+                '. Left because he '+WHY[x.w]+'.<br>Starter floor: '+n.starterFloor+
+                ' · Positional roster: '+n.count+'/'+ROSTER_SIZES[x.pos]+
+                (cut?'<br>Replaces walk-on '+cut.p.n+' ('+cut.p.pos+' '+cut.p.ovr+' OVR).':'')+
+                (!x.s&&!transferRoom(x)?'<br>No compatible roster spot.':'')+'</div>'+
+                (x.s||PITCH.map((p,k)=>btn(`pitch(${i},${k})`,p,!G.tp||!transferRoom(x))).join(''))+'</div>';
+          }).join('')+'</div>';
       }
 
       function conferenceHistoryPage() {

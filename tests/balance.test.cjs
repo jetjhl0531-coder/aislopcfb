@@ -5,6 +5,9 @@ const { game, fresh, completeSeason, root, html, scriptPaths } = require('./help
 test('CPU power and win odds respond to actual roster quality and injuries, not prestige alone', async () => {
   const { run } = await game();
   run(`start(0); var cpu = SCHOOLS[1], peer = SCHOOLS[2];
+    // Establish a non-saturated baseline; historically recruited opening
+    // rosters may already be close to the power cap for elite programs.
+    G.rosters[cpu.n].forEach(x => { x.ovr = 65; x.out = 0; });
     var cpuStart = teamPower(cpu), chanceStart = winChance(cpu, peer);
     G.rosters[cpu.n].forEach(x => { x.ovr = 99; x.out = 0; });`);
   assert.ok(run('teamPower(cpu) > cpuStart'));

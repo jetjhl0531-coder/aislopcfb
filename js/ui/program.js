@@ -29,7 +29,7 @@
         if (tab === 'Roster') {
           let l=rosterView(G.players,F.rs,F.rosterPos);
           return (
-            returningSummary()+sel('rs',rosterSorts,'Sort')+sel('rosterPos',['All',...POS],'Position')+
+            scholarshipSummary()+returningSummary()+sel('rs',rosterSorts,'Sort')+sel('rosterPos',['All',...POS],'Position')+
             tbl(
               ['Player', 'Pos', 'Class', 'Age', 'Seasons left', 'OVR', 'Change','Returned starter','Home', 'Role', 'Status'],
               l.map((x) => {
@@ -44,7 +44,7 @@
                   playerDelta(x),x.returningStarter?'Yes':'—',
                   x.h,
                   starts(x) ? 'Starter' : 'Backup',
-                  x.out ? 'Out ' + x.out + 'w' : 'Mood ' + x.m,
+                  (x.walkOn?'Walk-on · ':'')+(x.out ? 'Out ' + x.out + 'w' : 'Mood ' + x.m),
                 ];
               }),
             )

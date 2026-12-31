@@ -216,36 +216,87 @@
         second = (r) => (r.want + 1 + (hash(r, 'w') % 3)) % 4;
 
       // Recommend prospects, enforce the board cap, and fill open spots.
-      function suggestedRecruits() {
-        const needs=positionNeeds();
-        return G.rec
-          .filter((r) => !r.st && !r.ni && !r.t)
-          .sort((a, b) => recommendationScore(b,needs) - recommendationScore(a,needs) || a.nr - b.nr);
-      }
       const boardCount = () => G.rec.filter((r) => r.t).length;
-      // One definition of projected positional depth for the player, CPU,
-      // and national generation. Ignore old commitments at season creation.
+      // Preserve the raw headcount gap separately from the quality and succession
+      // indicators so national prospect supply and CPU signing limits stay accurate.
+      const projectedPlayerRating = p => Math.min(99, p.ovr + Math.max(0, 2 + (p.growth || 0)));
+      const publicRecruitRating = r => {
+        const [lo,hi]=freshmanRange[r.stars], [min,max]=recruitRatingRange[r.stars];
+        return lo+(hi-lo)*Math.max(0,Math.min(1,(r.rt-min)/(max-min)));
+      };
+      const positionAllowance = pos => ROSTER_SIZES[pos] <= 7 ? 1 : 2;
       function positionNeeds(teamName = school().n, includeCommits = true) {
-        const returning = Object.fromEntries(POS.map(pos => [pos, 0])),
-          commits = Object.fromEntries(POS.map(pos => [pos, 0]));
+        const returning = Object.fromEntries(POS.map(pos => [pos, []])),
+          commits = Object.fromEntries(POS.map(pos => [pos, []])),
+          walkOns = Object.fromEntries(POS.map(pos=>[pos,0])),
+          team=SCHOOLS.find(t=>t.n===teamName),
+          targetRating=team ? Math.max(62,Math.round(rosterAnchor(prestige(team))-2)) : 62;
         (G.rosters[teamName] || []).forEach(x => {
-          if (canReturn(x) && x.m >= 35) returning[x.pos]++;
+          if (canReturn(x) && x.m >= 35) {if(x.walkOn)walkOns[x.pos]++;else returning[x.pos].push(x);}
         });
         if (includeCommits) (G.rec || []).forEach(r => {
-          if (r.committedTo === teamName) commits[r.pos]++;
+          if (r.committedTo === teamName) commits[r.pos].push(r);
         });
         return Object.fromEntries(POS.map(pos => {
-          const projected = returning[pos] + commits[pos],
-            need = Math.max(0, ROSTER_SIZES[pos] - projected);
-          return [pos, {returning:returning[pos], commits:commits[pos], projected, need,
-            urgent:projected < N[pos]*2 || need >= Math.ceil(ROSTER_SIZES[pos]*.4)}];
+          const returningCount=returning[pos].length, committedCount=commits[pos].length,
+            projected=returningCount+committedCount, need=Math.max(0,ROSTER_SIZES[pos]-projected),
+            ratings=returning[pos].map(projectedPlayerRating).concat(commits[pos].map(publicRecruitRating)).sort((a,b)=>b-a),
+            starterFloor=Math.round(ratings[N[pos]-1] || 50),
+            qualityGap=Math.max(0,targetRating-starterFloor),
+            // After next season, these projected returners still have eligibility.
+            longerTerm=returning[pos].filter(p=>seasonsRemaining(p)>2).length+committedCount,
+            successionGap=Math.max(0,2*N[pos]-longerTerm),
+            critical=Math.max(0,2*N[pos]-projected),
+            urgent=critical>0 || need>=Math.ceil(ROSTER_SIZES[pos]*.4) || (need>0 && qualityGap>=10);
+          return [pos,{returning:returningCount,walkOns:walkOns[pos],commits:committedCount,projected,need,urgent,critical,
+            starterFloor,targetRating,qualityGap,longerTerm,successionGap,
+            maxProjected:ROSTER_SIZES[pos]+positionAllowance(pos)}];
         }));
       }
-
       function recommendationScore(r,needs=positionNeeds()) {
-        let need = Math.min(POSITION_TARGETS[r.pos],needs[r.pos].need),
-          home = HOME[school().n] === r.h ? 8 : 0;
-        return r.stars * 12 + (r.me - r.them) * 0.65 + need * 4 + home;
+        const n=needs[r.pos], home=HOME[school().n]===r.h?8:0,
+          upgrade=Math.max(0,publicRecruitRating(r)-n.starterFloor),
+          upside=r.sc?recruitGrowth(r)*3:0;
+        return r.stars*12+(r.me-r.them)*.65+Math.min(8,n.need)*4+
+          Math.min(10,n.qualityGap)*.5+Math.min(10,upgrade)*.7+upside+home;
+      }
+      // Allocate board coverage by unmet positional demand, with an explicit
+      // first pass for urgent/other uncovered positions before proportional fills.
+      // Interest/talent choose players WITHIN a position, not all board positions.
+      function suggestedRecruits(limit=BOARD_LIMIT) {
+        const needs=positionNeeds(), groups=Object.fromEntries(POS.map(pos=>[pos,[]])),
+          counts=Object.fromEntries(POS.map(pos=>[pos,0])), picks=[];
+        for(const r of G.rec) {
+          if(r.st||r.ni)continue;
+          if(r.t){counts[r.pos]++;continue;}
+          groups[r.pos].push(r);
+        }
+        for(const pos of POS) {
+          groups[pos].sort((a,b)=>Number(b.them-b.me<=35)-Number(a.them-a.me<=35)||
+            recommendationScore(b,needs)-recommendationScore(a,needs)||a.nr-b.nr);
+        }
+        const add=pos=>{const r=groups[pos].shift();if(r){picks.push(r);counts[pos]++;}};
+        const order=POS.slice().sort((a,b)=>Number(needs[b].urgent)-Number(needs[a].urgent)||
+          needs[b].critical-needs[a].critical||needs[b].need-needs[a].need);
+        for(const pos of order) {
+          if(picks.length>=limit)break;
+          if(needs[pos].need>0&&!counts[pos]&&groups[pos].length)add(pos);
+        }
+        const weight=pos=>{
+          const n=needs[pos];
+          if(n.projected>=n.maxProjected)return 0;
+          // Covered positions can still receive a small number of upgrade targets.
+          return n.need>0?n.need+Math.min(2,n.qualityGap/8)+Math.min(2,n.successionGap/3)+n.critical*.5:
+            .2+Math.min(.8,n.qualityGap/20+n.successionGap/10);
+        };
+        while(picks.length<limit) {
+          const available=POS.filter(pos=>groups[pos].length&&weight(pos)>0);
+          if(!available.length)break;
+          available.sort((a,b)=>weight(b)/(counts[b]+1)-weight(a)/(counts[a]+1)||
+            recommendationScore(groups[b][0],needs)-recommendationScore(groups[a][0],needs));
+          add(available[0]);
+        }
+        return picks;
       }
       function trimOverfullBoard() {
         if (!G || !Array.isArray(G.rec)) return 0;
@@ -289,7 +340,7 @@
       }
       function autoBoard() {
         let slots = Math.max(0, BOARD_LIMIT - boardCount()),
-          picks = suggestedRecruits().slice(0, slots);
+          picks = suggestedRecruits(slots);
         picks.forEach((r) => (r.t = 1));
         F.recruitingView = 'My board';
         if (picks.length)
@@ -306,6 +357,16 @@
         save();
         render();
       }
+      // Optional explicit refresh for older/lopsided boards. Preserve current
+      // offers and our commitments; discard inactive or unoffered targets only.
+      function rebalanceBoard() {
+        let removed=0;
+        for(const r of G.rec) {
+          if(r.t&&r.st!=='won'&&(r.st||r.ni||!r.of)){r.t=0;removed++;}
+        }
+        if(removed)say('Rebalanced '+removed+' inactive or unoffered board targets; active offers and your commits are preserved.','Recruiting');
+        autoBoard();
+      }
       function target(i) {
         let r = G.rec[i];
         if (!r.t && r.ni) return;
@@ -320,14 +381,36 @@
         render();
       }
 
+      // A transfer risk is a forecast, not a guaranteed open scholarship.
+      // Before signing day preserve slots for all eligible potential returners;
+      // once the season is finished, morale-based departures are settled.
+      const initialClassCapacity=teamName=>Math.min(25,Math.max(0,ROSTER_LIMIT-
+        (G.done?expectedReturners(G.rosters[teamName]):scholarshipReturners(G.rosters[teamName]).length)));
       function classSlots(teamName) {
         if (!G.rosters[teamName]) return 0;
-        let players = G.rosters[teamName],
-          committed = G.rec.filter((r) => r.committedTo === teamName).length;
-        return Math.max(0, Math.min(25, ROSTER_LIMIT - expectedReturners(players)) - committed);
+        const committed=G.rec.filter(r=>r.committedTo===teamName).length;
+        return Math.max(0,initialClassCapacity(teamName)-committed);
       }
-      const recruitingSlots = (teamName) =>
-        Math.max(0, classSlots(teamName) - (teamName === school().n ? 4 : 0));
+      // Reserve a modest fraction of real openings for the portal, but never
+      // reserve the last places needed to cover critical two-deep shortages.
+      function portalReserve(teamName=school().n, needs=positionNeeds(teamName), slots=classSlots(teamName)) {
+        if(teamName!==school().n)return 0;
+        const initial=initialClassCapacity(teamName);
+        const critical=POS.reduce((sum,pos)=>sum+needs[pos].critical,0);
+        return Math.min(4,Math.floor(initial/6),Math.max(0,slots-critical));
+      }
+      function recruitingSlots(teamName,needs=positionNeeds(teamName)) {
+        const slots=classSlots(teamName);
+        return Math.max(0,slots-portalReserve(teamName,needs,slots));
+      }
+      // Manual commitments may exceed a positional target by one or two,
+      // provided they do not use a slot needed to cover another critical shortage.
+      function humanCanCommit(r,needs=positionNeeds(),slots=recruitingSlots(school().n,needs)) {
+        const n=needs[r.pos];
+        if(slots<=0||n.projected>=n.maxProjected)return false;
+        const criticalOther=POS.reduce((sum,pos)=>sum+(pos===r.pos?0:needs[pos].critical),0);
+        return n.critical>0||slots>criticalOther;
+      }
       function commitRecruit(r, teamName) {
         r.st = teamName === school().n ? 'won' : 'lost';
         r.committedTo = teamName;
@@ -478,10 +561,23 @@
           used = {},
           gap = (r) => Math.max(0, 70 - r.me) + Math.max(0, 10 - (r.me - r.them)),
           locked = (r) => r.of && r.me >= 70 && r.me - r.them >= 10,
-          list = () =>
-            G.rec
-              .filter((r) => r.t && !r.st && !r.ni && !locked(r))
-              .sort((a, b) => gap(a) - gap(b) || a.nr - b.nr),
+          list = () => {
+            const needs=positionNeeds();
+            let slots=recruitingSlots(school().n,needs);
+            for(const r of G.rec) {
+              if(!r.t||r.st||r.ni||!locked(r)||!humanCanCommit(r,needs,slots))continue;
+              const n=needs[r.pos]; n.projected++; n.need=Math.max(0,ROSTER_SIZES[r.pos]-n.projected);
+              n.critical=Math.max(0,2*N[r.pos]-n.projected);
+              n.urgent=n.critical>0||n.need>=Math.ceil(ROSTER_SIZES[r.pos]*.4)||(n.need>0&&n.qualityGap>=10);slots--;
+            }
+            const priority=r=>{
+              const n=needs[r.pos];
+              return gap(r)-Math.min(6,n.need)*2-18*n.need/ROSTER_SIZES[r.pos]-
+                (n.critical?22:n.urgent?8:0)+(!n.need?24:0);
+            };
+            return G.rec.filter(r=>r.t&&!r.st&&!r.ni&&!locked(r)&&humanCanCommit(r,needs,slots))
+              .sort((a,b)=>priority(a)-priority(b)||a.nr-b.nr);
+          },
           offers = () => G.rec.filter((x) => x.of).length,
           choose = (r) => {
             let room = G.ap - floor;

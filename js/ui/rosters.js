@@ -52,6 +52,13 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         return l;
       }
       const playerDelta=x=>x.priorOvr===undefined?'—':changeLabel(x.ovr-x.priorOvr);
+      function scholarshipSummary(roster=G.players) {
+        const walkOns=roster.filter(p=>p.walkOn).length;
+        return '<p><b>'+ (roster.length-walkOns) +' scholarship players</b> · '+walkOns+' walk-ons</p>'+
+          tbl(['Position','Scholarship','Walk-ons','Target'],POS.map(pos=>[
+            pos,roster.filter(p=>p.pos===pos&&!p.walkOn).length,roster.filter(p=>p.pos===pos&&p.walkOn).length,ROSTER_SIZES[pos]
+          ]));
+      }
       function returningSummary(roster=G.players) {
         if(!roster.some(x=>x.priorOvr!==undefined)) return '<p class="d">Returning-starter data becomes available after your first completed season.</p>';
         const returning=roster.filter(x=>x.returningStarter);
@@ -72,7 +79,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
         return (
           `<label>School <select onchange="F.team=this.value;render()">${SCHOOLS.map((x) => `<option value="${x.n}" ${x.n === teamName ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label>` +
           `<p>${teamLink(teamName)}: prestige ${prestigeLabel(team)} · recruiting strength ${recruitingStrengthLabel(team)} · team power ${teamPower(team)} · ${teamRoster.length} players (105-player maximum). Fictional roster; eligibility reflects each player's age and seasons used.</p>` +
-          returningSummary(teamRoster)+sel('leagueSort',rosterSorts,'Sort')+sel('leaguePos',['All',...POS],'Position')+
+          scholarshipSummary(teamRoster)+returningSummary(teamRoster)+sel('leagueSort',rosterSorts,'Sort')+sel('leaguePos',['All',...POS],'Position')+
           tbl(
             ['Player', 'Pos', 'Class', 'Age', 'Seasons left', 'OVR', 'Change','Returned starter','Home', 'Status'],
             rosterView(teamRoster,F.leagueSort,F.leaguePos).map((x) => [
@@ -84,7 +91,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               x.ovr,
               playerDelta(x),x.returningStarter?'Yes':'—',
               x.h,
-              x.out ? 'Out ' + x.out + 'w' : 'Eligible',
+              (x.walkOn?'Walk-on · ':'')+(x.out ? 'Out ' + x.out + 'w' : 'Eligible'),
             ]),
           )
         );
@@ -105,6 +112,6 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               : 'Eligible to play';
         return (
           btn('Q=null;render()', 'Back to ' + tab.toLowerCase()) +
-          `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}${x.priorOvr!==undefined?' · Last offseason '+playerDelta(x):''}${x.returningStarter?' · Returning starter':''}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${Number.isInteger(x.stars)?'High-school recruit: '+starLabel(x.stars)+'<br>':''}${Number.isInteger(x.growth)?'Development upside: '+['limited','solid','high','star'][x.growth+1]+'<br>':''}${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
+          `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}${x.walkOn?' · Walk-on':''}${x.priorOvr!==undefined?' · Last offseason '+playerDelta(x):''}${x.returningStarter?' · Returning starter':''}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${Number.isInteger(x.stars)?'High-school recruit: '+starLabel(x.stars)+'<br>':''}${Number.isInteger(x.growth)?'Development upside: '+['limited','solid','high','star'][x.growth+1]+'<br>':''}${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
         );
       }

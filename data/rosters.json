@@ -1,13 +1,13 @@
 {
   "rosterLimit": 105,
   "positions": {
-    "QB": { "rosterSize": 4, "starters": 1, "recruitingTarget": 2, "ratingBias": 2 },
-    "RB": { "rosterSize": 8, "starters": 1, "recruitingTarget": 3, "ratingBias": 0 },
-    "WR": { "rosterSize": 15, "starters": 3, "recruitingTarget": 5, "ratingBias": 1 },
-    "OL": { "rosterSize": 20, "starters": 5, "recruitingTarget": 7, "ratingBias": 1 },
-    "DL": { "rosterSize": 18, "starters": 4, "recruitingTarget": 6, "ratingBias": 1 },
-    "LB": { "rosterSize": 15, "starters": 3, "recruitingTarget": 4, "ratingBias": 0 },
-    "DB": { "rosterSize": 25, "starters": 4, "recruitingTarget": 5, "ratingBias": 0 }
+    "QB": { "rosterSize": 5, "starters": 1, "recruitingTarget": 2, "ratingBias": 2 },
+    "RB": { "rosterSize": 7, "starters": 1, "recruitingTarget": 2, "ratingBias": 0 },
+    "WR": { "rosterSize": 16, "starters": 3, "recruitingTarget": 4, "ratingBias": 1 },
+    "OL": { "rosterSize": 24, "starters": 5, "recruitingTarget": 6, "ratingBias": 1 },
+    "DL": { "rosterSize": 20, "starters": 4, "recruitingTarget": 5, "ratingBias": 1 },
+    "LB": { "rosterSize": 13, "starters": 3, "recruitingTarget": 3, "ratingBias": 0 },
+    "DB": { "rosterSize": 20, "starters": 4, "recruitingTarget": 5, "ratingBias": 0 }
   },
   "prestigeTiers": [
     {

@@ -29,11 +29,16 @@ async function simulate(config, onSeason=()=>{}) {
     const opening=data(run,`(()=>{
       const demand=nationalPositionDemand();
       return {prestige:prestige(school()), recruitment:recruitingStrength(school()), power:teamPower(school()),
-        coach:G.coach, goal:goal(), prospectCount:G.rec.length,classVacancies:nationalClassDemand(),
+        coach:G.coach, goal:goal(),
+        leagueMeanRating:Object.values(G.rosters).flat().reduce((s,p)=>s+p.ovr,0)/(SCHOOLS.length*ROSTER_LIMIT),
+        leagueWalkOns:Object.values(G.rosters).flat().filter(p=>p.walkOn).length,
+        prospectCount:G.rec.length,classVacancies:nationalClassDemand(),
         nationalStars:Object.fromEntries(RECRUIT_TIERS.map(stars=>[stars,G.rec.filter(r=>r.stars===stars).length])),
         positions:POS.map(pos=>({position:pos,prospects:G.rec.filter(r=>r.pos===pos).length,vacancies:demand[pos]}))};
     })()`);
     run('autoBoard()');
+    opening.managedNeeds=data(run,`POS.map(pos=>({position:pos,...positionNeeds()[pos],
+      board:G.rec.filter(r=>r.t&&r.pos===pos&&!r.st&&!r.ni).length}))`);
     let recAP=0, managementAP=0, eventAP=0, regularWeeks=0;
     for(let guard=0; !run('G.done')&&guard<25;guard++){
       let before=run('G.ap');
@@ -78,9 +83,16 @@ async function simulate(config, onSeason=()=>{}) {
         }),
         leagueStarterRatings: {avg:SCHOOLS.reduce((sum,t)=>sum+POS.flatMap(pos=>starters(pos,G.rosters[t.n])).reduce((s,p)=>s+p.ovr,0),0)/(SCHOOLS.length*POS.reduce((sum,pos)=>sum+N[pos],0))},
         unsignedProspects:G.rec.filter(r=>!r.committedTo).length,
+        managedPositions:POS.map(pos=>({position:pos,target:ROSTER_SIZES[pos],count:my.filter(p=>p.pos===pos).length,
+          scholarships:my.filter(p=>p.pos===pos&&!p.walkOn).length,
+          signed:G.rec.filter(r=>r.committedTo===me&&r.pos===pos).length,walkOns:my.filter(p=>p.pos===pos&&p.walkOn).length})),
+        portalOptions:G.portal.filter(x=>transferRoom(x)).length,
         leaguePositions:POS.map(pos=>{
-          const counts=Object.values(G.rosters).map(roster=>roster.filter(p=>p.pos===pos).length), target=ROSTER_SIZES[pos];
-          return {position:pos,target,teamsAbove:counts.filter(n=>n>target).length,
+          const counts=Object.values(G.rosters).map(roster=>roster.filter(p=>p.pos===pos).length),
+            scholarships=Object.values(G.rosters).map(roster=>roster.filter(p=>p.pos===pos&&!p.walkOn).length), target=ROSTER_SIZES[pos];
+          return {position:pos,target,walkOns:counts.reduce((s,n,i)=>s+n-scholarships[i],0),
+            teamsBelowTwoDeepScholarships:scholarships.filter(n=>n<2*N[pos]).length,
+            teamsWithNoScholarships:scholarships.filter(n=>!n).length,teamsAbove:counts.filter(n=>n>target).length,
             teamsBelow:counts.filter(n=>n<target).length,
             surplus:counts.reduce((s,n)=>s+Math.max(0,n-target),0),
             deficit:counts.reduce((s,n)=>s+Math.max(0,target-n),0)};

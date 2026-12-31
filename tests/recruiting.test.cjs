@@ -47,7 +47,7 @@ test('national prospect positions follow exact demand-weighted quotas without st
   assert.ok(run(`(()=>{
     const quotas=recruitPositionQuotas(G.rec.length);
     return POS.every(pos=>G.rec.filter(r=>r.pos===pos).length===quotas[pos])
-      && G.rec.filter(r=>r.pos==='DB').length>G.rec.filter(r=>r.pos==='QB').length*3;
+      && G.rec.filter(r=>r.pos==='DB').length>G.rec.filter(r=>r.pos==='QB').length*2;
   })()`));
   assert.ok(run(`(()=>{
     const before=JSON.stringify(nationalPositionDemand());
@@ -220,4 +220,83 @@ test('recruit cards reveal the same upside as profiles after scouting, including
     if(G.ap!==before-1||!recruiting().includes('Upside:</b> '+label))return false;
     return parseSave(serializeSave(G)).rec[r.nr-1].sc===1;
   })()`));
+});
+
+test('automatic boards cover every available open position and allocate targets proportionally',async()=>{
+  for(const team of ['Ohio State','Illinois','Kent State']){
+    const {run}=await fresh(team,987654321);
+    assert.ok(run(`(()=>{
+      const needs=positionNeeds(),picks=suggestedRecruits(),count=pos=>picks.filter(r=>r.pos===pos).length;
+      if(picks.length!==40||new Set(picks.map(r=>r.nr)).size!==40)return false;
+      return POS.every(pos=>!needs[pos].need||!G.rec.some(r=>r.pos===pos&&!r.st&&!r.ni&&!r.t)||count(pos)>0)
+        &&Math.max(...POS.map(count))<22;
+    })()`),team);
+  }
+});
+
+test('projected needs account for departing starters, quality and future eligibility',async()=>{
+  const {run}=await fresh();
+  run(`var group=G.players.filter(p=>p.pos==='QB');group.forEach(p=>{p.age=18;p.seasonsUsed=0;p.ovr=90;p.growth=2;p.m=80});var good=positionNeeds().QB;`);
+  assert.ok(run('good.need===0&&good.starterFloor===94&&good.longerTerm===ROSTER_SIZES.QB'));
+  run('group.forEach(p=>{p.ovr=55;p.growth=-1;p.seasonsUsed=MAX_SEASONS-2});var weak=positionNeeds().QB;');
+  assert.ok(run('weak.need===0&&weak.qualityGap>good.qualityGap&&weak.successionGap>good.successionGap'));
+  run('group[0].seasonsUsed=MAX_SEASONS-1;group[1].m=20;var leaving=positionNeeds().QB');
+  assert.equal(run('leaving.need'),2);
+});
+
+test('human commitments allow bounded surplus but protect critical positions and overall capacity',async()=>{
+  const {run}=await fresh();
+  run(`var prospect=G.rec.find(r=>r.pos==='QB');var n=positionNeeds();
+    n.QB.projected=ROSTER_SIZES.QB;n.QB.need=0;n.QB.critical=0;
+    POS.forEach(p=>n[p].critical=0);`);
+  assert.equal(run('humanCanCommit(prospect,n,3)'),true);
+  run('n.QB.projected=n.QB.maxProjected');
+  assert.equal(run('humanCanCommit(prospect,n,3)'),false);
+  run('n.QB.projected=ROSTER_SIZES.QB;n.OL.critical=2');
+  assert.equal(run('humanCanCommit(prospect,n,2)'),false);
+  assert.equal(run('humanCanCommit(prospect,n,3)'),true);
+  assert.equal(run('humanCanCommit(prospect,n,0)'),false);
+  assert.equal(run('portalReserve(school().n,n,2)'),0);
+});
+
+test('manual board additions remain possible while filling urgent uncovered positions',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  run(`var qb=G.players.filter(p=>p.pos==='QB');qb.forEach(p=>p.seasonsUsed=MAX_SEASONS-1);
+    G.rec.filter(r=>r.pos==='OL'&&!r.ni).slice(0,10).forEach(r=>r.t=1);`);
+  assert.ok(run('positionNeeds().QB.urgent&&suggestedRecruits(1)[0].pos==="QB"'));
+  run('autoBoard()');
+  assert.equal(run('boardCount()'),40);
+  assert.ok(run('G.rec.some(r=>r.pos==="QB"&&r.t)'));
+});
+
+test('temporary transfer risks do not create permanent scholarship openings until signing day',async()=>{
+  const {run}=await fresh();
+  run('var p=G.players.find(canReturn),cap=classSlots(school().n),pos=p.pos,need=positionNeeds()[pos].need;p.m=20');
+  assert.equal(run('positionNeeds()[pos].need'),run('need+1'));
+  assert.equal(run('classSlots(school().n)'),run('cap'));
+  run('G.done=true');
+  assert.equal(run('classSlots(school().n)'),run('Math.min(25,cap+1)'));
+  run('G.done=false;p.m=80');
+  assert.equal(run('classSlots(school().n)'),run('cap'));
+});
+
+test('explicit rebalancing can repair an existing full board without dropping active offers or commitments',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  run(`var old=G.rec.filter(r=>r.pos==='OL'&&!r.ni).slice(0,40);
+    old.forEach(r=>r.t=1);old[0].of=1;commitRecruit(old[1],school().n);rebalanceBoard()`);
+  assert.ok(run('old[0].t&&old[0].of&&old[1].t&&old[1].st==="won"&&boardCount()===40'));
+  assert.ok(run('G.rec.filter(r=>r.t&&r.pos==="OL").length<22'));
+});
+
+test('returning walk-ons count as upgrade needs and can be replaced with recruits',async()=>{
+  const {run}=await fresh('Illinois');
+  run(`G.players.forEach(p=>{p.age=18;p.seasonsUsed=0;p.m=80});
+    var qbs=G.players.filter(p=>p.pos==='QB');qbs.forEach(p=>p.walkOn=true);
+    var n=positionNeeds().QB;var r=G.rec.find(r=>r.pos==='QB');`);
+  assert.ok(run('n.returning===0&&n.walkOns===5&&n.need===5&&n.critical===2&&n.urgent'));
+  assert.equal(run('classSlots(school().n)'),5);
+  assert.ok(run('humanCanCommit(r)&&suggestedRecruits(1)[0].pos==="QB"'));
+  run('commitRecruit(r,school().n)');
+  assert.ok(run('positionNeeds().QB.need===4&&positionNeeds().QB.walkOns===5&&classSlots(school().n)===4'));
+  assert.ok(run('needsPage().includes("Walk-on returners")&&scholarshipSummary().includes("5 walk-ons")'));
 });

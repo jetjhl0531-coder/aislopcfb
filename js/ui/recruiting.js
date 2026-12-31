@@ -65,6 +65,7 @@
         if (!r.of) blockers.push('offer a scholarship');
         if (G.week < 5) blockers.push('commitments start Week 5');
         if (recruitingSlots(school().n) <= 0) blockers.push('class full');
+        else if(!humanCanCommit(r)) blockers.push('position limit or slots reserved for urgent needs');
         let next =
           blockers.length > 0
             ? 'Needs: ' + blockers.join(', ')
@@ -141,11 +142,14 @@
           : '<p>No recruits here yet. Browse All recruits to add prospects.</p>';
 
       function needsPage() {
-        const needs=positionNeeds();
-        return '<h3>Recruiting needs & commitments</h3><p class="d">Remaining recruiting slots: '+recruitingSlots(school().n)+'. Projected returners exclude expiring eligibility and current transfer risks. Needs are depth targets before walk-ons and portal additions.</p>'+
-          tbl(['Position','Returners','Commits','Projected','Target','Need'],POS.map(pos=>{
+        const needs=positionNeeds(), board=Object.fromEntries(POS.map(pos=>[pos,G.rec.filter(r=>r.pos===pos&&r.t&&!r.st&&!r.ni).length]));
+        return '<h3>Recruiting needs & commitments</h3><p class="d">Remaining high-school slots: '+
+          recruitingSlots(school().n,needs)+'. Portal reserve: '+portalReserve(school().n,needs)+
+          '. Needs count scholarship players only; returning walk-ons are shown separately and can be replaced by signees. Transfer risks are not confirmed openings until signing day. Starter OVR estimates scholarship depth after development; longer-term counts scholarship players eligible beyond next season.</p>'+
+          tbl(['Position','Scholarship returners','Walk-on returners','Commits','Projected scholarship','Target','Need','Board','Starter OVR','Longer-term','Priority'],POS.map(pos=>{
             const n=needs[pos];
-            return [pos,n.returning,n.commits,n.projected,ROSTER_SIZES[pos],n.need?(n.urgent?'<span class="result-loss">High · '+n.need+'</span>':n.need):'<span class="result-win">Covered</span>'];
+            return [pos,n.returning,n.walkOns,n.commits,n.projected,ROSTER_SIZES[pos],n.need,board[pos],n.starterFloor+' / '+n.targetRating,n.longerTerm,
+              n.urgent?'<span class="result-loss">Urgent</span>':n.need?'Depth':n.qualityGap>=5?'Upgrade':n.successionGap>0?'Future depth':'<span class="result-win">Covered</span>'];
           }));
       }
 
@@ -177,7 +181,8 @@
               ? ' This saved board is over the limit; remove prospects before adding more.'
               : '') +
             ' Week 5 commits require an offer, 70+ interest, and a 10-point lead. Scholarships: 40; class limit: 25.</p>' +
-            btn('autoBoard()', 'Fill the board', boardFull || !suggestedRecruits().length) + needsPage();
+            btn('autoBoard()', 'Fill the board', boardFull || !suggestedRecruits().length) +
+            btn('rebalanceBoard()', 'Rebalance board', !boardCount()) + needsPage();
         if (F.recruitingView === 'My board')
           return (
             viewNav +
@@ -194,8 +199,8 @@
           return (
             viewNav +
             header +
-            '<p>Suggested prospects balance talent, interest, home-state ties, and roster needs.</p>' +
-            grid(suggestedRecruits().slice(0, 20))
+            '<p>Suggested prospects cover urgent positions first, then balance depth, projected starter quality, eligibility and talent.</p>' +
+            grid(suggestedRecruits(20))
           );
         let l = G.rec.filter(
           (r) =>
@@ -225,7 +230,7 @@
       function autoPanel() {
         let open = G.rec.filter((r) => r.t && !r.st && !r.ni).length;
         return (
-          '<div class="c"><h3>Auto-assign actions</h3><p class="d">Works through your board closest-to-commit first: calls, then offers, then pitches that match what each recruit wants, then NIL and campus visits. Skips uninterested recruits and anyone already set to commit.</p><label>Spend up to <input id="autoLimit" type="number" min="1" max="' +
+          '<div class="c"><h3>Auto-assign actions</h3><p class="d">Prioritizes positional needs and realistic commitments: calls, then offers, then pitches that match what each recruit wants, then NIL and campus visits. Skips uninterested recruits and anyone already set to commit.</p><label>Spend up to <input id="autoLimit" type="number" min="1" max="' +
           Math.max(1, G.ap) +
           '" value="' +
           Math.max(1, G.ap) +

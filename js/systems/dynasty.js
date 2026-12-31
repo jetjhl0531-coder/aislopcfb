@@ -97,13 +97,12 @@
         let c = ratings(G.coach);
         G.done = true;
         G.event = null;
-        let slots = recruitingSlots(school().n);
-        G.rec.forEach((r) => {
-          if (!r.st && slots > 0 && r.t && r.of && !r.ni && r.me >= 45 && r.me > r.them) {
-            commitRecruit(r, school().n);
-            slots--;
-          }
-        });
+        // Prioritize position shortages when closing out remaining offers.
+        const initialNeeds=positionNeeds();
+        G.rec.filter(r=>!r.st&&r.t&&r.of&&!r.ni&&r.me>=45&&r.me>r.them)
+          .sort((a,b)=>Number(initialNeeds[b.pos].urgent)-Number(initialNeeds[a.pos].urgent)||
+            initialNeeds[b.pos].need-initialNeeds[a.pos].need||b.rt-a.rt)
+          .forEach(r=>{if(humanCanCommit(r))commitRecruit(r,school().n);});
         assignCpuRecruits();
         let signed = G.rec.filter((r) => r.st === 'won'),
           classLine = recordClass();
@@ -114,11 +113,11 @@
         });
         let hon = honors(),
           left = [],
-          grads = 0;
+          grads = 0, replacedWalkOns=0;
         SCHOOLS.forEach((team) => {
           let teamSigned = signingsBySchool[team.n],
             dev = team.n === school().n ? c.dev : ratings(team.coach).dev,
-            [players, transfers, graduates] = offseason(
+            [players, transfers, graduates, replaced] = offseason(
               G.rosters[team.n] || [],
               teamSigned,
               dev,
@@ -128,6 +127,7 @@
           if (team.n === school().n) {
             left = transfers;
             grads = graduates;
+            replacedWalkOns=replaced;
           }
         });
         G.players = G.rosters[school().n];
@@ -160,6 +160,7 @@
           'Program prestige: ' + prestigeLabel(school()) + '.',
           'Recruiting strength: ' + recruitingStrengthLabel(school()) + '.',
           grads + ' players exhausted eligibility.',
+          replacedWalkOns+' returning walk-ons released as scholarship players filled their places.',
           'Regular-season goal: ' + goal() + ' wins; achieved ' + regularWins + '.',
           conf() === 'Independent' ? '' : (G.champs?.[conf()]||table(conf())[0].n) + ' finished atop the ' + conf() + '.',
           'You signed ' +
