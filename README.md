@@ -209,7 +209,7 @@ import buttons to move one.
   quality uses points per signee rather than total class volume and is
   blended with prestige; small classes carry less evidence. Prestige and recruiting
   strength together affect initial recruit interest, weekly rival interest,
-  CPU recruiting assignments and the projected quality of future classes.
+  CPU recruiting assignments and recruiting competition.
 - Coach names are real; generated players, ratings, events, and game results
   are fictional.
 
@@ -246,6 +246,17 @@ import buttons to move one.
   them interested again; a failed reach-out won't add them.
 - Recruit interest shifts weekly with game results, recruiting staff, and
   home-state ties; recruit cards show how far ahead or behind you are.
+- All CPU programs recruit in each of the 12 shared regular-season weeks.
+  Prospects have staggered decision windows; schools fill their class gradually
+  according to roster vacancies, recruiting appeal, regional fit, rival
+  competition and modest current-season form. A prospect with a competitive
+  offer from you may defer; simply listing him on your board will not reserve
+  him. Remaining scholarship openings are filled on signing day. CPU classes
+  cannot add prospects to full positions or exceed their scholarship capacity.
+- **Class rankings** report actual commitments for every school each week,
+  rather than static recruiting-strength projections. Click a school for its
+  prospects, stars, points and commitment week (or signing day). Existing
+  commitments stay in place; older saves may not contain their commitment dates.
 - Starting in Week 5, an offered recruit can commit when your interest reaches
   70 and you lead by at least 10 points. Recruiting actions spend weekly action
   points; scholarships are limited to 40 offers, and a class is limited to 25
@@ -483,3 +494,25 @@ import buttons to move one.
 Planned ideas, such as watchable games, player and team statistics, training
 focuses, a dynasty yearbook, and real coordinators for each school, are tracked
 in [`FUTURE_CHANGES.txt`](FUTURE_CHANGES.txt).
+
+### Performance diagnostics
+
+Run the fixed-seed diagnostic from the project root:
+
+```sh
+node scripts/performance-bench.cjs
+node scripts/performance-bench.cjs "Ohio State" 246813579
+```
+
+The offline harness measures median class-ranking, team-power, full-save,
+recruiting-save and late-season poll timings, plus one full balanced season
+and its weekly commitment totals. These are machine-dependent Node diagnostic
+timings, not browser guarantees. Compare repeated runs under similar load.
+The production browser still immediately saves actions in the existing JSON
+format; recruiting-only actions reuse the unchanged packed roster snapshot.
+Normal saves always repack roster state. No new dependencies or build step
+are needed, and the game remains a static GitHub Pages app.
+
+Balance reports now include the `weeklyRecruiting` array and
+`signingDayCommits` count. The weekly counts cover the 12 common regular-season
+weeks; the managed team can also receive postseason commitments.

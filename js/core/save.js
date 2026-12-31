@@ -6,14 +6,15 @@
       // of values without repeating field names. Older object-style saves still load.
       const LEGACY_PACK_KEYS = ['id', 'n', 'pos', 'ovr', 'yr', 'age', 'seasonsUsed', 'approvedWaiverSeasons', 'h', 'out', 'w', 'm', 'cap'];
       const PACK_KEYS = [...LEGACY_PACK_KEYS, 'priorOvr', 'returningStarter'];
+      const PACK_KEY_SET = new Set(PACK_KEYS);
       const packRosters = (rosters) => {
         let t = {};
         for (let team in rosters)
           t[team] = rosters[team].map((p) => {
             let row = PACK_KEYS.map((k) => (p[k] === undefined ? null : p[k])),
-              extra = {};
-            for (let k in p) if (!PACK_KEYS.includes(k)) extra[k] = p[k];
-            if (Object.keys(extra).length) row.push(extra);
+              extra = null;
+            for (let k in p) if (!PACK_KEY_SET.has(k)) (extra ||= {})[k] = p[k];
+            if (extra) row.push(extra);
             return row;
           });
         return { _p: 1, k: PACK_KEYS, t };
@@ -23,7 +24,7 @@
       const isInt = (v, min = 0, max = Number.MAX_SAFE_INTEGER) =>
         Number.isSafeInteger(v) && v >= min && v <= max;
       const isText = (v) => typeof v === 'string' && v.length > 0;
-      const isTeam = (v) => SCHOOLS.some((team) => team.n === v);
+      const isTeam = (v) => schoolsByName.has(v);
       const isState = (v) => typeof v === 'string' && Object.hasOwn(REGION_BY_STATE, v);
       const isFlag = (v) => v === true || v === false || v === 0 || v === 1;
       const optional = (v, check) => v === undefined || check(v);
@@ -103,6 +104,7 @@
             r.nr === i + 1 && isInt(r.pr, 1) && isInt(r.sr, 1) &&
             want(r.want) && rating(r.me) && rating(r.them) && finite(r.ask) && r.ask >= 0 &&
             ['', 'won', 'lost'].includes(r.st) && optional(r.committedTo, isTeam) &&
+            optional(r.commitWeek, week) && optional(r.commitPhase, v=>['season','signing'].includes(v)) &&
             optional(r.k, textList) && flag(r.t) && flag(r.ni) && flag(r.of) &&
             flag(r.paid) && flag(r.sc) && optional(r.known, (v) => isFlag(v) || isInt(v)) &&
             optional(r.age, (v) => isInt(v, 16, 25)) &&
@@ -193,7 +195,16 @@
         checkSaveTree(parsed);
         return verifySave(unpackSave(parsed));
       }
-      const serializeSave = (g) => JSON.stringify(g && g.rosters ? { ...g, rosters: packRosters(g.rosters) } : g);
+      // Only recruiting actions opt in: they cannot mutate any roster.
+      // Every ordinary save repacks, and a new/imported dynasty cannot reuse
+      // the previous snapshot. The saved JSON schema and durability are unchanged.
+      let packedSnapshot=null;
+      const serializeSave = (g, reusePacked=false) => {
+        if(!g?.rosters)return JSON.stringify(g);
+        if(!reusePacked||packedSnapshot?.game!==g||packedSnapshot?.source!==g.rosters)
+          packedSnapshot={game:g,source:g.rosters,packed:packRosters(g.rosters)};
+        return JSON.stringify({...g,rosters:packedSnapshot.packed});
+      };
       const warnSave = (on) => {
         let el = document.getElementById('saveWarn');
         if (!el && on) {
@@ -206,11 +217,11 @@
         }
         if (el) el.hidden = !on;
       };
-      const save = () => {
+      const save = (reusePacked=false) => {
         try {
           if (G && G.rosters && Array.isArray(G.players) && SCHOOLS[G.s])
             G.rosters[SCHOOLS[G.s].n] = G.players;
-          localStorage.warroom2 = serializeSave(G);
+          localStorage.warroom2 = serializeSave(G,reusePacked);
           warnSave(false);
           return true;
         } catch (e) {

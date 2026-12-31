@@ -38,10 +38,36 @@
         }
         return pct(wins,losses);
       }
-      const score = x => prestige(x)*(G.results?.some(w=>w.length)? .2:.5) +
-        (G.std[x.n][2]-G.std[x.n][3])*5+(strengthOfSchedule(x.n)-.5)*30;
-      const rankedTeams = () => G.rosters&&Object.values(G.std).every(r=>r[2]+r[3]===0)?
-        preseasonRanked():SCHOOLS.map(x=>[x,score(x)]).sort((a,b)=>b[1]-a[1]||a[0].n.localeCompare(b[0].n)).map(x=>x[0]);
+      // Calculate every opponent record once per poll, then traverse the
+      // shared schedule ledger once. No persistent cache to invalidate.
+      function scheduleStrengths() {
+        const records=new Map(SCHOOLS.map(t=>[t.n,G.std[t.n].slice(2)]));
+        const totals=new Map(SCHOOLS.map(t=>[t.n,[0,0]]));
+        for(const name of records.keys()) {
+          const title=G.postseason?.find(p=>p[0]===0&&(p[1]===name||p[2]===name));
+          if(title) records.get(name)[title[title[3]>title[4]?1:2]===name?0:1]--;
+        }
+        for(const week of G.results||[]) {
+          const seen=new Set();
+          for(const [a,b,sa,sb] of week) {
+            for(const [team,opp,won] of [[a,b,sa>sb],[b,a,sb>sa]]) {
+              if(seen.has(team))continue;
+              seen.add(team);
+              const [w,l]=records.get(opp), total=totals.get(team);
+              total[0]+=w-(won?0:1);total[1]+=l-(won?1:0);
+            }
+          }
+        }
+        return new Map([...totals].map(([team,[w,l]])=>[team,pct(w,l)]));
+      }
+      const score = (x,sos=strengthOfSchedule(x.n),weight=G.results?.some(w=>w.length)? .2:.5) =>
+        prestige(x)*weight+(G.std[x.n][2]-G.std[x.n][3])*5+(sos-.5)*30;
+      function rankedTeams() {
+        if(G.rosters&&Object.values(G.std).every(r=>r[2]+r[3]===0))return preseasonRanked();
+        const strengths=scheduleStrengths(), weight=G.results?.some(w=>w.length) ? .2 : .5;
+        return SCHOOLS.map(x=>[x,score(x,strengths.get(x.n),weight)])
+          .sort((a,b)=>b[1]-a[1]||a[0].n.localeCompare(b[0].n)).map(x=>x[0]);
+      }
       const poll = () => rankedTeams().slice(0,25);
       function preseasonRanked() {
         return SCHOOLS.map(team=>[team,teamPower(team)*.75+prestige(team)*.25])
@@ -50,8 +76,10 @@
       const preseasonPoll=()=>preseasonRanked().slice(0,25);
       function recordPoll() {
         G.pollHistory ||= {};
-        G.pollHistory[Math.min(12,G.week)]=poll().map(x=>x.n);
+        const rankings=poll();
+        G.pollHistory[Math.min(12,G.week)]=rankings.map(x=>x.n);
         renderRanks=null;
+        return rankings;
       }
       const latestPollWeek = () => Math.max(-1,...Object.keys(G.pollHistory||{}).map(Number));
       let renderRanks=null;
@@ -67,17 +95,16 @@
         if(G.finalStandings?.[c]) return G.finalStandings[c].map(schoolByName);
         const overall=x=>pct(...G.std[x.n].slice(2)), confPct=x=>pct(...G.std[x.n].slice(0,2));
         const teams=SCHOOLS.filter(x=>CONF[x.n]===c).sort((a,b)=>confPct(b)-confPct(a));
-        const ordered=[];
+        const ordered=[], results=(G.results||[]).flat(), leagueResults=results.filter(r=>conferenceGame(r[0],r[1]));
         while(teams.length) {
           const first=teams.shift(), tied=[first];
           while(teams.length&&confPct(teams[0])===confPct(first)) tied.push(teams.shift());
           const names=new Set(tied.map(x=>x.n)), mini=Object.fromEntries(tied.map(x=>[x.n,0]));
-          const games=(G.results||[]).flat().filter(r=>names.has(r[0])&&names.has(r[1]));
+          const games=results.filter(r=>names.has(r[0])&&names.has(r[1]));
           const complete=games.length===tied.length*(tied.length-1)/2;
           if(complete) games.forEach(r=>mini[r[r[2]>r[3]?0:1]]++);
           const commonWins=Object.fromEntries(tied.map(x=>[x.n,0]));
           if(tied.length>1&&G.results) {
-            const leagueResults=G.results.flat().filter(r=>conferenceGame(r[0],r[1]));
             const played=Object.fromEntries(tied.map(x=>[x.n,leagueResults.filter(r=>r[0]===x.n||r[1]===x.n)]));
             const common=SCHOOLS.filter(x=>!names.has(x.n)&&tied.every(t=>played[t.n].some(r=>r[0]===x.n||r[1]===x.n)));
             for(const t of tied) for(const o of common) {

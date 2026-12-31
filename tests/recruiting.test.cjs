@@ -398,3 +398,32 @@ test('auto assign spends on revealed high-upside recruits before otherwise equiv
     autoPlan(1);`);
   assert.ok(run('high.of&&!low.of&&G.ap===19'));
 });
+
+test('weekly national classes use real commitments, advance together and persist across reloads',async()=>{
+  const {run,storage}=await fresh('Illinois',987654321);
+  assert.equal(run('classTable().reduce((s,r)=>s+r.n,0)'),0);
+  run('var capsBefore=Object.fromEntries(SCHOOLS.map(t=>[t.n,initialClassCapacity(t.n)])); var openings=Object.fromEntries(SCHOOLS.map(t=>[t.n,cpuPositionVacancies(t.n,[],true)])); play()');
+  const first=run('G.rec.filter(r=>r.committedTo).length');
+  assert.ok(first>0&&first<500);
+  assert.ok(run('classTable().filter(r=>r.n>0).length>100'));
+  assert.ok(run('classTable().reduce((n,r)=>n+r.n,0)===G.rec.filter(r=>r.committedTo).length'));
+  assert.ok(run('classTable().every(row=>row.n===row.s5+row.s4+row.s3+row.s2+row.s0)'));
+  assert.ok(run('SCHOOLS.filter(t=>t.n!==school().n).every(t=>classFor(t.n).length<=Math.ceil(capsBefore[t.n]/16)&&POS.every(p=>classFor(t.n).filter(r=>r.pos===p).length<=Math.max(0,openings[t.n][p])))'));
+  const snapshot=run('JSON.stringify(G.rec.map(r=>r.committedTo||null))');
+  const restored=await require('./helpers.cjs').game({warroom2:storage.warroom2});
+  assert.equal(restored.run('JSON.stringify(G.rec.map(r=>r.committedTo||null))'),snapshot);
+  assert.equal(restored.run('JSON.stringify(classTable())'),run('JSON.stringify(classTable())'));
+  run('var firstCommits=G.rec.filter(r=>r.committedTo).map(r=>[r.nr,r.committedTo]); if(G.event)choose(0);play()');
+  assert.ok(run('G.rec.filter(r=>r.committedTo).length')>first);
+  assert.ok(run('firstCommits.every(([nr,team])=>G.rec[nr-1].committedTo===team)'));
+  assert.ok(run('SCHOOLS.filter(t=>t.n!==school().n).every(t=>classFor(t.n).length<=Math.ceil(capsBefore[t.n]*2/16))'));
+});
+
+test('weekly CPU recruiting defers contested offered prospects but not an unoffered board listing',async()=>{
+  const {run}=await fresh('Illinois',987654321);
+  run('var r=G.rec.find(r=>recruitReadyWeek(r)===1);r.t=1;r.of=1;r.ni=0;r.me=80;r.them=80; assignCpuRecruits(true)');
+  assert.equal(run('r.st'),'');
+  run('r.of=0;G.week=2;assignCpuRecruits(true)');
+  assert.equal(run('r.st'),'lost');
+  assert.ok(run('r.committedTo!==school().n'));
+});

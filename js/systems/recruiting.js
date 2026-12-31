@@ -161,38 +161,29 @@
 
       const classPts = (r) => +(Math.pow(Math.max(1, (r.rt - 800) / 10), 1.6) / 6).toFixed(1),
         classFor = (team) => G.rec.filter((r) => r.committedTo === team);
-      // Before signing day, other schools use their current recruiting strength
-      // to estimate class quality, and your class adds an
-      // estimate for the recruits on your board. On signing day every class is actual.
-      function expectedAdds() {
-        let slots = recruitingSlots(school().n);
-        return G.rec
-          .filter((r) => r.t && !r.st && !r.ni)
-          .map((r) => ({ r, e: classPts(r) * Math.max(0, Math.min(0.9, (r.me - r.them + 25) / 50)) * (r.of ? 1 : 0.5) }))
-          .sort((a, b) => b.e - a.e)
-          .slice(0, slots);
+      // A scoped index avoids scanning the full national pool once per school.
+      // Rebuild at each calculation boundary; direct edits, loads and new seasons
+      // cannot leave a stale cache behind.
+      function recruitCommitIndex() {
+        const index = new Map();
+        for (const r of G.rec || []) if (r.committedTo) {
+          if (!index.has(r.committedTo)) index.set(r.committedTo, []);
+          index.get(r.committedTo).push(r);
+        }
+        return index;
       }
       function classTable(final = G.done) {
-        let me = school().n,
-          adds = final ? [] : expectedAdds(),
-          projection = final ? null : recruitingProjection(),
-          rows = SCHOOLS.map((x, idx) => {
-            let mineRow = x.n === me;
-            if (final || mineRow) {
-              let l = classFor(x.n),
-                c = (k) => l.filter((r) => r.stars === k).length;
-              return {
-                x, idx, n: l.length, s5: c(5), s4: c(4), s3: c(3), s2: c(2), s0: c(0),
-                avg: l.length ? Math.round(l.reduce((a, r) => a + r.rt, 0) / l.length) : 0,
-                pts: +(l.reduce((a, r) => a + classPts(r), 0) + adds.reduce((a, d) => a + d.e, 0)).toFixed(1),
-              };
-            }
-            let [a5, a4, a3, a2, a0] = recruitingWeights(x, projection).map((v) => +v.toFixed(1));
-            return { x, idx, n: 0, s5: a5, s4: a4, s3: a3, s2: a2, s0: a0, avg: 0, pts: +((a5 * 20 + a4 * 11 + a3 * 4 + a2 * 0.2 + a0 * 0.2) * 0.9).toFixed(1), proj: true };
-          });
-        rows.sort((a, b) => b.pts - a.pts || b.n - a.n || a.x.n.localeCompare(b.x.n));
-        rows.forEach((r, i) => (r.rank = i + 1));
-        rows.final = !!final;
+        const index = recruitCommitIndex();
+        const rows = SCHOOLS.map((x, idx) => {
+          const list = index.get(x.n) || [], counts = {5:0,4:0,3:0,2:0,0:0};
+          let rating = 0, points = 0;
+          for (const r of list) { counts[r.stars]++; rating += r.rt; points += classPts(r); }
+          return {x, idx, n:list.length, s5:counts[5], s4:counts[4], s3:counts[3], s2:counts[2], s0:counts[0],
+            avg:list.length ? Math.round(rating/list.length) : 0, pts:+points.toFixed(1)};
+        });
+        rows.sort((a,b)=>b.pts-a.pts||b.n-a.n||a.x.n.localeCompare(b.x.n));
+        rows.forEach((r,i)=>r.rank=i+1);
+        rows.final=!!final;
         return rows;
       }
       const myClass = () => classTable().find((r) => r.x.n === school().n);
@@ -225,18 +216,16 @@
         return lo+(hi-lo)*Math.max(0,Math.min(1,(r.rt-min)/(max-min)));
       };
       const positionAllowance = pos => ROSTER_SIZES[pos] <= 7 ? 1 : 2;
-      function positionNeeds(teamName = school().n, includeCommits = true) {
+      function positionNeeds(teamName = school().n, includeCommits = true, index = null) {
         const returning = Object.fromEntries(POS.map(pos => [pos, []])),
           commits = Object.fromEntries(POS.map(pos => [pos, []])),
           walkOns = Object.fromEntries(POS.map(pos=>[pos,0])),
-          team=SCHOOLS.find(t=>t.n===teamName),
+          team=schoolByName(teamName),
           targetRating=team ? Math.max(62,Math.round(rosterAnchor(prestige(team))-2)) : 62;
         (G.rosters[teamName] || []).forEach(x => {
           if (canReturn(x) && x.m >= 35) {if(x.walkOn)walkOns[x.pos]++;else returning[x.pos].push(x);}
         });
-        if (includeCommits) (G.rec || []).forEach(r => {
-          if (r.committedTo === teamName) commits[r.pos].push(r);
-        });
+        if (includeCommits) (index ? index.get(teamName) || [] : classFor(teamName)).forEach(r => commits[r.pos].push(r));
         return Object.fromEntries(POS.map(pos => {
           const returningCount=returning[pos].length, committedCount=commits[pos].length,
             projected=returningCount+committedCount, need=Math.max(0,ROSTER_SIZES[pos]-projected),
@@ -358,7 +347,7 @@
               ').',
             'Recruiting',
           );
-        save();
+        save(true);
         render();
       }
       // Optional explicit refresh for older/lopsided boards. Preserve current
@@ -376,12 +365,12 @@
         if (!r.t && r.ni) return;
         if (!r.t && boardCount() >= BOARD_LIMIT) {
           say('Your recruiting board is full. Remove a recruit before adding another.', 'Recruiting');
-          save();
+          save(true);
           render();
           return;
         }
         r.t = r.t ? 0 : 1;
-        save();
+        save(true);
         render();
       }
 
@@ -390,9 +379,9 @@
       // once the season is finished, morale-based departures are settled.
       const initialClassCapacity=teamName=>Math.min(25,Math.max(0,ROSTER_LIMIT-
         (G.done?expectedReturners(G.rosters[teamName]):scholarshipReturners(G.rosters[teamName]).length)));
-      function classSlots(teamName) {
+      function classSlots(teamName, index = null) {
         if (!G.rosters[teamName]) return 0;
-        const committed=G.rec.filter(r=>r.committedTo===teamName).length;
+        const committed=index ? (index.get(teamName)||[]).length : classFor(teamName).length;
         return Math.max(0,initialClassCapacity(teamName)-committed);
       }
       // Reserve a modest fraction of real openings for the portal, but never
@@ -418,53 +407,64 @@
       function commitRecruit(r, teamName) {
         r.st = teamName === school().n ? 'won' : 'lost';
         r.committedTo = teamName;
+        r.commitWeek = G.week;
+        r.commitPhase = G.done ? 'signing' : 'season';
       }
-      // CPU may recruit only into a projected vacancy. Existing commitments
-      // (including those in older saves) always remain intact.
+      // Weekly national recruiting: the same fit model as signing day,
+      // with staggered prospect readiness, cumulative class pacing and a
+      // modest current-season form bonus. Only the regular-season calendar
+      // triggers weekly CPU rounds, so playoff length cannot grant extra ones.
+      function recruitReadyWeek(r) {
+        return 1 + Math.floor(recruitRoll(r,'commit-week') / 4294967296 * 16);
+      }
+      function cpuPositionVacancies(teamName, signed, weekly) {
+        const needs={...ROSTER_SIZES};
+        for(const p of G.rosters[teamName]) if(!p.walkOn&&canReturn(p)&&(weekly||p.m>=35))needs[p.pos]--;
+        for(const r of signed)needs[r.pos]--;
+        return needs;
+      }
       function cpuCanCommit(r) {
-        return classSlots(r.rv) > 0 && positionNeeds(r.rv)[r.pos].need > 0;
+        return classSlots(r.rv)>0&&cpuPositionVacancies(r.rv,classFor(r.rv),!G.done)[r.pos]>0;
       }
-      function assignCpuRecruits() {
-        let teams = SCHOOLS.filter(team => team.n !== school().n).map((team,idx) => {
-          const depth = positionNeeds(team.n);
-          return {
-            team,
-            salt: Math.imul(idx+1,0x9e3779b9),
-            fit: Object.fromEntries(RECRUIT_TIERS.map(k=>[k,recruitFit(team,k)])),
-            slots: classSlots(team.n),
-            needs: Object.fromEntries(POS.map(pos => [pos, depth[pos].need])),
-          };
-        });
-        G.rec
-          .filter((r) => !r.st)
-          .sort((a, b) => b.rt - a.rt)
-          .forEach((r) => {
-            let target = null,
-              best = -Infinity,
-              baseHash = hash(r,'fit');
-            teams.forEach((candidate) => {
-              if (!candidate.slots || !candidate.needs[r.pos]) return;
-              let team = candidate.team,
-                teamRegion = REGION_BY_STATE[HOME[team.n]],
-                recruitRegion = REGION_BY_STATE[r.h],
-                // Random-utility matching: log appeal plus modest location,
-                // depth and rival preferences; independent per recruit/team.
-                score = candidate.fit[r.stars] +
-                  (HOME[team.n] === r.h ? TEAM_FIT.sameStateBonus : teamRegion === recruitRegion ? TEAM_FIT.sameRegionBonus : 0) +
-                  Math.min(TEAM_FIT.maxPositionNeedBonus, candidate.needs[r.pos] * TEAM_FIT.positionNeedBonus) +
-                  (team.n === r.rv ? TEAM_FIT.rivalCommitBonus + r.them * TEAM_FIT.rivalInterestWeight : 0) -
-                  Math.log(-Math.log(mixRecruitHash(baseHash ^ candidate.salt) / 4294967296));
-              if (score > best) {
-                best = score;
-                target = candidate;
-              }
-            });
-            if (target) {
-              commitRecruit(r, target.team.n);
-              target.slots--;
-              target.needs[r.pos] = Math.max(0, target.needs[r.pos] - 1);
-            }
-          });
+      function assignCpuRecruits(weekly = false) {
+        const index = recruitCommitIndex(), managed = school().n;
+        const teams = SCHOOLS.filter(team=>team.n!==managed).map((team,idx)=>{
+          const signed = index.get(team.n)||[], capacity = initialClassCapacity(team.n);
+          const slots = Math.max(0, (weekly ? Math.ceil(capacity * Math.min(1,G.week/16)) : capacity) - signed.length);
+          // During the season do not assume unhappy scholarship players will leave.
+          const needs=cpuPositionVacancies(team.n,signed,weekly);
+          const record = G.std[team.n], form = record[2]-record[3];
+          return {team, salt:Math.imul(idx+1,0x9e3779b9), slots, needs,
+            form:Math.max(-.25, Math.min(.25,form*.025)),
+            home:HOME[team.n],region:REGION_BY_STATE[HOME[team.n]],
+            fit:Object.fromEntries(RECRUIT_TIERS.map(k=>[k,recruitFit(team,k)]))};
+        }).filter(t=>t.slots>0);
+        let count=0, remaining=teams.reduce((sum,t)=>sum+t.slots,0);
+        const candidatesByPos=Object.fromEntries(POS.map(pos=>[pos,teams.filter(t=>t.needs[pos]>0)]));
+        // The pool is ranked, but sorting also supports older/imported pools.
+        for(const r of G.rec.filter(r=>!r.st&&(!weekly||recruitReadyWeek(r)<=G.week)).sort((a,b)=>b.rt-a.rt)) {
+          if(!remaining)break;
+          // Give genuinely contested offered targets a chance to decide later.
+          // A board listing alone does not block CPU recruiting.
+          if(weekly&&r.t&&r.of&&!r.ni&&r.me>=r.them-10) continue;
+          let target=null,best=-Infinity;
+          const baseHash=hash(r,'fit'),region=REGION_BY_STATE[r.h];
+          for(const candidate of candidatesByPos[r.pos]) {
+            if(candidate.slots<=0||candidate.needs[r.pos]<=0) continue;
+            const score=candidate.fit[r.stars]+candidate.form+
+              (candidate.home===r.h?TEAM_FIT.sameStateBonus:candidate.region===region?TEAM_FIT.sameRegionBonus:0)+
+              Math.min(TEAM_FIT.maxPositionNeedBonus,candidate.needs[r.pos]*TEAM_FIT.positionNeedBonus)+
+              (candidate.team.n===r.rv?TEAM_FIT.rivalCommitBonus+r.them*TEAM_FIT.rivalInterestWeight:0)-
+              Math.log(-Math.log(mixRecruitHash(baseHash^candidate.salt)/4294967296));
+            if(score>best){best=score;target=candidate;}
+          }
+          if(target) {
+            commitRecruit(r,target.team.n);
+            target.slots--;target.needs[r.pos]--;count++;remaining--;
+            if(weekly&&r.t) say(r.n+' commits to '+target.team.n+'.','Recruiting');
+          }
+        }
+        return count;
       }
 
       // Apply recruiting actions and update prospect interest.
@@ -558,7 +558,7 @@
         ].slice(-8);
         if (!batch) {
           say(r.n + ': ' + note + '.', 'Recruiting');
-          save();
+          save(true);
           render();
         }
         return true;
@@ -678,18 +678,19 @@
           (blocked?' '+blocked:'');
         F.autoKey=G.year+':'+G.week;
         if(spent)say(F.autoMsg,'Recruiting');
-        save();render();
+        save(true);render();
       }
 
       function simulateRecruitingWeek(win) {
         let form = Math.max(-4, Math.min(4, G.w - G.l)),
           resultSwing = (win ? 2 : -2) + form * 0.35,
-          recruiter = Math.round(boost('REC', 68, 10) / 3);
+          recruiter = Math.round(boost('REC', 68, 10) / 3),
+          managed=school(), appeal=recruitingAppeal(managed),
+          rivalAppeals=new Map(SCHOOLS.map(t=>[t.n,recruitingAppeal(t)]));
         G.rec.forEach((r) => {
           if (r.st) return;
-          let home = HOME[school().n] === r.h ? 1 : 0,
-            rival = SCHOOLS.find((x) => x.n === r.rv),
-            rivalEdge = Math.max(-2, Math.min(2, (recruitingAppeal(rival) - recruitingAppeal(school())) / (r.stars >= 4 ? 15 : 30)));
+          let home = HOME[managed.n] === r.h ? 1 : 0,
+            rivalEdge = Math.max(-2, Math.min(2, (rivalAppeals.get(r.rv) - appeal) / (r.stars >= 4 ? 15 : 30)));
           r.me = cl(r.me + R(-2, 2) + resultSwing + home + recruiter + (r.t ? 1 : 0));
           r.them = cl(r.them + R(-2, 3) + rivalEdge);
         });

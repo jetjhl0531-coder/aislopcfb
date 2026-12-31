@@ -20,20 +20,29 @@
         const coach=ratings(managed?G.coach:team.coach);
         // Lineup slots, rather than giving the seven position groups equal
         // weight; QB counts three times. The next unit matters for depth.
+        const units=Object.fromEntries(POS.map(pos=>[pos,{count:0,starter:0,depth:0}]));
+        let moodSum=0,activeCount=0;
+        for(const player of roster) {
+          if(!eligible(player))continue;
+          moodSum+=player.m;activeCount++;
+          if(player.out)continue;
+          const unit=units[player.pos], n=N[player.pos];
+          if(unit.count<n)unit.starter+=player.ovr;
+          else if(unit.count<2*n)unit.depth+=player.ovr;
+          unit.count++;
+        }
         let starterSum=0,depthSum=0,weight=0;
         for(const pos of POS) {
-          const n=N[pos], w=pos==='QB'?3:n;
-          const healthy=roster.filter(x=>x.pos===pos&&eligible(x)&&!x.out);
-          const grade=unit=>(unit.reduce((sum,x)=>sum+x.ovr,0)+(n-unit.length)*50)/n;
-          starterSum+=w*grade(healthy.slice(0,n));
-          depthSum+=w*grade(healthy.slice(n,2*n));
+          const n=N[pos],w=pos==='QB'?3:n,unit=units[pos];
+          starterSum+=w*((unit.starter+Math.max(0,n-unit.count)*50)/n);
+          depthSum+=w*((unit.depth+Math.max(0,n-Math.max(0,unit.count-n))*50)/n);
           weight+=w;
         }
         const starters=starterSum/weight, depth=depthSum/weight,
           rosterRating=.82*starters+.18*depth,
           coordinator=(coordinatorRating(team,'OC',coach)+coordinatorRating(team,'DC',coach))/2,
           staffEffect=(coordinator-70)*.08,
-          moraleEffect=(rosterMorale(roster)-65)*.06,
+          moraleEffect=((activeCount?cl(moodSum/activeCount):0)-65)*.06,
           trustEffect=((managed?G.trust:70)-70)*.04;
         return {starters,depth,rosterRating,coach:coach.game,coordinator,staffEffect,moraleEffect,trustEffect,
           power:cl(.8*rosterRating+.2*coach.game+staffEffect+moraleEffect+trustEffect)};
@@ -130,9 +139,8 @@
         rate();
       }
       function weekNews() {
-        recordPoll();
-        let t = poll(),
-          i = t.findIndex((x) => x.n === school().n);
+        const t = recordPoll();
+        const i = t.findIndex((x) => x.n === school().n);
         post(
           'Poll: ' +
             t[0].n +
@@ -143,7 +151,7 @@
         post(table(conf())[0].n + ' leads the ' + conf() + '.', 'National');
         if (G.week === 6 || G.week === 10) {
           let ct = classTable(), m = ct.find((r) => r.x.n === school().n);
-          post('Class rankings: ' + ct[0].x.n + ' is projected to have the top class (' + ct[0].pts + ' points). ' + school().n + ' is No. ' + m.rank + '.', 'Recruiting');
+          post('Class rankings: ' + ct[0].x.n + ' leads the current class rankings (' + ct[0].pts + ' points). ' + school().n + (m.n ? ' is No. ' + m.rank : ' has no commitments yet') + '.', 'Recruiting');
         }
       }
 
@@ -221,18 +229,19 @@
               r.t &&
               r.of &&
               !r.ni &&
-              humanCanCommit(r) &&
               r.me >= 70 &&
-              r.me >= r.them + 10
+              r.me >= r.them + 10 &&
+              humanCanCommit(r)
             ) {
               commitRecruit(r, school().n);
               say(r.n + ' commits to you!');
-            } else if (r.them >= 80 && r.them > r.me + 10 && cpuCanCommit(r)) {
-              commitRecruit(r, r.rv);
-              r.t && say(r.n + ' commits to ' + r.rv + '.');
             }
           }
         });
+        if(!po) {
+          const count=assignCpuRecruits(true);
+          if(count) post(count+' recruits committed to other programs this week.','Recruiting');
+        }
         if (po) {
           advanceBracket(win,[win?a:b,win?b:a]);
           if (!win) return finish();

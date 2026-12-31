@@ -6,21 +6,21 @@
         let t = classTable(), me = t.find((r) => r.x.n === school().n);
         if (F.crTeam !== '') {
           let x = SCHOOLS[+F.crTeam], l = classFor(x.n).sort((a, b) => b.rt - a.rt);
-          return btn("viewClass('')", 'Back to rankings') + '<h2>' + x.n + ' class</h2><p class="d">' + l.length + (classTable().final ? ' signees.' : ' commits so far.') + '</p>' +
-            (l.length ? tbl(['Recruit', 'Pos', 'Stars', 'Rating', 'Home', 'Nat. rank', 'Pts'], l.map((r) => [r.n, r.pos, starLabel(r.stars), r.stars ? (r.rt / 1000).toFixed(3) : '—', r.city + ', ' + r.h, r.stars ? '#' + r.nr : '—', classPts(r)])) : '<p>' + (classTable().final ? 'No signees.' : 'This class is projected until signing day.') + '</p>');
+          return btn("viewClass('')", 'Back to rankings') + '<h2>' + x.n + ' class</h2><p class="d">' + l.length + (t.final ? ' signees.' : ' commits so far.') + '</p>' +
+            (l.length ? tbl(['Recruit', 'Pos', 'Stars', 'Rating', 'Home', 'Nat. rank', 'Pts', 'Committed'], l.map((r) => [r.n, r.pos, starLabel(r.stars), r.stars ? (r.rt / 1000).toFixed(3) : '—', r.city + ', ' + r.h, r.stars ? '#' + r.nr : '—', classPts(r), r.commitPhase==='signing'?'Signing day':r.commitWeek?'Week '+r.commitWeek:'Earlier'])) : '<p>' + (t.final ? 'No signees.' : 'No commitments yet.') + '</p>');
         }
         let confs = ['All', ...[...new Set(Object.values(CONF))].sort()],
           list = t.filter((r) => F.crConf === 'All' || CONF[r.x.n] === F.crConf),
           shown = F.crShow === 'All' ? list : list.slice(0, 25),
           pin = !shown.includes(me) && (F.crConf === 'All' || CONF[me.x.n] === F.crConf);
-        let row = (r) => [r.rank, '<a href="#" onclick="viewClass(' + r.idx + ');return false">' + rankedName(r.x.n) + '</a>', CONF[r.x.n], r.proj ? '–' : r.n, r.s5, r.s4, r.s3, r.s2, r.s0, r.avg ? (r.avg / 1000).toFixed(3) : '–', r.pts];
+        let row = (r) => [r.n ? r.rank : '—', '<a href="#" onclick="viewClass(' + r.idx + ');return false">' + rankedName(r.x.n) + '</a>', CONF[r.x.n], r.n, r.s5, r.s4, r.s3, r.s2, r.s0, r.avg ? (r.avg / 1000).toFixed(3) : '–', r.pts];
         return '<h2>Class rankings</h2>' +
           (t.final
             ? '<p class="d">Final class rankings. Points and averages use internal player ratings (including estimates for unranked recruits). Click a school to see its class.</p>'
-            : '<p class="d">Projected rankings. Other schools use their current recruiting strength to project class quality. Your class counts your commits plus the recruits on your board, weighted by how likely each is to sign, so it moves as you recruit. Final rankings are set on signing day. Click a school to see its class.</p>') +
-          '<div class="c"><b>Your class: No. ' + me.rank + ' of ' + t.length + '</b><br>' + (t.final ? me.n + ' signees, ' + me.s5 + ' five-star, ' + me.s4 + ' four-star, ' + me.pts + ' points' : me.n + ' commits so far, ' + me.pts + ' projected points' + (G.rec.some((r) => r.t && !r.st && !r.ni) ? '' : '. Add recruits to your board to project your class')) + '<br>Conference rank: No. ' + (t.filter((r) => CONF[r.x.n] === CONF[me.x.n]).indexOf(me) + 1) + ' in the ' + CONF[me.x.n] + '. Top class: ' + t[0].x.n + '.</div>' +
+            : '<p class="d">Live class rankings based on actual commitments. All schools recruit each regular-season week; classes are finalized on signing day. Click a school to see its commits.</p>') +
+          '<div class="c"><b>Your class: ' + (me.n ? 'No. ' + me.rank + ' of ' + t.length : 'Not ranked (no commits)') + '</b><br>' + me.n + (t.final ? ' signees, ' : ' commits, ') + me.s5 + ' five-star, ' + me.s4 + ' four-star, ' + me.pts + ' points<br>Conference rank: ' + (me.n ? 'No. ' + (t.filter((r) => CONF[r.x.n] === CONF[me.x.n]).indexOf(me) + 1) + ' in the ' + CONF[me.x.n] : 'Unranked') + '. Top class: ' + (t[0].n ? t[0].x.n : 'None yet') + '.</div>' +
           sel('crConf', confs, 'Conference') + sel('crShow', ['Top 25', 'All'], 'Show') +
-          tbl(['#', 'School', 'Conf', t.final ? 'Signees' : 'Commits', t.final ? '5★' : '5★ (avg)', t.final ? '4★' : '4★ (avg)', t.final ? '3★' : '3★ (avg)', t.final ? '2★' : '2★ (avg)', t.final ? 'UR' : 'UR (avg)', 'Avg', 'Points'], shown.map(row).concat(pin ? [['…', '', '', '', '', '', '', '', '', '', ''], row(me)] : []));
+          tbl(['#', 'School', 'Conf', t.final ? 'Signees' : 'Commits', '5★', '4★', '3★', '2★', 'UR', 'Avg', 'Points'], shown.map(row).concat(pin ? [['…', '', '', '', '', '', '', '', '', '', ''], row(me)] : []));
       }
 
       const status = (r) =>
@@ -130,7 +130,7 @@
           btn('P=null;render()', 'Back to list') +
           `<div class="c"><h2>${r.n}</h2><p>${r.pos}, ${Math.floor(h / 12)}′${h % 12}″, ${b[1] + (hash(r, 'lb') % 25) - 12} lbs. ${r.city} ${pick2(r)} High, ${r.h}.<br><b>${starLabel(r.stars)}</b> ${r.stars ? 'rating '+(r.rt/1000).toFixed(3)+'. National #'+r.nr+', '+r.pos+' #'+r.pr+', '+r.h+' #'+r.sr+'.' : r.sc ? 'Staff rating estimate '+(r.rt/1000).toFixed(3)+'. No public ranking.' : 'No public rating. Scout film for a staff estimate.'}</p>
 <p>Status: <b>${status(r)}</b> · ${lead(r)}<br>Top priority: ${r.known ? WANT[r.want] : 'unknown, call him'}<br>Second priority: ${r.known > 1 ? WANT[second(r)] : 'unknown, call him again another week'}<br>Strength: ${r.sc ? sk[x] : 'not scouted'}<br>Needs work: ${r.sc ? sk[(x + 1 + (hash(r, 'v') % 3)) % 4] : 'not scouted'}<br>Upside: ${recruitUpsideLabel(r)}</p>
-<h3>His leaders</h3>${top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
+<h3>${r.st ? 'Recruiting decision' : 'His leaders'}</h3>${r.st ? status(r) : top.map(([n, v]) => n + ' ' + v + bar(v)).join('')}
 <h3>Actions</h3>${r.st ? '' : r.ni ? act2('reach', 'Reach out', 2, r.tries > 1) : act2('call', 'Call', 1) + act2('scout', 'Scout film', 1, r.sc) + act2('offer', 'Offer scholarship', 1, r.of) + act2('visit', 'Coach visit', 3, r.vw === G.week) + act2('campus', 'Campus visit', 3, r.cvw === G.week) + btn(`act(${i},'nil')`, 'NIL ' + money(r.ask), off || r.paid || G.ap < 1 || G.nil < r.ask) + '<p>Pitch (2 actions, once a week):</p>' + PITCH.map((p, k) => btn(`act(${i},'p${k}')`, p, G.ap < 2 || r.pw === G.week)).join('')}
 <h3>Your history with him</h3>${(r.k || []).join('<br>') || 'No contact yet.'}</div>`
         );

@@ -46,7 +46,8 @@
         scrollTo(0, 0);
       }
       function overview() {
-        let board = G.rec.filter((r) => r.t),
+        let classes=classTable(), my=classes.find(c=>c.x.n===school().n),
+          board = G.rec.filter((r) => r.t),
           won = G.rec.filter((r) => r.st === 'won').length,
           me = school().n,
           r = G.std[me],
@@ -67,8 +68,8 @@
             ],
             [
               'Class rankings',
-              'Your class: No. ' + myClass().rank + ' of ' + SCHOOLS.length + (classTable().final ? '.' : ' (projected).'),
-              myClass().pts + ' points; top class: ' + classTable()[0].x.n + '.',
+              my.n ? 'Your class: No. ' + my.rank + ' of ' + SCHOOLS.length + (G.done ? '.' : ' (current commitments).') : 'Your class: Not ranked (no commits).',
+              my.pts + ' points; top class: ' + (classes[0].n ? classes[0].x.n : 'None yet') + '.',
             ],
             [
               'Relationships',

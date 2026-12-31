@@ -40,3 +40,16 @@ test('player profiles distinguish unranked high-school recruits from unknown leg
   run('delete G.players[0].stars;delete G.players[0].growth');
   assert.doesNotMatch(run('playerProfile()'),/High-school recruit:|Development upside:/);
 });
+
+test('weekly class rankings show real national commits and clickable school classes',async()=>{
+  const {run,app}=await fresh('Illinois',987654321);
+  run('openTab("Class rankings")');
+  assert.match(app.innerHTML,/Not ranked \(no commits\)/);
+  assert.match(app.innerHTML,/Top class: None yet/);
+  run('play();openTab("Class rankings")');
+  assert.match(app.innerHTML,/Live class rankings based on actual commitments/);
+  assert.doesNotMatch(app.innerHTML,/Projected rankings|\(avg\)/);
+  run('viewClass(classTable().find(r=>r.n>0).idx)');
+  assert.match(app.innerHTML,/commits so far/);
+  assert.match(app.innerHTML,/Recruit/);
+});

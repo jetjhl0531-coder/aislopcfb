@@ -5,7 +5,8 @@
       // 2027 alignment, including seven Pac-12 games and no independent league games.
       const CONF_GAMES = {'SEC':9, 'Big Ten':9, 'Big 12':9, 'ACC':9, 'American':8,
         'CUSA':8, 'MAC':8, 'Mountain West':8, 'Pac-12':7, 'Sun Belt':8, 'Independent':0};
-      const schoolByName = (name) => SCHOOLS.find((x) => x.n === name);
+      const schoolsByName = new Map(SCHOOLS.map(team=>[team.n,team]));
+      const schoolByName = name => schoolsByName.get(name);
       const matchupKey = (a,b) => [a,b].sort().join('|');
       const conferenceGame = (a,b) => CONF[a] !== 'Independent' && CONF[a] === CONF[b];
       function circleRounds(names) {

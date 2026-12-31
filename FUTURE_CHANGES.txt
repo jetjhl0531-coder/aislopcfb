@@ -2,6 +2,31 @@ War Room - Development Roadmap
 
 RECENTLY IMPLEMENTED
 
+- Weekly national recruiting: all CPU schools now pursue and receive actual
+  commitments during each common regular-season week, with deterministic
+  prospect decision windows, staggered class pacing, school fit, modest
+  current-season form, and available scholarship/position limits. A genuinely
+  contested offered recruit can wait; unoffered board listings cannot block
+  competition. Signing day fills remaining openings with the same fit model.
+  Commits persist and are never reassigned. Class rankings and clickable
+  school classes are live, with commitment week or signing-day labels.
+  Existing saves retain their commits (older commitment dates are unknown).
+- Performance phase 1: one-pass recruiting class aggregation, indexed school
+  lookups, scoped recruiting vacancy snapshots, fewer repeated polls and
+  rankings, one-pass team power/health calculations, indexed schedule strength,
+  and recruiting-only reuse of packed roster data. Autosaves are still
+  immediate and maintain the existing JSON format. Ordinary saves rebuild
+  the roster snapshot; no storage migration or persistent calculation cache.
+  Added a repeatable diagnostic benchmark and live-recruiting regression
+  tests; the balance runner records national weekly and signing-day commits.
+  A 15-season/12,765-game paired sample across seven schools had 66.7% of
+  commitments before signing day, similar national class sizes (3,235 before,
+  3,238 after) and top-ten elite-prospect share (39.7% before, 40.3% after).
+  The three-run offline benchmark found class ranking 4.52 -> 0.14 ms,
+  league power 17.15 -> 9.01 ms, recruiting save 35.99 -> 24.43 ms, and
+  complete season 5.33 -> 4.16 seconds. Browser performance is not yet profiled.
+  The full 118-test suite passed, including the ten-season dynasty test.
+
 - Clickable player profiles from rosters and depth charts (game recap links and
   individual game history are still planned).
 - Automatic recruiting board filling and action assignment.
@@ -326,8 +351,9 @@ identically. The prior runs did not actively use the transfer portal.
    partly because of the automated recruiting policy.
 
 6. Visits, commitment timelines, and consequences
-   Add scheduled campus/coach visits and cooldowns, varied commitment
-   timelines, signing deadlines, decommitments, and meaningful promises.
+   Build on the implemented weekly national commitment windows with scheduled
+   campus/coach visits and cooldowns, distinct signing deadlines, decommitments,
+   and meaningful promises.
    Validate actions in game logic as well as in UI: duplicate scholarship
    offers can currently increase interest if invoked directly, and campus
    visits lack a per-prospect weekly limit. Prevent invalid or repetitive
@@ -360,3 +386,12 @@ identically. The prior runs did not actively use the transfer portal.
 Related balance review: investigate why no GM was fired in the 240-season
 baseline; consider sustained underperformance relative to program
 expectations without making a single losing season grounds for dismissal.
+
+Performance follow-up:
+- Profile the deployed browser on typical desktop/mobile devices. Investigate
+  selective DOM updates, asynchronous storage (IndexedDB), and worker-based
+  simulation only if profiling demonstrates a meaningful remaining bottleneck.
+  Continue to preserve immediate autosaves and legacy JSON imports.
+- Weekly CPU recruiting is aggregate fit-based matching, not an individual
+  per-school action-point, visit or NIL simulation. Add deeper CPU boards and
+  competing offers in a separate, balance-tested recruiting phase.

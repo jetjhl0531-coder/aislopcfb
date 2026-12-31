@@ -76,3 +76,15 @@ test('matrix configuration covers seven programs and five distinct seeds',()=>{
   assert.throws(()=>matrixOptions(['--jobs','0']));
   assert.equal(summary([],350,0).seasons,0);
 });
+
+test('balance report includes national weekly commitment activity and signing day totals',async()=>{
+  const result=await simulate({team:'Illinois',seasons:1,seed:246813579,headless:true});
+  const row=result.seasons[0];
+  assert.equal(row.weeklyRecruiting.length,12);
+  assert.ok(row.weeklyRecruiting.every(r=>r.cpu>0));
+  const regular=row.weeklyRecruiting.reduce((n,r)=>n+r.cpu+r.managed,0);
+  const total=row.recruitingClasses.reduce((n,r)=>n+r.signees,0);
+  // A managed playoff team may also gain commitments during postseason weeks.
+  assert.ok(regular+row.signingDayCommits<=total);
+  assert.ok(row.weeklyRecruiting.reduce((n,r)=>n+r.cpu,0)>total*.5);
+});
