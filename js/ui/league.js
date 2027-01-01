@@ -33,7 +33,7 @@
             f.autos.includes(x) ? 'Automatic' : 'At-large',
           ];
         return (
-          `<h2>${G.bracket ? 'Playoff field' : 'Projected playoff, if the season ended today'}</h2><p>${me < 0 ? school().n + ' is out of the field.' : school().n + ' is the No. ' + (me + 1) + ' seed' + (me < 8 ? ' with a first-round bye.' : '.')}</p><p class="d">Four power-conference standings winners, the top other conference winner and 19 at-large teams qualify. No conference championship games.</p><h3>First-round matchups</h3><div class="grid">${Array.from({ length: 8 }, (_, k) => `<div class="c">${tm(23 - k)} vs ${tm(8 + k)}<br><span class="d">Winner plays ${tm(7 - k)}</span></div>`).join('')}</div><h3>Seeds</h3>` +
+          `<h2>${G.bracket ? 'Playoff field' : 'Projected playoff, if the season ended today'}</h2><p>${me < 0 ? school().n + ' is out of the field.' : school().n + ' is the No. ' + (me + 1) + ' seed' + (me < 8 ? ' with a first-round bye.' : '.')}</p><p class="d">Four power-conference standings winners, the top other conference winner and 19 at-large teams qualify. No conference championship games.</p><h3>${playoffRoundName(1)} matchups</h3><div class="grid">${Array.from({ length: 8 }, (_, k) => `<div class="c">${tm(23 - k)} vs ${tm(8 + k)}<br><span class="d">Winner plays ${tm(7 - k)}</span></div>`).join('')}</div><h3>Seeds</h3>` +
           tbl(['Seed', 'Team', 'Record', 'Conf', 'Bid'], f.map(info)) +
           '<p>First four out: ' +
           f.out.map((x) => teamLink(x.n)).join(', ') +
@@ -115,7 +115,7 @@
         const regular=rows.filter(r=>r[5].startsWith('W ')).length, losses=rows.filter(r=>r[5].startsWith('L ')).length;
         const postRows=postseason.map(r=>{
           const home=r[1]===name, opp=r[home?2:1], my=r[home?3:4], their=r[home?4:3];
-          return [r[0]===0?'Legacy conference title':'Playoff round '+r[0],teamLink(opp),(my>their?'W ':'L ')+my+'–'+their];
+          return [r[0]===0?'Legacy conference title':playoffRoundName(r[0]),teamLink(opp),(my>their?'W ':'L ')+my+'–'+their];
         });
         return heading+'<h3>Regular-season record: '+regular+'–'+losses+'</h3><p>'+
           rows.filter(r=>r[4]==='Conference').length+' conference games · 6 home / 6 away · Opponent win rate '+Math.round(strengthOfSchedule(name)*100)+'%</p>'+
@@ -130,10 +130,10 @@
         const latestPost=Math.max(0,...(G.postseason||[]).map(r=>r[0]));
         const options=['Latest',...Array.from({length:12},(_,i)=>'Week '+(i+1)),
           ...((G.postseason||[]).some(r=>r[0]===0)?['Legacy title games']:[]),
-          ...Array.from({length:5},(_,i)=>'Playoff round '+(i+1))];
-        let selection=F.scoreWeek==='Latest'?(latestPost?'Playoff round '+latestPost:'Week '+Math.max(1,last)):F.scoreWeek;
+          ...PLAYOFF_ROUND_NAMES];
+        let selection=F.scoreWeek==='Latest'?(latestPost?playoffRoundName(latestPost):'Week '+Math.max(1,last)):F.scoreWeek;
         let regular=selection.startsWith('Week '), w=regular?Number(selection.slice(5)):
-          selection==='Legacy title games'?0:Number(selection.slice(14));
+          selection==='Legacy title games'?0:PLAYOFF_ROUND_NAMES.indexOf(selection)+1;
         let games=regular?G.leagueSchedule[w-1].map(([h,a])=>G.results[w-1].find(r=>r[0]===h&&r[1]===a)||[h,a,null,null]):
           (G.postseason||[]).filter(r=>r[0]===w).map(r=>r.slice(1));
         const rankWeek=regular?w-1:12;
@@ -155,8 +155,8 @@
         const chance=winChance(school(),opp,po?0:home?HOME_FIELD_POINTS:-HOME_FIELD_POINTS), r=G.std[name];
         const playoff=(G.postseason||[]).filter(x=>x[0]>0&&(x[1]===name||x[2]===name));
         const pw=playoff.filter(x=>x[x[3]>x[4]?1:2]===name).length;
-        return '<div class="c preview"><div class="row"><b>'+ (po?'Playoff round '+G.bracket.round+' · Neutral site':
-          (home?'Home':'Away')+' · '+(conferenceGame(school().n,name)?'Conference':'Nonconference'))+'</b><span>Win probability <b>'+Math.round(chance*100)+'%</b></span></div>'+
+        return '<div class="c preview"><div class="row"><b>'+ (po?playoffRoundName(G.bracket.round)+' · Neutral site':
+          (home?'Home':'Away')+' · '+(conferenceGame(school().n,name)?'Conference':'Nonconference'))+'</b><span>Win probability estimate <b>'+Math.round(chance*100)+'%</b></span></div>'+
           '<div class="row"><span>'+teamLink(school().n)+' · '+G.w+'–'+G.l+' · Power '+power()+'</span><span>'+
           teamLink(name)+' · '+(r[2]+pw)+'–'+(r[3]+playoff.length-pw)+' · Power '+teamPower(opp)+'</span></div>'+bar(chance*100)+'</div>';
       }

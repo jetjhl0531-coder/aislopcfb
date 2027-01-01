@@ -1,5 +1,5 @@
 WAR ROOM - ACTIVE DEVELOPMENT ROADMAP
-Updated: 2026-12-31
+Updated: 2027-01-01
 
 This is the current work list. Items below distinguish existing behavior from
 remaining work. Detailed implementation notes, historical simulation results
@@ -8,19 +8,17 @@ Update this file after each feature or balance pass; archive superseded
 diagnostics with their sample sizes and assumptions rather than losing them.
 
 NEXT UP: PLAYER AND TEAM STATISTICS / WATCHABLE GAMES
-Status: foundation implemented. All regular-season and playoff games now
-produce a deterministic chronological possession/play timeline, reduced to
-the same score, team and player totals, and news recap. League > Statistics
-and Season review > Statistics show leaders, team totals and the latest
-managed box score. The save retains current-season totals and the latest
-managed timeline; past games in legacy saves remain unrecorded. Possessions
-now vary from 8–14 per side, and play-weighted clock progression replaces
-fixed 150-second drives; latest box scores show possession counts.
-- Next: improve the game physics and possession continuity (kickoffs, punts,
-  turnovers, true situational clock management, special teams, penalties, formations, individual
-  attributes and actual lineup snaps). The existing power-based score model
-  currently conditions the timeline; eventual play-driven outcomes need
-  fresh balance testing. Do not create a separate watch-mode simulator.
+Status: play-driven engine v2 implemented. Regular-season and playoff games
+generate their own scores from a deterministic timeline. Box scores,
+standings and news all use the same result. Field position, downs, distance,
+variable possessions, clocks, punts, interceptions, fourth downs, safeties,
+field goals and overtime are simulated. Version-1 replays and existing save
+totals remain readable. The save retains season aggregates and the latest
+managed timeline.
+- Next: improve play-specific attributes, formations, lineup snaps, fumbles,
+  penalties, kickoffs/returns and detailed special teams and clock decisions.
+  Recalibrate passing yards and overtime frequency; examine program power
+  drift and anomalous champions across multiple long-run seeds.
 - Build Watch Game as a consumer of generateGame, reduceGameEvents and
   gameFrame. Separate preview/playback from the one-time dynasty commit so
   pausing, skipping or reloading cannot replay recruiting or standings.

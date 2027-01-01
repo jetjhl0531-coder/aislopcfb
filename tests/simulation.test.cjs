@@ -107,24 +107,17 @@ test('conference strength totals match the shared national result ledger',async(
 });
 
 // Shared event engine and replay invariants.
-test('score plans cover every attainable score, with no phantom field goals or touchdowns',async()=>{
-  const {run}=await game();
-  assert.ok(run('Array.from({length:36},(_,i)=>i+3).every(n=>{const score=footballScore(n),p=scoringDrives(score);return p.reduce((a,b)=>a+b,0)===score&&p.every(x=>[3,6,7,8].includes(x))})'));
-});
-
-test('deterministic timeline emits legal clock, score and downs, independent of dynasty RNG',async()=>{
+test('deterministic play-driven timeline is independent of dynasty RNG and derives final score',async()=>{
   const {run}=await fresh('Illinois',987654321,{headless:true});
-  run('var beforeSeed=testSeed;var replay=buildGame("regular",1,school().n,G.sched[0],28,17);var same=buildGame("regular",1,school().n,G.sched[0],28,17)');
+  run('var beforeSeed=testSeed;var replay=buildGame("regular",1,school().n,G.sched[0]);var same=buildGame("regular",1,school().n,G.sched[0])');
   assert.ok(run('testSeed===beforeSeed&&JSON.stringify(replay)===JSON.stringify(same)'));
-  assert.ok(run('gameFrame(replay,0).score.join()==="0,0"&&gameFrame(replay,replay.events.length).score.join()==="28,17"&&gameFrame(replay,replay.events.length).clock===0'));
-  assert.ok(run('replay.events.every((e,i)=>e[0]>=0&&e[0]<3600&&(!i||e[0]>replay.events[i-1][0])&&e[3]>=1&&e[3]<=4&&e[4]>0&&e[5]>0&&e[5]<100&&(!e[8]||(e[6]==="fg"?e[8]===3:e[5]+e[7]===100)))'));
-  assert.ok(run('replay.events.every((e,i)=>!i||e[1]!==replay.events[i-1][1]||e[5]===replay.events[i-1][5]+replay.events[i-1][7])'));
-  assert.ok(run('replay.events.every((e,i)=>!i||e[1]!==replay.events[i-1][1]||((p)=>e[3]===(p[7]>=p[4]?1:p[3]+1)&&e[4]===(p[7]>=p[4]?Math.min(10,100-e[5]):p[4]-p[7]))(replay.events[i-1]))'));
+  assert.ok(run('gameFrame(replay,0).score.join()==="0,0"&&gameFrame(replay,replay.events.length).score.join()===replay.scores.join()&&replay.scores[0]!==replay.scores[1]'));
+  assert.ok(run('replay.events.every((e,i)=>e[0]>0&&(!i||e[0]>replay.events[i-1][0])&&e[3]>=1&&e[3]<=4&&e[4]>0&&e[5]>0&&e[5]<100)'));
 });
 
 test('box scores reconcile passing and receiving, team totals, touchdowns and interceptions',async()=>{
   const {run}=await fresh('Illinois',987654321,{headless:true});
-  run('var replay=buildGame("regular",1,school().n,G.sched[0],31,21);var box=reduceGameEvents(replay)');
+  run('var replay=buildGame("regular",1,school().n,G.sched[0]);var box=reduceGameEvents(replay)');
   assert.ok(run('box.teams.every((r,i)=>r[GS.points]===replay.scores[i]&&r[GS.allowed]===replay.scores[1-i]&&r[GS.passYds]===r[GS.recYds]&&r[GS.completions]===r[GS.catches]&&r[GS.passTD]===r[GS.recTD]&&r[GS.interceptions]===box.teams[1-i][GS.defInt])'));
   assert.ok(run('box.teams.every((r,i)=>GAME_STAT_KEYS.filter(k=>!["games","points","allowed","fieldGoals","punts"].includes(k)).every(k=>r[GS[k]]===Object.entries(box.players).filter(([id])=>replay.participants[id][1]===replay.teams[i]).reduce((s,[,p])=>s+p[GS[k]],0)))'));
   assert.ok(run('recordGame(replay,true)!==null&&recordGame(replay,true)===null&&G.gameStats.teams[school().n][GS.games]===1'));
@@ -132,9 +125,9 @@ test('box scores reconcile passing and receiving, team totals, touchdowns and in
 
 test('injured and ineligible players cannot appear in a game; missing units remain unattributed',async()=>{
   const {run}=await fresh('Illinois',987654321,{headless:true});
-  run('var inactive=G.players.filter(p=>p.pos==="QB"||p.pos==="RB");inactive.forEach(p=>p.out=2);G.players.find(p=>p.pos==="WR").seasonsUsed=5;var replay=buildGame("regular",1,school().n,G.sched[0],24,17);var box=reduceGameEvents(replay)');
+  run('var inactive=G.players.filter(p=>p.pos==="QB"||p.pos==="RB");inactive.forEach(p=>p.out=2);G.players.find(p=>p.pos==="WR").seasonsUsed=5;var replay=buildGame("regular",1,school().n,G.sched[0]);var box=reduceGameEvents(replay)');
   assert.ok(run('G.players.filter(p=>p.out||!eligible(p)).every(p=>!Object.hasOwn(replay.participants,p.id))'));
-  assert.equal(run('box.teams[0][GS.points]'),24);
+  assert.equal(run('box.teams[0][GS.points]'),run('replay.scores[0]'));
 });
 
 test('weekly statistics cover every school, persist exactly and render a compact league page',async()=>{
@@ -159,19 +152,31 @@ test('legacy saves begin recording from the next game without inventing earlier 
   assert.ok(restored.run('Object.values(G.gameStats.teams).every(r=>r[GS.games]===1)&&Object.keys(G.gameStats.games).length===SCHOOLS.length/2&&G.gameStats.last.week===2'));
 });
 
-test('possessions and drive lengths vary across seeded games while both halves alternate teams',async()=>{
+test('game state carries field position through possession changes and clock across quarters',async()=>{
   const {run}=await fresh('Illinois',987654321,{headless:true});
-  run(`var paceSample=G.leagueSchedule.flatMap((week,i)=>week.slice(0,6).map(([a,b],j)=>buildGame("regular",i+1,a,b,20+(j+i)%19,footballScore(3+(j+i)%16))));
+  run(`var paceSample=G.leagueSchedule.flatMap((week,i)=>week.slice(0,8).map(([a,b],j)=>buildGame("regular",i+1,a,b,HOME_FIELD_POINTS)));
     var driveStart=g=>g.events.filter((e,i)=>!i||e[1]!==g.events[i-1][1]);`);
   assert.ok(run('new Set(paceSample.map(g=>gamePossessions(g).join())).size>=8'));
   assert.ok(run('paceSample.some(g=>driveStart(g).length>24)&&paceSample.some(g=>driveStart(g).length<24)'));
-  assert.ok(run('paceSample.every(g=>{const p=gamePossessions(g);return p.every(n=>n>=8&&n<=14)&&Math.abs(p[0]-p[1])<=1})'));
-  assert.ok(run(`paceSample.every(g=>{const first=driveStart(g),half=first.findIndex(e=>e[0]>=1800);
-    return half>=8&&half<=14&&first.length-half>=8&&first.length-half<=14&&
-      first[half][2]===1-first[0][2]&&first.every((e,i)=>e[1]===i&&(!i||i===half||e[2]!==first[i-1][2]))&&
-      g.events.every((e,i)=>e[0]>0&&e[0]<3600&&(!i||e[0]>g.events[i-1][0])&&(e[0]<1800)===(e[1]<half))&&
-      g.events.some((e,i)=>i&&e[1]===g.events[i-1][1]&&e[0]-g.events[i-1][0]!==9)&&
-      gameFrame(g,g.events.length).score.join()===g.scores.join()})`));
-  assert.ok(run(`{const g=paceSample.find(g=>driveStart(g).length>24);recordGame(g,true);
+  assert.ok(run(`paceSample.every(g=>g.events.every((e,i)=>{if(!i)return e[5]===25;
+     const p=g.events[i-1];if(e[0]<=p[0]||e[13]<p[13]||e[3]<1||e[3]>4)return false;
+     if(e[1]===p[1])return e[2]===p[2]&&e[5]===p[5]+p[7]&&e[3]===(p[7]>=p[4]?1:p[3]+1)&&e[4]===(p[7]>=p[4]?Math.min(10,100-e[5]):p[4]-p[7]);
+     if(e[13]>=5)return e[5]===(e[13]<=6?75:97);
+     if(e[13]>=3&&p[13]<=2)return e[5]===25&&e[2]===1-g.events[0][2];
+     return e[2]===1-p[2]&&e[5]===p[12]&&e[3]===1;
+  }))`));
+  assert.ok(run('paceSample.every(g=>g.events.every(e=>e[13]>4?e[0]>3600:e[0]<=(e[13]*900)+8)&&gameFrame(g,g.events.length).score.join()===g.scores.join())'));
+  assert.ok(run(`{const g=paceSample.find(g=>g.events.at(-1)[13]>4)||paceSample[0];recordGame(g,true);
     validSeasonStats(G.gameStats,G.year)&&JSON.stringify(parseSave(productionSerialize(G)).gameStats.last)===JSON.stringify(g)}`));
+});
+
+test('play-driven samples allow shutouts, blowouts, overtime and underdog wins without a winner roll',async()=>{
+  const {run}=await fresh('Illinois',987654321,{headless:true});
+  run(`var outcomeSample=Array.from({length:300},(_,salt)=>buildGame("regular",1,school().n,G.sched[0],0,[85,75],salt))`);
+  assert.ok(run('outcomeSample.some(g=>g.scores.includes(0))&&outcomeSample.some(g=>Math.max(...g.scores)>38)&&outcomeSample.some(g=>Math.abs(g.scores[0]-g.scores[1])>17)'));
+  assert.ok(run('outcomeSample.some(g=>g.scores[0]<g.scores[1])&&outcomeSample.some(g=>g.events.at(-1)[13]>4)&&outcomeSample.every(g=>g.scores[0]!==g.scores[1])'));
+  assert.ok(run(`outcomeSample.every(g=>{const ot=g.events.filter(e=>e[13]>4);
+    return [...new Set(ot.map(e=>e[13]))].every(p=>new Set(ot.filter(e=>e[13]===p).map(e=>e[2])).size===2)})`));
+  const rate=run('outcomeSample.filter(g=>g.scores[0]>g.scores[1]).length/outcomeSample.length');
+  assert.ok(rate>.60&&rate<.89,`Win rate: ${rate}`);
 });

@@ -27,7 +27,7 @@ test('playoff final identifies the actual opponent and does not resimulate a hum
   run(`start(0); G.std[school().n]=[8,0,12,0]; initBracket();
     G.bracket.round=5; G.bracket.r5=[[school().n, SCHOOLS[1].n]];`);
   assert.equal(run('nextPlayoffOpp()'), run('SCHOOLS[1].n'));
-  run('advanceBracket(false)');
+  run('var losingGame;for(let salt=0;!losingGame||losingGame.scores[0]>losingGame.scores[1];salt++)losingGame=buildGame("playoff",5,school().n,SCHOOLS[1].n,0,null,salt);advanceBracket(losingGame)');
   assert.equal(run('G.bracket.champ'), run('SCHOOLS[1].n'));
   assert.equal(run('G.bracket.round'), 6);
 });
@@ -67,7 +67,7 @@ test('first-round pairings include precisely seeds 9 through 24 and eight byes',
 
 test('playoff advances exactly one winner per matchup until one champion remains', async () => {
   const {run}=await fresh();
-  run('initBracket(); while(G.bracket.round<6)advanceBracket(false)');
+  run('initBracket(); while(G.bracket.round<6)advanceBracket()');
   assert.equal(run('G.postseason.length'),23);
   assert.ok(run('[8,8,4,2,1].every((n,i)=>G.postseason.filter(r=>r[0]===i+1).length===n)'));
   assert.ok(run('G.postseason.every(r=>r[1]!==r[2]&&r[3]!==r[4])'));
@@ -77,7 +77,27 @@ test('playoff advances exactly one winner per matchup until one champion remains
 
 test('managed playoff score is recorded in correct home/away ordering', async () => {
   const {run}=await fresh();
-  run('initBracket(); var other=SCHOOLS.find(t=>t.n!==school().n).n; G.bracket.round=5; G.bracket.r5=[[other,school().n]]; advanceBracket(true,[35,17])');
+  run('initBracket(); var other=SCHOOLS.find(t=>t.n!==school().n).n; G.bracket.round=5; G.bracket.r5=[[other,school().n]]; var played;for(let salt=0;!played||played.scores[0]<played.scores[1];salt++)played=buildGame("playoff",5,school().n,other,0,null,salt);recordGame(played,true);advanceBracket(played)');
   assert.equal(run('G.bracket.champ'),run('school().n'));
-  assert.equal(run('G.postseason[0].slice(3).join()'),'17,35');
+  assert.equal(run('G.postseason[0].slice(3).join()'),run('played.scores.slice().reverse().join()'));
+  assert.equal(run('G.gameStats.teams[school().n][GS.games]'),1);
+});
+
+test('named playoff rounds appear in the scoreboard, schedule, game preview and box score', async () => {
+  const {run,app}=await fresh();
+  const names=['First Round','Second Round','Quarterfinals','Semifinals','National Championship'];
+  assert.deepEqual(JSON.parse(run('JSON.stringify(PLAYOFF_ROUND_NAMES)')),names);
+  run('initBracket();var opponent=SCHOOLS.find(t=>t.n!==school().n).n;G.week=13;G.bracket.r1=[[school().n,opponent]];G.postseason=[]');
+  for (const [i,name] of names.entries()) {
+    run(`G.bracket.round=${i+1};G.bracket.r${i+1}=[[school().n,opponent]];G.postseason.push([${i+1},school().n,opponent,20+${i},10]);F.scoreWeek=${JSON.stringify(name)};F.scoreFilter="All";`);
+    assert.match(run('scoreboardPage()'),new RegExp('<h3>'+name+'</h3>'));
+    assert.match(run('scoreboardPage()'),/1 games/);
+    assert.match(run('schedulePage()'),new RegExp(name));
+    assert.match(run('gamePreview()'),new RegExp(name));
+    run('openTab("Overview")');
+    assert.match(app.innerHTML,new RegExp(name+' vs '));
+  }
+  run('F.scoreWeek="Latest";recordGame(buildGame("playoff",5,school().n,opponent),true)');
+  assert.match(run('scoreboardPage()'),/<h3>National Championship<\/h3>/);
+  assert.match(run('statisticsPage()'),/Last game · National Championship/);
 });

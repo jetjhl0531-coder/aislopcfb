@@ -1,6 +1,9 @@
 // 24-team playoff selection and bracket advancement.
 // Loaded as an ordered classic script; shared bindings are intentional in this phase.
 
+const PLAYOFF_ROUND_NAMES = Object.freeze(['First Round','Second Round','Quarterfinals','Semifinals','National Championship']);
+const playoffRoundName = round => PLAYOFF_ROUND_NAMES[round-1] || 'Playoff complete';
+
       // 24-team format from the 2027 season: P4 champions, best G6, 19 at-large; seeds 1-8 get byes
       // Select postseason teams and advance the playoff bracket.
       function field() {
@@ -32,11 +35,6 @@
           me: f.indexOf(school().n),
         };
       }
-      function simOther(a, b) {
-        let sA = SCHOOLS.find((x) => x.n === a),
-          sB = SCHOOLS.find((x) => x.n === b);
-        return beat(sA, sB) ? a : b;
-      }
       function nextPlayoffOpp() {
         if (!G.bracket) initBracket();
         let b = G.bracket,
@@ -49,19 +47,15 @@
         let m = arr.find((p) => p.includes(me));
         return m ? (m[0] === me ? m[1] : m[0]) : null;
       }
-      function advanceBracket(meWon, playedScore) {
-        let b = G.bracket,
-          me = school().n;
-        const resolve = pairs => pairs.map(([a,c])=>{
-          const managed=a===me||c===me, winner=managed?(meWon?me:a===me?c:a):simOther(a,c);
-          if(G.postseason) {
-            const high=R(20,38),low=footballScore(Math.max(3,high-R(1,17)));
-            let x=winner===a?high:low,y=winner===a?low:high;
-            if(managed&&playedScore) [x,y]=a===me?playedScore:[playedScore[1],playedScore[0]];
-            G.postseason.push([b.round,a,c,x,y]);
-            if(!G.gameStats?.games[gameKey("playoff",b.round,a,c)])recordGame(buildGame("playoff",b.round,a,c,x,y),managed);
-          }
-          return winner;
+      function advanceBracket(playedGame=null) {
+        const b=G.bracket,me=school().n;
+        const resolve=pairs=>pairs.map(([a,c])=>{
+          const managed=a===me||c===me,
+            game=managed&&playedGame?playedGame:buildGame("playoff",b.round,a,c),
+            [x,y]=game.teams[0]===a?game.scores:[game.scores[1],game.scores[0]];
+          if(G.postseason)G.postseason.push([b.round,a,c,x,y]);
+          recordGame(game,managed);
+          return x>y?a:c;
         });
         if (b.round === 1) {
           let w = resolve(b.r1);

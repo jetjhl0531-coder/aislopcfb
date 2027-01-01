@@ -1,179 +1,172 @@
-// Versioned, deterministic game timeline. Fast simulation and a future watch
-// screen consume the same events, never independently roll player box scores.
-// The existing power model selects the score first; this engine constructs the
-// possessions that realize it. It is not yet an interactive play-calling model.
-const GAME_ENGINE_VERSION = 1;
-// Shared serialized event schema: older 24-drive replays still load unchanged.
-// A half has 8–14 alternating possessions, giving 8–14 per team per game.
-const MAX_HALF_POSSESSIONS=14, MAX_GAME_POSSESSIONS=MAX_HALF_POSSESSIONS*2;
-function gamePossessions(game) {
-  const counts=[0,0];
-  for(let i=0;i<game.events.length;i++)
-    if(!i||game.events[i][1]!==game.events[i-1][1])counts[game.events[i][2]]++;
-  return counts;
-}
-const GAME_STAT_KEYS = ['games','points','allowed','attempts','completions','passYds','passTD','interceptions',
+// Version 2: all outcomes come from a single deterministic play-by-play
+// simulation. Version-1 replays and aggregate stats remain readable.
+const GAME_ENGINE_VERSION=2;
+const MAX_GAME_EVENTS=1200;
+const GAME_STAT_KEYS=['games','points','allowed','attempts','completions','passYds','passTD','interceptions',
   'carries','rushYds','rushTD','catches','recYds','recTD','tackles','sacks','defInt','fieldGoals','punts','sackYds'];
-const GS = Object.fromEntries(GAME_STAT_KEYS.map((k,i)=>[k,i]));
-const emptyGameStats = ()=>GAME_STAT_KEYS.map(()=>0);
-const newSeasonStats = year=>({version:GAME_ENGINE_VERSION,year,teams:{},players:{},games:{},last:null});
-const footballScore = n=>n===4?3:n===5?6:n;
-const gameKey = (phase,week,a,b)=>[phase,week,...[a,b].sort()].join('|');
+const GS=Object.fromEntries(GAME_STAT_KEYS.map((k,i)=>[k,i]));
+const emptyGameStats=()=>GAME_STAT_KEYS.map(()=>0);
+const newSeasonStats=year=>({version:GAME_ENGINE_VERSION,year,teams:{},players:{},games:{},last:null});
+const gameKey=(phase,week,a,b)=>[phase,week,...[a,b].sort()].join('|');
+const gameClamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 function gameRandom(seed) {
   let s=2166136261;
-  for(let i=0;i<seed.length;i++) s=Math.imul(s^seed.charCodeAt(i),16777619);
+  for(let i=0;i<seed.length;i++)s=Math.imul(s^seed.charCodeAt(i),16777619);
   return ()=>((s=Math.imul(1664525,s)+1013904223|0)>>>0)/4294967296;
 }
-// Prefer conventional touchdowns + field goals, using missed PAT/two-point
-// conversions only as needed. Each score is realizable by a football drive.
-function scoringDrives(score) {
-  let best=null,cost=Infinity;
-  for(let a=0;a<=Math.floor(score/7);a++)
-    for(let b=0;b<=Math.floor((score-a*7)/6);b++)
-      for(let c=0;c<=Math.floor((score-a*7-b*6)/8);c++) {
-        const rest=score-a*7-b*6-c*8;
-        if(rest%3)continue;
-        const f=rest/3, value=(b+c)*2.6+c*.15+f*.85+Math.max(0,f-3)*3;
-        if(value<cost) {cost=value;best=[...Array(a).fill(7),...Array(b).fill(6),...Array(c).fill(8),...Array(f).fill(3)];}
-      }
-  if(!best)throw Error('Unrepresentable football score: '+score);
-  return best;
-}
-// The roster is already ordered by the user's depth chart. Healthy players
-// only; no replacement player statistics are invented if a unit is empty.
 function gameUnits(roster) {
   const units=Object.fromEntries(POS.map(p=>[p,[]]));
-  for(const p of roster||[]) if(eligible(p)&&!p.out)units[p.pos].push(p);
+  for(const p of roster||[])if(eligible(p)&&!p.out)units[p.pos].push(p);
   return units;
 }
-function generateGame({year,phase,week,teams,scores,rosters}) {
-  const random=gameRandom([GAME_ENGINE_VERSION,year,phase,week,...teams,...scores].join('|')),
-    int=(a,b)=>a+Math.floor(random()*(b-a+1)),
-    chance=p=>random()<p,
-    units=rosters.map(gameUnits), events=[], participants={};
+function gamePossessions(game){
+  const counts=[0,0];
+  for(let i=0;i<game.events.length;i++)if(!i||game.events[i][1]!==game.events[i-1][1])counts[game.events[i][2]]++;
+  return counts;
+}
+// An event records the pre-play situation, actual yardage, scoring delta,
+// participant IDs, ensuing opponent-side field position (or null), and period.
+// For a safety, the two-point delta belongs to the defense.
+const scoringSide=e=>e[8]===2&&['rush','pass','sack','kneel'].includes(e[6])?1-e[2]:e[2];
+function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0}) {
+  const random=gameRandom([2,year,phase,week,...teams,salt].join('|')),
+    int=(a,b)=>a+Math.floor(random()*(b-a+1)),chance=p=>random()<p,
+    units=rosters.map(gameUnits),events=[],participants={},scores=[0,0];
   const rating=(side,pos)=>units[side][pos][0]?.ovr||50;
-  // A participant snapshot belongs to this game, not the mutable live roster.
-  function player(side,pos) {
-    const list=units[side][pos];
+  const pools=units.map(u=>Object.fromEntries(POS.map(pos=>{
+    const list=u[pos].slice(0,N[pos]+(pos==='QB'?0:2));let total=0;
+    return [pos,{list,weights:list.map((p,i)=>total+=(i<N[pos]?2.6:.45)*Math.max(.5,p.ovr/75)),total}];
+  })));
+  function player(side,pos){
+    const {list,weights,total}=pools[side][pos];
     if(!list.length)return null;
-    const n=Math.min(list.length,N[pos]+(pos==='QB'?0:2));
-    let total=0;const weights=[];
-    for(let i=0;i<n;i++){total+=(i<N[pos]?2.6:.45)*Math.max(.5,list[i].ovr/75);weights.push(total);}
-    const roll=random()*total,p=list[weights.findIndex(w=>w>roll)];
-    participants[p.id] ||= [p.n,teams[side],p.pos];
-    return p.id;
+    const roll=random()*total;let i=0;while(weights[i]<=roll)i++;
+    const p=list[i];participants[p.id]||=[p.n,teams[side],p.pos];return p.id;
   }
-  function defense(side,kind) {
+  function defense(side,kind){
     const r=random();
     return player(side,kind==='sack'?(r<.72?'DL':'LB'):kind==='interception'?(r<.82?'DB':'LB'):r<.25?'DL':r<.65?'LB':'DB');
   }
-  // Sample pace independently for each half. The sum of two uniform draws
-  // concentrates games near 11 possessions per team, with slower/faster tails.
-  // The team receiving the opening kickoff kicks off the second half.
-  const halfCounts=[0,1].map(()=>8+int(0,3)+int(0,3)),
-    openingSide=int(0,1), possessions=[[],[]], order=[];
-  halfCounts.forEach((count,half)=>{
-    for(let i=0;i<count;i++){
-      const side=(openingSide+half+i)%2;
-      order.push({half,side});
-      possessions[side].push(order.length-1);
+  // Ratings and a modest independent game-form term influence each play.
+  // Calibrate against the established logistic preview rather than roll a winner.
+  const edge=(powers[0]-powers[1]+homeEdge)*.40;
+  const form=()=> (random()+random()+random()+random()-2)*5;
+  const quality=[edge+form(),-edge+form()];
+  const passSkill=quality.map((q,s)=>q+.12*((rating(s,'QB')+rating(s,'WR'))/2-(rating(1-s,'DB')+rating(1-s,'DL'))/2));
+  const rushSkill=quality.map((q,s)=>q+.12*(rating(s,'RB')*.6+rating(s,'OL')*.4-rating(1-s,'DL')));
+  // Game-level tempo affects time between snaps, not a fixed possession count.
+  const tempo=int(-3,3);
+  let side=int(0,1),opening=side,field=25,down=1,distance=10,drive=0,elapsed=0,period=1,running=false,
+    halfEnd=1800,timeouts=[3,3],ot=false;
+  function emit(type,yards=0,points=0,p=null,r=null,d=null,next=null){
+    const e=[elapsed,drive,side,down,distance,field,type,yards,points,p,r,d,next,period];
+    events.push(e);scores[scoringSide(e)]+=points;return e;
+  }
+  function startPossession(s,at){side=s;field=gameClamp(at,1,99);down=1;distance=Math.min(10,100-field);running=false;drive++;}
+  function transfer(e,at){
+    if(ot)return true;
+    e[12]=gameClamp(at,1,99);
+    startPossession(1-side,e[12]);return true;
+  }
+  function playClock(){
+    if(ot){elapsed++;return true;}
+    const left=halfEnd-elapsed,margin=scores[side]-scores[1-side],
+      hurry=left<150&&margin<0,drain=halfEnd===3600&&left<180&&margin>0,
+      wait=running?Math.max(0,hurry?int(6,13):drain?int(28,36):int(25,36)+tempo):0;
+    if(wait>=left){elapsed=halfEnd;return false;}
+    const start=elapsed+wait;
+    period=Math.min(4,Math.floor(start/900)+1);
+    // A snap before the end of the half can finish as time expires.
+    elapsed=Math.min(halfEnd,start+int(4,8));return true;
+  }
+  function offensePlay(){
+    const other=1-side,margin=scores[side]-scores[other],left=halfEnd-elapsed,
+      hurry=!ot&&left<130&&margin<0,drain=!ot&&halfEnd===3600&&left<170&&margin>0;
+    if(!playClock())return true;
+    // No score on a kneel; opponent timeouts are available before running out clock.
+    if(!ot&&halfEnd===3600&&margin>0&&left<=Math.max(0,4-down)*36&&timeouts[other]===0&&field>2){
+      const e=emit('kneel',-1,0,player(side,'QB'));field--;down++;distance++;
+      running=true;if(down===5)return transfer(e,100-field);return false;
     }
-  });
-  const plan=scores.map((score,side)=>{
-    const list=scoringDrives(score),count=possessions[side].length;
-    if(list.length>count)throw Error('Score requires more scoring drives than available possessions');
-    while(list.length<count)list.push(0);
-    for(let i=list.length-1;i>0;i--){const j=int(0,i);[list[i],list[j]]=[list[j],list[i]];}
-    return list;
-  });
-  const next=[0,0];
-  // Drives may cross quarter boundaries, but never halftime. The clock is
-  // assigned after each half's plays are known, using variable play durations.
-  // Each possession still begins at an abstracted kick/return field position.
-  for(let drive=0;drive<order.length;drive++) {
-    const {side}=order[drive], other=1-side,
-      points=plan[side][next[side]++], fieldStart=int(20,35);
-    let field=fieldStart, down=1, distance=10, plays=0;
-    const target=points>=6?100:points===3?int(68,82):Math.min(65,field+int(0,29)),
-      passQuality=(rating(side,'QB')+rating(side,'WR'))/2,
-      coverage=(rating(other,'DB')+rating(other,'DL'))/2,
-      rushQuality=rating(side,'RB')*.6+rating(side,'OL')*.4-rating(other,'DL');
-    const emit=(type,yards=0,scored=0,p=null,r=null,d=null)=>{
-      ++plays;
-      events.push([0,drive,side,down,distance,field,type,yards,scored,p,r,d]);
-      field+=yards;
-      if(yards>=distance){down=1;distance=Math.min(10,100-field);}
-      else {down++;distance-=yards;}
-    };
-    // Generate downs toward the planned outcome. A scoring drive avoids a
-    // failed third down; a non-scoring drive can end on downs, a punt or INT.
-    while(field<target&&plays<13&&down<=3) {
-      const remaining=target-field,
-        pass=chance(.53+Math.max(-.07,Math.min(.07,(passQuality-coverage)/170))),
-        forced=points>0&&down===3,
-        gain=Math.min(remaining,forced?Math.max(distance,int(5,16)):
-          pass?int(3,20):Math.max(1,int(1,8)+Math.round(rushQuality/18)));
-      if(!forced&&pass&&chance(.055)) {
-        // Keep sack field position within bounds.
-        emit('sack',-Math.min(field-1,int(3,9)),0,player(side,'QB'),null,defense(other,'sack'));
-      } else if(!forced&&pass&&chance(Math.max(.12,Math.min(.42,.29-(passQuality-coverage)/110)))) {
-        emit('incomplete',0,0,player(side,'QB'),player(side,'WR'));
-      } else {
-        const td=field+gain===100;
-        emit(pass?'pass':'rush',gain,td?points:0,
-          player(side,pass?'QB':'RB'),pass?player(side,'WR'):null,td?null:defense(other,'tackle'));
-      }
-      if(field===100)break;
+    const go=down===4&&(ot?field<65||distance<=2:
+      (halfEnd===3600&&left<240&&margin<0&&(margin< -3||field<60))||
+      (field>=49&&distance<=2&&chance(.48)));
+    const kick=down===4&&!go&&field>=59 ||
+      !ot&&left<=12&&field>=60&&(halfEnd===1800||margin<=0&&margin>=-3);
+    if(kick){
+      const yards=117-field,prob=gameClamp(.96-(Math.max(0,yards-28)*.014)-Math.max(0,yards-43)*.019,.2,.98),
+        made=chance(prob),e=emit(made?'fg':'missFG',0,made?3:0);
+      return transfer(e,made?25:Math.max(20,100-field));
     }
-    if(field===100)continue;
-    // If an unusually long scoring drive hit the play cap, close with a
-    // legal explosive play rather than allow score/stat disagreement.
-    if(points>=6) {
-      const pass=chance(.6);
-      emit(pass?'pass':'rush',100-field,points,player(side,pass?'QB':'RB'),pass?player(side,'WR'):null);
-    } else if(points===3) {
-      if(field<target)emit('pass',target-field,0,player(side,'QB'),player(side,'WR'),defense(other,'tackle'));
-      emit('fg',0,3);
-    } else {
-      if(chance(.18))emit('interception',0,0,player(side,'QB'),null,defense(other,'interception'));
-      else {
-        // Stalled drives mix short completions, stuffed runs and incompletions
-        // rather than always manufacturing three consecutive incompletions.
-        while(down<4&&plays<16) {
-          const gain=Math.max(0,Math.min(distance-1,int(0,4)));
-          if(chance(.45))emit('rush',gain,0,player(side,'RB'),null,defense(other,'tackle'));
-          else if(chance(.58))emit('pass',gain,0,player(side,'QB'),player(side,'WR'),defense(other,'tackle'));
-          else emit('incomplete',0,0,player(side,'QB'),player(side,'WR'));
-        }
-        emit('punt');
+    if(down===4&&!go){
+      if(ot){emit('downs');return true;}
+      const net=int(32,49),land=field+net,e=emit('punt',0);
+      return transfer(e,land>=100?20:100-land);
+    }
+    const pass=chance(gameClamp(.41+(distance>=8?.135:distance<=2?-.17:0)+(hurry?.20:drain?-.20:0),.12,.88));
+    let type,p,r=null,d=null,gain=0;
+    if(pass){
+      p=player(side,'QB');const q=passSkill[side],roll=random();
+      const sack=gameClamp(.060-q*.0018,.025,.115),interception=gameClamp(.024-q*.0011,.008,.060);
+      if(roll<sack){type='sack';gain=-int(3,10);d=defense(other,'sack');}
+      else if(roll<sack+interception){
+        const e=emit('interception',0,0,p,null,defense(other,'interception'));
+        const landing=gameClamp(field+int(3,30)-int(0,14),1,100);
+        return transfer(e,landing===100?20:100-landing);
+      }else{
+        const complete=gameClamp(.659+q*.005-distance*.002,.43,.82);
+        r=player(side,'WR');
+        if(chance(complete)){
+          type='pass';const deep=random();
+          gain=(deep<.55?int(2,11):deep<.90?int(12,24):int(25,57))+Math.round(q*.09);
+          gain=Math.max(0,gain);d=defense(other,'tackle');
+        }else type='incomplete';
       }
+    }else{
+      type='rush';p=player(side,chance(.10)?'QB':'RB');
+      const roll=random(),q=rushSkill[side];
+      gain=(roll<.20?int(-3,1):roll<.75?int(2,6):roll<.94?int(7,14):int(14,35))+Math.round(q*.09);
+      d=defense(other,'tackle');
+    }
+    gain=gameClamp(gain,-field,100-field);
+    const touchdown=field+gain===100,safety=field+gain===0;
+    let points=0;
+    if(touchdown){
+      // PAT/2pt remains a bundled scoring delta. Second OT requires two.
+      const two=ot&&period===6||!ot&&halfEnd===3600&&left<300&&(margin===-8||margin===-5);
+      points=6+(two?(chance(.47)?2:0):(chance(.965)?1:0));d=null;
+    }else if(safety)points=2;
+    const e=emit(type,gain,points,p,r,d);
+    if(touchdown||safety)return transfer(e,touchdown?25:35);
+    field+=gain;
+    if(gain>=distance){down=1;distance=Math.min(10,100-field);}
+    else{down++;distance-=gain;}
+    if(down===5)return transfer(e,100-field);
+    running=type!=='incomplete';
+    // Simplified late-half clock stoppages and defensive timeouts.
+    if(!ot&&halfEnd-elapsed<=120&&gain>=e[4])running=false;
+    if(!ot&&halfEnd===3600&&halfEnd-elapsed<=120&&scores[side]>scores[other]&&running&&timeouts[other]>0){
+      timeouts[other]--;running=false;
+    }
+    return false;
+  }
+  for(let half=0;half<2;half++){
+    if(half){halfEnd=3600;elapsed=1800;period=3;timeouts=[3,3];startPossession(1-opening,25);}
+    while(elapsed<halfEnd)offensePlay();
+  }
+  // Equal-possession college overtime: first two rounds from the opponent 25;
+  // round two requires a two-point try. Later rounds alternate two-point tries.
+  // OT has no running game clock; elapsed is a monotonically increasing replay index.
+  for(let round=1;scores[0]===scores[1];round++){
+    if(round>100)throw Error('Overtime exceeded replay safety bound');
+    ot=true;period=4+round;const first=(opening+round)%2;
+    for(const s of [first,1-first]){
+      startPossession(s,round<=2?75:97);
+      if(round<=2){while(!offensePlay()){}}
+      else{elapsed++;emit('twoPoint',0,chance(gameClamp(.47+quality[s]*.01,.3,.65))?2:0);}
     }
   }
-  // Running-clock plays usually consume more of the game clock than
-  // incompletions, kicks and changes of possession. Fit those relative
-  // durations into each regulation half without skipping/overlapping events.
-  // This is a pace abstraction, not yet a true snap-by-snap clock scheduler.
-  const split=events.findIndex(e=>e[1]>=halfCounts[0]);
-  for(const [half,first,end] of [[0,0,split],[1,split,events.length]]) {
-    const weights=[];
-    let total=0;
-    for(let i=first;i<end;i++){
-      const type=events[i][6],weight=['pass','rush','sack'].includes(type)?int(22,40):
-        type==='incomplete'?int(4,9):int(6,15);
-      weights.push(weight);total+=weight;
-    }
-    let cumulative=0,previous=half*1800;
-    for(let i=first;i<end;i++){
-      cumulative+=weights[i-first];
-      // Leave at least one second for each succeeding event, even in a
-      // very fast game, and never exceed the current half's last second.
-      const last=half*1800+1799-(end-1-i),
-        elapsed=half*1800+Math.floor(1799*cumulative/total);
-      events[i][0]=Math.min(last,Math.max(previous+1,elapsed));
-      previous=events[i][0];
-    }
-  }
-  return {version:GAME_ENGINE_VERSION,year,phase,week,teams,scores,participants,events};
+  return {version:2,year,phase,week,teams,scores,participants,events};
 }
 // Pure reducer: chronological scoring and box scores share one source of truth.
 function reduceGameEvents(game) {
@@ -183,30 +176,33 @@ function reduceGameEvents(game) {
   const add=(side,id,k,value=1)=>{teams[side][GS[k]]+=value;if(id)players[id][GS[k]]+=value;};
   for(const [, ,side,,, ,type,yards,points,p,r,d] of game.events) {
     const other=1-side;
-    teams[side][GS.points]+=points;teams[other][GS.allowed]+=points;
+    const scoring=points===2&&["rush","pass","sack","kneel"].includes(type)?other:side;
+    teams[scoring][GS.points]+=points;teams[1-scoring][GS.allowed]+=points;
     if(type==='pass'||type==='incomplete'||type==='interception')add(side,p,'attempts');
     if(type==='pass'){
       add(side,p,'completions');add(side,p,'passYds',yards);
       add(side,r,'catches');add(side,r,'recYds',yards);
-      if(points){add(side,p,'passTD');add(side,r,'recTD');}
+      if(points>=6){add(side,p,'passTD');add(side,r,'recTD');}
     }
-    if(type==='rush'){add(side,p,'carries');add(side,p,'rushYds',yards);if(points)add(side,p,'rushTD');}
+    if(type==='rush'||type==='kneel'){add(side,p,'carries');add(side,p,'rushYds',yards);if(points>=6)add(side,p,'rushTD');}
     if(type==='interception'){add(side,p,'interceptions');add(other,d,'defInt');}
     if(type==='sack'){add(other,d,'sacks');add(side,p,'sackYds',-yards);}
-    if((type==='pass'||type==='rush')&&!points||type==='sack')add(other,d,'tackles');
+    if((type==='pass'||type==='rush')&&points<6||type==='sack')add(other,d,'tackles');
     if(type==='fg')add(side,null,'fieldGoals');
     if(type==='punt')add(side,null,'punts');
   }
   return {teams,players};
 }
-function buildGame(phase,week,a,b,x,y) {
+function buildGame(phase,week,a,b,homeEdge=0,powers=null,salt=G.gameSeed??0) {
   const roster=n=>n===school().n?G.players:G.rosters[n];
-  return generateGame({year:G.year,phase,week,teams:[a,b],scores:[x,y],rosters:[roster(a),roster(b)]});
+  return generateGame({year:G.year,phase,week,teams:[a,b],rosters:[roster(a),roster(b)],
+    powers:powers||[teamPower(schoolByName(a)),teamPower(schoolByName(b))],homeEdge,salt});
 }
 function recordGame(game,managed=false) {
   const key=gameKey(game.phase,game.week,...game.teams);
   const stats=G.gameStats ||= newSeasonStats(G.year);
   if(Object.hasOwn(stats.games,key))return null;
+  stats.version=GAME_ENGINE_VERSION;
   const box=reduceGameEvents(game), accumulate=(row,values)=>values.forEach((v,i)=>row[i]+=v);
   for(let i=0;i<2;i++)accumulate(stats.teams[game.teams[i]] ||= emptyGameStats(),box.teams[i]);
   for(const [id,values] of Object.entries(box.players)){
@@ -222,19 +218,19 @@ function recordGame(game,managed=false) {
 // The clock and score are derived from the existing timeline, not from RNG.
 function gameFrame(game,count=0) {
   const index=Math.max(0,Math.min(game.events.length,Math.trunc(count)||0)),score=[0,0];
-  for(let i=0;i<index;i++)score[game.events[i][2]]+=game.events[i][8];
-  const finished=index===game.events.length, elapsed=finished?3600:index?game.events[index-1][0]:0,
-    quarter=Math.min(4,1+Math.floor(elapsed/900)),
-    clock=finished?0:900-elapsed%900;
+  for(let i=0;i<index;i++)score[scoringSide(game.events[i])]+=game.events[i][8];
+  const finished=index===game.events.length, last=index?game.events[index-1]:null,
+    elapsed=last?.[0]||0,quarter=last?.[13]||Math.min(4,1+Math.floor(elapsed/900)),
+    clock=quarter>4?null:finished?0:Math.max(0,quarter*900-elapsed);
   return {index,score,quarter,clock,finished,next:game.events[index]||null};
 }
 // Optional so older saves remain valid; no retroactive statistics are invented.
 function validSeasonStats(s,year) {
-  const row=v=>Array.isArray(v)&&v.length===GAME_STAT_KEYS.length&&v.every(n=>isInt(n,0,1000000)),
+  const row=v=>Array.isArray(v)&&v.length===GAME_STAT_KEYS.length&&v.every((n,i)=>isInt(n,[GS.rushYds,GS.passYds,GS.recYds].includes(i)?-1000000:0,1000000)),
     id=v=>typeof v==='string'&&/^player-[1-9][0-9]*$/.test(v),
     pair=v=>Array.isArray(v)&&v.length===2&&v.every(n=>isInt(n,0,200)),
     meta=v=>Array.isArray(v)&&v.length===3&&isText(v[0])&&isTeam(v[1])&&POS.includes(v[2]);
-  if(!isRecord(s)||s.version!==GAME_ENGINE_VERSION||s.year!==year||
+  if(!isRecord(s)||![1,GAME_ENGINE_VERSION].includes(s.version)||s.year!==year||
     !isRecord(s.teams)||!Object.entries(s.teams).every(([n,v])=>isTeam(n)&&row(v))||
     !isRecord(s.players)||Object.keys(s.players).length>SCHOOLS.length*ROSTER_LIMIT*2||
     !Object.entries(s.players).every(([k,v])=>id(k)&&Array.isArray(v)&&v.length===4&&meta(v.slice(0,3))&&row(v[3]))||
@@ -243,14 +239,16 @@ function validSeasonStats(s,year) {
       return !rest.length&&['regular','playoff'].includes(phase)&&isInt(+w,1,phase==='regular'?12:5)&&isTeam(a)&&isTeam(b)&&a<b&&pair(v);}))return false;
   const g=s.last;
   if(g===null)return true;
-  if(!isRecord(g)||g.version!==GAME_ENGINE_VERSION||g.year!==year||!['regular','playoff'].includes(g.phase)||
+  if(!isRecord(g)||![1,GAME_ENGINE_VERSION].includes(g.version)||g.year!==year||!['regular','playoff'].includes(g.phase)||
     !isInt(g.week,1,g.phase==='regular'?12:5)||!Array.isArray(g.teams)||g.teams.length!==2||
     !g.teams.every(isTeam)||g.teams[0]===g.teams[1]||!pair(g.scores)||!isRecord(g.participants)||
     !Object.entries(g.participants).every(([k,v])=>id(k)&&meta(v)&&g.teams.includes(v[1]))||
-    !Array.isArray(g.events)||!g.events.length||g.events.length>MAX_GAME_POSSESSIONS*17)return false;
-  const valid=g.events.every((e,i)=>Array.isArray(e)&&e.length===12&&isInt(e[0],0,3599)&&(!i||e[0]>g.events[i-1][0])&&
-    isInt(e[1],0,MAX_GAME_POSSESSIONS-1)&&isInt(e[2],0,1)&&isInt(e[3],1,4)&&isInt(e[4],1,100)&&isInt(e[5],1,99)&&
-    ['pass','rush','incomplete','sack','interception','fg','punt'].includes(e[6])&&isInt(e[7],-99,99)&&
-    [0,3,6,7,8].includes(e[8])&&e.slice(9).every(p=>p===null||Object.hasOwn(g.participants,p)));
+    !Array.isArray(g.events)||!g.events.length||g.events.length>MAX_GAME_EVENTS)return false;
+  const legacy=g.version===1;
+  const valid=g.events.every((e,i)=>Array.isArray(e)&&e.length===(legacy?12:14)&&isInt(e[0],0,legacy?3599:5000)&&(!i||e[0]>g.events[i-1][0])&&
+    isInt(e[1],0,legacy?27:MAX_GAME_EVENTS)&&isInt(e[2],0,1)&&isInt(e[3],1,4)&&isInt(e[4],1,100)&&isInt(e[5],1,99)&&
+    ['pass','rush','incomplete','sack','interception','fg','punt',...legacy?[]:['missFG','kneel','downs','twoPoint']].includes(e[6])&&isInt(e[7],-99,99)&&
+    (legacy?[0,3,6,7,8]:[0,2,3,6,7,8]).includes(e[8])&&e.slice(9,12).every(p=>p===null||Object.hasOwn(g.participants,p))&&
+    (legacy||(e[12]===null||isInt(e[12],1,99))&&isInt(e[13],1,104)));
   return valid&&gameFrame(g,g.events.length).score.every((n,i)=>n===g.scores[i])&&Object.hasOwn(s.games,gameKey(g.phase,g.week,...g.teams));
 }

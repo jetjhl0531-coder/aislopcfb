@@ -64,13 +64,14 @@
           upsets = [], leftovers = [];
         function game(a, b) {
           const aPower = teamPower(a), bPower = teamPower(b),
-            chance = powerWinChance(aPower,bPower,HOME_FIELD_POINTS), aWon = Math.random()<chance, win = aWon ? a : b, lose = aWon ? b : a,
+            chance = powerWinChance(aPower,bPower,HOME_FIELD_POINTS),
+            match=buildGame("regular",G.week,a.n,b.n,HOME_FIELD_POINTS,[aPower,bPower]),
+            aWon=match.scores[0]>match.scores[1], win = aWon ? a : b, lose = aWon ? b : a,
             isConf = CONF[a.n] !== 'Independent' && CONF[a.n] === CONF[b.n];
           mark(win.n, true, isConf);
           mark(lose.n, false, isConf);
-          const high=R(20,38), low=footballScore(Math.max(3,high-R(1,17)));
-          if(G.leagueSchedule) G.results[G.week-1].push([a.n,b.n,aWon?high:low,aWon?low:high]);
-          recordGame(buildGame("regular",G.week,a.n,b.n,aWon?high:low,aWon?low:high));
+          if(G.leagueSchedule) G.results[G.week-1].push([a.n,b.n,...match.scores]);
+          recordGame(match);
           moods(aWon,a,chance);moods(!aWon,b,1-chance);
           const gap = aWon ? bPower - aPower : aPower - bPower;
           if (gap > 9) upsets.push([gap, win.n, lose.n]);
@@ -101,13 +102,8 @@
         G.news.length = Math.min(G.news.length, 80);
       }
       function recap(win, a, b, opp, game) {
-        // Preserve the original seeded dynasty random stream during this
-        // migration; these draws no longer supply any displayed statistics.
-        const q=starters('QB')[0],r=starters('RB')[0],w=pick(starters('WR')),
-          d=pick([...starters('DL'),...starters('LB'),...starters('DB')]);
-        if(q){R(win?210:140,win?360:270);R(win?1:0,win?4:2);}
-        if(r)R(45,150);if(w)R(3,10);if(d)R(4,12);
-        game ||= buildGame('regular',G.week,school().n,opp.n,a,b);
+        game ||= buildGame('regular',G.week,school().n,opp.n);
+        [a,b]=game.scores;win=a>b;
         const box=reduceGameEvents(game),lines=[];
         const leaders=(pos,stat)=>Object.entries(box.players)
           .filter(([id,row])=>game.participants[id][1]===school().n&&pos.includes(game.participants[id][2])&&row[GS[stat]]>0)
@@ -197,27 +193,26 @@
             SCHOOLS.find((s) => s.n === oppName) || pick(field().filter((x) => x.n !== school().n)),
           fixture=scheduledGame(school().n),
           home = !po && (fixture ? fixture[0]===school().n : G.week % 2);
-        let chance=winChance(school(),opp,po?0:home?HOME_FIELD_POINTS:-HOME_FIELD_POINTS),
-          win = Math.random()<chance,
-          a = R(20, 38),
-          b = footballScore(Math.max(3, a - R(1, 17)));
-        const managedGame=buildGame(po?"playoff":"regular",po?G.bracket.round:G.week,school().n,opp.n,win?a:b,win?b:a);
+        const edge=po?0:home?HOME_FIELD_POINTS:-HOME_FIELD_POINTS,
+          powers=[teamPower(school()),teamPower(opp)],chance=powerWinChance(...powers,edge),
+          managedGame=buildGame(po?"playoff":"regular",po?G.bracket.round:G.week,school().n,opp.n,edge,powers),
+          [a,b]=managedGame.scores,win=a>b;
         recordGame(managedGame,true);
         win ? G.w++ : G.l++;
         let lg = !po && conf() !== 'Independent' && CONF[opp.n] === conf();
         if (!po) {
           mark(school().n, win, lg);
           mark(opp.n, !win, lg);
-          if(fixture) G.results[G.week-1].push([...fixture,home===win?a:b,home===win?b:a]);
+          if(fixture) G.results[G.week-1].push([...fixture,home?a:b,home?b:a]);
           around(opp);
           moods(!win,opp,1-chance);
         }
         if (opp.n === RIV[school().n]) G.tr.riv[win ? 0 : 1]++;
-        recap(win, win ? a : b, win ? b : a, opp, managedGame);
+        recap(win,a,b,opp,managedGame);
         say(
-          (po ? 'Playoff: ' : 'Week ' + G.week + ': ') +
+          (po ? playoffRoundName(G.bracket.round)+': ' : 'Week ' + G.week + ': ') +
             (win ? 'W ' : 'L ') +
-            (win ? a + '-' + b : b + '-' + a) +
+            (a + '-' + b) +
             ' vs ' +
             opp.n,
           'Game',
@@ -243,7 +238,7 @@
         }
         recordClassPoll();
         if (po) {
-          advanceBracket(win,[win?a:b,win?b:a]);
+          advanceBracket(managedGame);
           if (!win) return finish();
           G.po++;
           if (G.bracket.round > 5) {
@@ -256,7 +251,7 @@
           let k = field().findIndex((x) => x.n === school().n);
           initBracket();
           if (k < 0) return finish();
-          if (k < 8) advanceBracket(true);
+          if (k < 8) advanceBracket();
           G.rounds = k < 8 ? 4 : 5;
           post(
             school().n +

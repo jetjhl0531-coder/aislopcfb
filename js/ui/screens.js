@@ -181,7 +181,7 @@
         renderedTables.length=0;rememberUI();
         if(simMode) {
           app.innerHTML='<h2>Simulating '+school().n+' · '+G.year+'</h2><progress class="sim-progress" aria-label="Simulation progress" value="'+simProgress.done+'" max="'+simProgress.total+'"></progress><p>'+simProgress.done+' of up to '+simProgress.total+' games · '+
-            (G.done?'Finalizing season':G.week<=12?'Week '+G.week:'Playoff round '+G.bracket.round)+' · '+G.w+'–'+G.l+'</p>'+
+            (G.done?'Finalizing season':G.week<=12?'Week '+G.week:playoffRoundName(G.bracket.round))+' · '+G.w+'–'+G.l+'</p>'+
             btn('simStop=true;render()',simStop?'Stopping…':'Stop after current game',simStop);
           return;
         }
@@ -255,7 +255,7 @@
           app.innerHTML = h + programDetails() + '<h3>Career</h3>' + G.hist.join('<br>')+careerFooter();
           return;
         }
-        h += `<div class="sticky-career"><div class="game-strip"><div class="game-week"><b>${G.week > 12 ? 'Playoff round ' + G.bracket.round + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + (scheduledGame(school().n)?.[1]===school().n?' at ':' vs ') + G.sched[G.week - 1]}</b></div><span>AP <b>${G.ap}/20</b></span><span>NIL <b>${money(G.nil)}</b></span>${tab==='Overview'?'<span>Goal '+goal()+' wins</span>':''}${btn('play()', 'Play game', G.event, 'main')}</div>`;
+        h += `<div class="sticky-career"><div class="game-strip"><div class="game-week"><b>${G.week > 12 ? playoffRoundName(G.bracket.round) + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + (scheduledGame(school().n)?.[1]===school().n?' at ':' vs ') + G.sched[G.week - 1]}</b></div><span>AP <b>${G.ap}/20</b></span><span>NIL <b>${money(G.nil)}</b></span>${tab==='Overview'?'<span>Goal '+goal()+' wins</span>':''}${btn('play()', 'Play game', G.event, 'main')}</div>`;
         h+=navigation()+'</div>';
         if (G.event)
           h += `<div class="c decision-panel"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o, i) => btn(`choose(${i})`, o[0], (o[1].nil < 0 && G.nil < -o[1].nil) || (o[1].ap < 0 && G.ap < -o[1].ap))).join('')}</div>`;

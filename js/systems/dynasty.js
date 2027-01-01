@@ -44,6 +44,7 @@
         G.results = Array.from({length: 12}, () => []);
         G.postseason = [];
         G.gameStats = newSeasonStats(G.year);
+        G.gameSeed = Math.floor(Math.random()*4294967296);
         G.pollHistory = {};
         G.classRankHistory = {0:[]};
         F.classView='Rankings';F.historyWeek='Latest';F.historyTeam='All';F.crTeam='';F.depthView='Current';F.pg=0;F.recOpen=null;F.compareRecruits=[];F.comparePlayers=[];P=null;Q=null;
@@ -107,7 +108,7 @@
         // Complete the national bracket even when the user misses the field or loses.
         if (!G.champs && G.week>=12) awardConferenceLeaders();
         if (!G.bracket) initBracket();
-        while (G.bracket.round < 6) advanceBracket(false);
+        while (G.bracket.round < 6) advanceBracket();
         let c = ratings(G.coach);
         G.done = true;
         G.event = null;

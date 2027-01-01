@@ -496,3 +496,26 @@ Performance follow-up:
   are shown in the latest box score. Old version-1 timelines remain valid;
   scores still condition the play engine and clock durations are normalized
   within each half rather than simulated from real snap-clock rules.
+
+2027-01-01 — Play-driven game engine v2
+- Removed the preselected score from the production regular-season and
+  playoff paths. Shared deterministic play simulation provides final scores,
+  continuous field position, variable drive counts, clock and overtime.
+  Existing preview win probabilities remain estimates.
+- Version-1 timelines and aggregates remain readable; season RNG seed is
+  persisted for version-2 games. Watch-mode UI remains to be built; replay
+  frames expose the same clock and scoring events as fast simulation.
+- National calibration: one 828-game regular season, 26.44 points, 253.36
+  passing yards, 157.83 net rushing yards, 66.27 offensive snaps, 62.42%
+  completions, 0.79 interceptions and 11.43 possessions per team per game.
+  Possessions ranged 7–17; scores ranged 0–66; 63 games reached overtime.
+  Favorites won 59.9% vs 62.1% mean preview odds. Single-seed result:
+  passing and overtime need further tuning.
+- Illinois, seed 987654321, 10 active-recruiting seasons: 75–49 overall,
+  74–46 regular season, three playoff appearances, mean class rank 35.3.
+  Florida International won two titles; investigate long-term national
+  power balance before declaring it calibrated. The standard test suite
+  passed all 144 tests, including a ten-season actively recruiting dynasty.
+- Named the five playoff stages consistently in previews, schedules,
+  scoreboard filters, simulation progress, game reports and latest box scores.
+  Numeric round IDs and the 24-team bracket format remain unchanged.

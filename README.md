@@ -432,9 +432,10 @@ import buttons to move one.
   24-team playoff field. Preseason rankings combine roster power and prestige.
   Weekly Top 25 snapshots show changes, new arrivals, and departures; team
   names carry rank indicators and game previews show opponent records,
-  power, site, and the same win probability the simulation uses.
+  power, site, and an estimated win probability based on team power.
 - The national Scoreboard shows all scheduled games and completed scores
-  by week or playoff round, with conference and ranked-game filters, entering
+  by week or named playoff round (First Round, Second Round, Quarterfinals,
+  Semifinals, National Championship), with conference and ranked-game filters, entering
   rankings where recorded, and color-coded outcomes.
 - Play one game at a time, simulate the rest of the regular season, or simulate
   through the national playoff. Bulk simulation uses the first affordable
@@ -613,11 +614,11 @@ while annual program ratings persist for the dynasty.
 ### Game statistics and future live watching
 
 The regular-season and playoff simulation now routes every matchup through
-`js/systems/game-engine.js`. The existing team-power model still chooses
-the final score; the deterministic versioned engine creates the chronological
-possessions and plays that realize it. Rare four- and five-point totals are
-normalized to three and six. Both fast simulation and future viewing can use
-the same `generateGame`, `reduceGameEvents` and `gameFrame` APIs.
+`js/systems/game-engine.js`. The version-2 engine simulates plays to determine the score, using team
+power, positional ratings, home field and seeded randomness. The preview
+probability is an estimate, not a preselected outcome. Both fast simulation
+and future viewing use the same `generateGame`, `reduceGameEvents` and
+`gameFrame` APIs.
 
 League → Statistics and Season review → Statistics show national/player
 leaders, team averages, and the managed team's latest box score. Passing and
@@ -630,9 +631,16 @@ The compact save retains current-season team/player totals, recorded game
 scores and the latest managed play timeline. Other games are reduced and
 discarded; career statistics and older individual game box scores are not yet
 archived. Older saves start recording from their next game without inventing
-prior statistics. Each half has 8–14 possessions (typically 11), alternating
-teams with the opening kickoff recipient reversed after halftime. Play-count
-and play-type-weighted time varies drive duration and allows drives to cross
-quarter boundaries, while staying within each half. The latest box score
-shows each team’s possession count. Possession starts and conversions are
-simplified; an interactive watch UI and play-calling are future features.
+prior statistics. Version-1 timelines and accumulated rows remain readable.
+Version 2 carries field position, downs, distance and the game clock across
+plays; possessions emerge from clock usage and drive outcomes. Punts,
+interceptions, missed field goals and failed fourth downs determine the
+next possession's starting field position. Halftime reverses the opening
+recipient. Tied games use equal-possession overtime, then alternating
+two-point tries. The latest box score shows each team's possession count
+and team rushing yardage net of sacks. Player rushing yards and sack
+losses are still tracked separately.
+
+Kickoffs, returns, PATs, defensive timeouts and special teams are simplified.
+Fumbles, penalties, full formation snaps, individual play calling and the
+interactive watch UI remain future work.
