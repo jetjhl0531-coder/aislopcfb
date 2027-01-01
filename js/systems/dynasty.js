@@ -43,6 +43,7 @@
         G.sched = G.leagueSchedule.map((week) => week.find((game) => game.includes(school().n)).find((n) => n !== school().n));
         G.results = Array.from({length: 12}, () => []);
         G.postseason = [];
+        G.gameStats = newSeasonStats(G.year);
         G.pollHistory = {};
         G.classRankHistory = {0:[]};
         F.classView='Rankings';F.historyWeek='Latest';F.historyTeam='All';F.crTeam='';F.depthView='Current';F.pg=0;F.recOpen=null;F.compareRecruits=[];F.comparePlayers=[];P=null;Q=null;

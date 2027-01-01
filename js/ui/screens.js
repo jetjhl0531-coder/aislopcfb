@@ -157,7 +157,7 @@
         {label:'Overview',tabs:['Overview']},
         {label:'Recruiting',tabs:['Recruiting','Class rankings']},
         {label:'Team',tabs:['Roster','Depth chart','Locker room','Relationships','Development','Staff']},
-        {label:'League',tabs:['Standings','Schedule','Scoreboard','Programs','League rosters','Playoff']},
+        {label:'League',tabs:['Standings','Schedule','Scoreboard','Statistics','Programs','League rosters','Playoff']},
         {label:'Career',tabs:['Trophies','News']}
       ];
       function navigation() {
@@ -221,13 +221,13 @@
           h += `<h2>Season review</h2>`;
           h +=
             btn("rev='Summary';render()", 'Summary') +
-            ['Portal', 'Staff', 'Classes', 'Trophies', 'Programs', 'Schedule', 'Scoreboard', 'Development', 'News']
+            ['Portal', 'Staff', 'Classes', 'Trophies', 'Programs', 'Schedule', 'Scoreboard', 'Statistics', 'Development', 'News']
               .map((t) => btn(`rev='${t}';render()`, t, 0, rev === t ? 'on' : ''))
               .join('');
           if (rev !== 'Summary') {
             app.innerHTML =
               h +
-              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : rev === 'Programs' ? programsPage() : rev === 'Schedule' ? schedulePage() : rev === 'Scoreboard' ? scoreboardPage() : rev === 'Development' ? developmentPage() : rev === 'News' ? newsCenter() : trophies())+careerFooter();
+              (rev === 'Portal' ? portalPage() : rev === 'Staff' ? staffPage() : rev === 'Classes' ? classPage() : rev === 'Programs' ? programsPage() : rev === 'Schedule' ? schedulePage() : rev === 'Scoreboard' ? scoreboardPage() : rev === 'Statistics' ? statisticsPage() : rev === 'Development' ? developmentPage() : rev === 'News' ? newsCenter() : trophies())+careerFooter();
             return;
           }
           h+=G.report.map(t=>'<p>'+t+'</p>').join('')+'<p>AD confidence: '+G.ad+'</p>';

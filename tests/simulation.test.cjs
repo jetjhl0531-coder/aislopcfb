@@ -105,3 +105,73 @@ test('conference strength totals match the shared national result ledger',async(
   assert.equal(run('groups.reduce((n,r)=>n+r.losses,0)'),run('cross'));
   assert.ok(run('groups.every((r,i)=>!i||groups[i-1].power>=r.power)'));
 });
+
+// Shared event engine and replay invariants.
+test('score plans cover every attainable score, with no phantom field goals or touchdowns',async()=>{
+  const {run}=await game();
+  assert.ok(run('Array.from({length:36},(_,i)=>i+3).every(n=>{const score=footballScore(n),p=scoringDrives(score);return p.reduce((a,b)=>a+b,0)===score&&p.every(x=>[3,6,7,8].includes(x))})'));
+});
+
+test('deterministic timeline emits legal clock, score and downs, independent of dynasty RNG',async()=>{
+  const {run}=await fresh('Illinois',987654321,{headless:true});
+  run('var beforeSeed=testSeed;var replay=buildGame("regular",1,school().n,G.sched[0],28,17);var same=buildGame("regular",1,school().n,G.sched[0],28,17)');
+  assert.ok(run('testSeed===beforeSeed&&JSON.stringify(replay)===JSON.stringify(same)'));
+  assert.ok(run('gameFrame(replay,0).score.join()==="0,0"&&gameFrame(replay,replay.events.length).score.join()==="28,17"&&gameFrame(replay,replay.events.length).clock===0'));
+  assert.ok(run('replay.events.every((e,i)=>e[0]>=0&&e[0]<3600&&(!i||e[0]>replay.events[i-1][0])&&e[3]>=1&&e[3]<=4&&e[4]>0&&e[5]>0&&e[5]<100&&(!e[8]||(e[6]==="fg"?e[8]===3:e[5]+e[7]===100)))'));
+  assert.ok(run('replay.events.every((e,i)=>!i||e[1]!==replay.events[i-1][1]||e[5]===replay.events[i-1][5]+replay.events[i-1][7])'));
+  assert.ok(run('replay.events.every((e,i)=>!i||e[1]!==replay.events[i-1][1]||((p)=>e[3]===(p[7]>=p[4]?1:p[3]+1)&&e[4]===(p[7]>=p[4]?Math.min(10,100-e[5]):p[4]-p[7]))(replay.events[i-1]))'));
+});
+
+test('box scores reconcile passing and receiving, team totals, touchdowns and interceptions',async()=>{
+  const {run}=await fresh('Illinois',987654321,{headless:true});
+  run('var replay=buildGame("regular",1,school().n,G.sched[0],31,21);var box=reduceGameEvents(replay)');
+  assert.ok(run('box.teams.every((r,i)=>r[GS.points]===replay.scores[i]&&r[GS.allowed]===replay.scores[1-i]&&r[GS.passYds]===r[GS.recYds]&&r[GS.completions]===r[GS.catches]&&r[GS.passTD]===r[GS.recTD]&&r[GS.interceptions]===box.teams[1-i][GS.defInt])'));
+  assert.ok(run('box.teams.every((r,i)=>GAME_STAT_KEYS.filter(k=>!["games","points","allowed","fieldGoals","punts"].includes(k)).every(k=>r[GS[k]]===Object.entries(box.players).filter(([id])=>replay.participants[id][1]===replay.teams[i]).reduce((s,[,p])=>s+p[GS[k]],0)))'));
+  assert.ok(run('recordGame(replay,true)!==null&&recordGame(replay,true)===null&&G.gameStats.teams[school().n][GS.games]===1'));
+});
+
+test('injured and ineligible players cannot appear in a game; missing units remain unattributed',async()=>{
+  const {run}=await fresh('Illinois',987654321,{headless:true});
+  run('var inactive=G.players.filter(p=>p.pos==="QB"||p.pos==="RB");inactive.forEach(p=>p.out=2);G.players.find(p=>p.pos==="WR").seasonsUsed=5;var replay=buildGame("regular",1,school().n,G.sched[0],24,17);var box=reduceGameEvents(replay)');
+  assert.ok(run('G.players.filter(p=>p.out||!eligible(p)).every(p=>!Object.hasOwn(replay.participants,p.id))'));
+  assert.equal(run('box.teams[0][GS.points]'),24);
+});
+
+test('weekly statistics cover every school, persist exactly and render a compact league page',async()=>{
+  const {run,storage,app}=await fresh('Illinois',987654321);
+  run('play();openTab("Statistics")');
+  assert.ok(run('Object.keys(G.gameStats.games).length===SCHOOLS.length/2&&SCHOOLS.every(t=>G.gameStats.teams[t.n][GS.games]===1)'));
+  assert.ok(run('G.results[0].every(([a,b,x,y])=>G.gameStats.teams[a][GS.points]===x&&G.gameStats.teams[b][GS.points]===y)'));
+  assert.match(app.innerHTML,/Player leaders/);
+  assert.match(app.innerHTML,/Player box score/);
+  const restored=await game({warroom2:storage.warroom2});
+  assert.equal(restored.run('JSON.stringify(G.gameStats)'),run('JSON.stringify(G.gameStats)'));
+  assert.ok(run('G.gameStats.last.events.length>0&&G.news.some(n=>n.tag==="Game"&&n.t.includes("threw for"))'));
+  assert.throws(()=>run('var damaged=JSON.parse(serializeSave(G));damaged.gameStats.last.events[0][8]=99;parseSave(JSON.stringify(damaged))'));
+});
+
+test('legacy saves begin recording from the next game without inventing earlier history',async()=>{
+  const {run,storage}=await fresh('Illinois',987654321);
+  run('play();delete G.gameStats;save()');
+  const restored=await game({warroom2:storage.warroom2});
+  assert.equal(restored.run('G.gameStats'),undefined);
+  restored.run('if(G.event)choose(0);play()');
+  assert.ok(restored.run('Object.values(G.gameStats.teams).every(r=>r[GS.games]===1)&&Object.keys(G.gameStats.games).length===SCHOOLS.length/2&&G.gameStats.last.week===2'));
+});
+
+test('possessions and drive lengths vary across seeded games while both halves alternate teams',async()=>{
+  const {run}=await fresh('Illinois',987654321,{headless:true});
+  run(`var paceSample=G.leagueSchedule.flatMap((week,i)=>week.slice(0,6).map(([a,b],j)=>buildGame("regular",i+1,a,b,20+(j+i)%19,footballScore(3+(j+i)%16))));
+    var driveStart=g=>g.events.filter((e,i)=>!i||e[1]!==g.events[i-1][1]);`);
+  assert.ok(run('new Set(paceSample.map(g=>gamePossessions(g).join())).size>=8'));
+  assert.ok(run('paceSample.some(g=>driveStart(g).length>24)&&paceSample.some(g=>driveStart(g).length<24)'));
+  assert.ok(run('paceSample.every(g=>{const p=gamePossessions(g);return p.every(n=>n>=8&&n<=14)&&Math.abs(p[0]-p[1])<=1})'));
+  assert.ok(run(`paceSample.every(g=>{const first=driveStart(g),half=first.findIndex(e=>e[0]>=1800);
+    return half>=8&&half<=14&&first.length-half>=8&&first.length-half<=14&&
+      first[half][2]===1-first[0][2]&&first.every((e,i)=>e[1]===i&&(!i||i===half||e[2]!==first[i-1][2]))&&
+      g.events.every((e,i)=>e[0]>0&&e[0]<3600&&(!i||e[0]>g.events[i-1][0])&&(e[0]<1800)===(e[1]<half))&&
+      g.events.some((e,i)=>i&&e[1]===g.events[i-1][1]&&e[0]-g.events[i-1][0]!==9)&&
+      gameFrame(g,g.events.length).score.join()===g.scores.join()})`));
+  assert.ok(run(`{const g=paceSample.find(g=>driveStart(g).length>24);recordGame(g,true);
+    validSeasonStats(G.gameStats,G.year)&&JSON.stringify(parseSave(productionSerialize(G)).gameStats.last)===JSON.stringify(g)}`));
+});

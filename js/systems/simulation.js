@@ -68,8 +68,9 @@
             isConf = CONF[a.n] !== 'Independent' && CONF[a.n] === CONF[b.n];
           mark(win.n, true, isConf);
           mark(lose.n, false, isConf);
-          const high=R(20,38), low=Math.max(3,high-R(1,17));
+          const high=R(20,38), low=footballScore(Math.max(3,high-R(1,17)));
           if(G.leagueSchedule) G.results[G.week-1].push([a.n,b.n,aWon?high:low,aWon?low:high]);
+          recordGame(buildGame("regular",G.week,a.n,b.n,aWon?high:low,aWon?low:high));
           moods(aWon,a,chance);moods(!aWon,b,1-chance);
           const gap = aWon ? bPower - aPower : aPower - bPower;
           if (gap > 9) upsets.push([gap, win.n, lose.n]);
@@ -99,24 +100,26 @@
         G.news.unshift({ w: G.week, t, tag });
         G.news.length = Math.min(G.news.length, 80);
       }
-      function recap(win, a, b, opp) {
-        let q = starters('QB')[0],
-          r = starters('RB')[0],
-          w = pick(starters('WR')),
-          d = pick([...starters('DL'), ...starters('LB'), ...starters('DB')]),
-          lines = [
-            q && q.n + ' threw for ' + R(win ? 210 : 140, win ? 360 : 270) + ' yards and ' + R(win ? 1 : 0, win ? 4 : 2) + ' TD',
-            r && r.n + ' ran for ' + R(45, 150),
-            w && w.n + ' had ' + R(3, 10) + ' catches',
-            d && d.n + ' made ' + R(4, 12) + ' tackles',
-          ].filter(Boolean);
-        post(
-          (win
-            ? school().n + ' beats ' + opp.n + ' ' + a + '-' + b
-            : school().n + ' falls to ' + opp.n + ' ' + a + '-' + b) +
-            '.' + (lines.length ? ' ' + lines.join(', ') + '.' : ''),
-          'Game',
-        );
+      function recap(win, a, b, opp, game) {
+        // Preserve the original seeded dynasty random stream during this
+        // migration; these draws no longer supply any displayed statistics.
+        const q=starters('QB')[0],r=starters('RB')[0],w=pick(starters('WR')),
+          d=pick([...starters('DL'),...starters('LB'),...starters('DB')]);
+        if(q){R(win?210:140,win?360:270);R(win?1:0,win?4:2);}
+        if(r)R(45,150);if(w)R(3,10);if(d)R(4,12);
+        game ||= buildGame('regular',G.week,school().n,opp.n,a,b);
+        const box=reduceGameEvents(game),lines=[];
+        const leaders=(pos,stat)=>Object.entries(box.players)
+          .filter(([id,row])=>game.participants[id][1]===school().n&&pos.includes(game.participants[id][2])&&row[GS[stat]]>0)
+          .sort((a,b)=>b[1][GS[stat]]-a[1][GS[stat]])[0];
+        for(const [pos,stat,verb] of [[['QB'],'passYds',' threw for '],[['RB'],'rushYds',' ran for '],
+          [['WR'],'catches',' had '],[['DL','LB','DB'],'tackles',' made ']]) {
+          const top=leaders(pos,stat);
+          if(top)lines.push(game.participants[top[0]][0]+verb+top[1][GS[stat]]+
+            (stat==='catches'?' catches':stat==='tackles'?' tackles':' yards'));
+        }
+        post((win?school().n+' beats ':school().n+' falls to ')+opp.n+' '+a+'-'+b+
+          '.'+(lines.length?' '+lines.join(', ')+'.':''),'Game');
       }
       function injuries() {
         function tick(roster, managed) {
@@ -197,7 +200,9 @@
         let chance=winChance(school(),opp,po?0:home?HOME_FIELD_POINTS:-HOME_FIELD_POINTS),
           win = Math.random()<chance,
           a = R(20, 38),
-          b = Math.max(3, a - R(1, 17));
+          b = footballScore(Math.max(3, a - R(1, 17)));
+        const managedGame=buildGame(po?"playoff":"regular",po?G.bracket.round:G.week,school().n,opp.n,win?a:b,win?b:a);
+        recordGame(managedGame,true);
         win ? G.w++ : G.l++;
         let lg = !po && conf() !== 'Independent' && CONF[opp.n] === conf();
         if (!po) {
@@ -208,7 +213,7 @@
           moods(!win,opp,1-chance);
         }
         if (opp.n === RIV[school().n]) G.tr.riv[win ? 0 : 1]++;
-        recap(win, win ? a : b, win ? b : a, opp);
+        recap(win, win ? a : b, win ? b : a, opp, managedGame);
         say(
           (po ? 'Playoff: ' : 'Week ' + G.week + ': ') +
             (win ? 'W ' : 'L ') +

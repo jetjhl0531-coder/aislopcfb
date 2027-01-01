@@ -239,6 +239,7 @@
           migratingLegacy = G.rosterVersion !== 1 && !Object.keys(savedRosters).length;
         playerSerial = Math.max(
           playerSerial,
+          ...Object.keys(G.gameStats?.players||{}).map(id=>Number(id.slice(7))||0),
           ...Object.values(savedRosters)
             .filter(Array.isArray)
             .flat()

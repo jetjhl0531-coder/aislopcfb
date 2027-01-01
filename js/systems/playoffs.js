@@ -55,10 +55,11 @@
         const resolve = pairs => pairs.map(([a,c])=>{
           const managed=a===me||c===me, winner=managed?(meWon?me:a===me?c:a):simOther(a,c);
           if(G.postseason) {
-            const high=R(20,38),low=Math.max(3,high-R(1,17));
+            const high=R(20,38),low=footballScore(Math.max(3,high-R(1,17)));
             let x=winner===a?high:low,y=winner===a?low:high;
             if(managed&&playedScore) [x,y]=a===me?playedScore:[playedScore[1],playedScore[0]];
             G.postseason.push([b.round,a,c,x,y]);
+            if(!G.gameStats?.games[gameKey("playoff",b.round,a,c)])recordGame(buildGame("playoff",b.round,a,c,x,y),managed);
           }
           return winner;
         });

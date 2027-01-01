@@ -477,3 +477,22 @@ Performance follow-up:
 - Weekly CPU recruiting is aggregate fit-based matching, not an individual
   per-school action-point, visit or NIL simulation. Add deeper CPU boards and
   competing offers in a separate, balance-tested recruiting phase.
+
+
+2026-12-31 — Game statistics / live watching foundation
+- Introduced the versioned, deterministic score-conditioned event engine and
+  pure box score reducer / replay frame. Integrated weekly league games and
+  all 23 playoff games. Removed randomly fabricated recap statistics while
+  preserving legacy seeded dynasty RNG consumption.
+- Current-season aggregate rows are keyed by persistent player ID; save
+  persists the latest managed play timeline plus the game-score ledger.
+  Legacy saves are supported without inventing earlier totals.
+- Added compact in-season and season-review statistics views. The watch
+  interface, career records, detailed special teams and play-driven scoring
+  remain future work. Validate distribution before changing outcome balance.
+
+- Variable possession pace: seeded 8–14 drives per team (typically 11),
+  alternating by half, with play-type-weighted elapsed time. Drive counts
+  are shown in the latest box score. Old version-1 timelines remain valid;
+  scores still condition the play engine and clock durations are normalized
+  within each half rather than simulated from real snap-clock rules.

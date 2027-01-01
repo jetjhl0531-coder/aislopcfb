@@ -7,18 +7,28 @@ and the earlier roadmap are preserved in docs/DEVELOPMENT_HISTORY.txt.
 Update this file after each feature or balance pass; archive superseded
 diagnostics with their sample sizes and assumptions rather than losing them.
 
-NEXT UP: PLAYER AND TEAM STATISTICS
-Status: planned; recap text exists, but individual season/career statistics
-and consistent game box scores are not yet modeled.
-- Generate ratings-driven, position-aware performances for both teams from
-  each actual game result. Store box scores, playing time and season/career
-  totals. Preserve player IDs through development, transfer and graduation.
-- Add clickable game/player stat views, national and conference leaders,
-  school records and performance-based award comparisons.
-- Validate score/box-score consistency, statistical distributions, eligibility,
-  roster changes, save/reload and ten-season performance.
-- Make later development, recruiting, morale, awards and game recaps consume
-  these recorded results rather than disconnected performance descriptions.
+NEXT UP: PLAYER AND TEAM STATISTICS / WATCHABLE GAMES
+Status: foundation implemented. All regular-season and playoff games now
+produce a deterministic chronological possession/play timeline, reduced to
+the same score, team and player totals, and news recap. League > Statistics
+and Season review > Statistics show leaders, team totals and the latest
+managed box score. The save retains current-season totals and the latest
+managed timeline; past games in legacy saves remain unrecorded. Possessions
+now vary from 8–14 per side, and play-weighted clock progression replaces
+fixed 150-second drives; latest box scores show possession counts.
+- Next: improve the game physics and possession continuity (kickoffs, punts,
+  turnovers, true situational clock management, special teams, penalties, formations, individual
+  attributes and actual lineup snaps). The existing power-based score model
+  currently conditions the timeline; eventual play-driven outcomes need
+  fresh balance testing. Do not create a separate watch-mode simulator.
+- Build Watch Game as a consumer of generateGame, reduceGameEvents and
+  gameFrame. Separate preview/playback from the one-time dynasty commit so
+  pausing, skipping or reloading cannot replay recruiting or standings.
+- Add clickable historical box scores, player pages, conference leaders,
+  school records, career totals, award comparison and performance-driven
+  morale/development. Track stable player IDs through roster changes.
+- Calibrate statistical distributions over multiple seeds and schools; test
+  saved/reloaded seasons, roster injuries and ten-season performance.
 
 FEATURE ROADMAP (RECOMMENDED ORDER)
 
@@ -65,7 +75,8 @@ FEATURE ROADMAP (RECOMMENDED ORDER)
    actual offers, recruiting windows, NIL commitments and real player
    movement. Test an actively recruiting portal policy over multiple seasons.
 
-7. Watch games and performance-driven management [PLANNED]
+7. Watch games and performance-driven management [PARTIAL]
+   Existing: one deterministic timeline, score reducer and replay cursor.
    Add a drive-by-drive or play-by-play view with live clock and score, based
    on the same game simulation that produces results and statistics.
    Feed actual performances into recaps, development, morale, recruiting

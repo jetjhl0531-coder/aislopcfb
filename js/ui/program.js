@@ -9,6 +9,7 @@
         if (tab === 'Programs') return programsPage();
         if (tab === 'Schedule') return schedulePage();
         if (tab === 'Scoreboard') return scoreboardPage();
+        if (tab === 'Statistics') return statisticsPage();
         if (tab === 'Development') return developmentPage();
         if (tab === 'Depth chart') {
           const nav='<p>'+sel('depthView',['Current','Next season'],'Depth chart')+sel('depthStyle',['Field','List'],'Layout')+'</p>';

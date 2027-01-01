@@ -47,6 +47,7 @@ js/
   systems/
     dynasty.js                      Career and season lifecycle
     simulation.js                   Game outcomes, weekly simulation, injuries
+    game-engine.js                  Play timeline, replay frames and stat reduction
     scheduling.js                   League schedule and schedule validation
     standings.js                    Polls, tiebreakers, conference winners
     playoffs.js                     Playoff selection and bracket
@@ -64,6 +65,7 @@ js/
     recruiting.js                   Recruiting and class ranking views
     rosters.js                      Roster, player and locker room views
     league.js                       Schedule, scoreboard, poll, playoff views
+    statistics.js                   Latest box score and current-season leaders
     career.js                       Staff, portal, trophies, conference history
 data/
   catalog.js                        Schools, coaches, conferences, rivalries
@@ -548,7 +550,7 @@ import buttons to move one.
 
 ## Roadmap
 
-Planned ideas, such as watchable games, player and team statistics, training
+Planned ideas, such as interactive live game watching, career statistics, training
 focuses, a dynasty yearbook, and real coordinators for each school, are tracked
 in [`FUTURE_CHANGES.txt`](FUTURE_CHANGES.txt). Historical implementation notes,
 prior roadmaps and balance diagnostics are preserved in
@@ -606,3 +608,31 @@ All features use the existing static browser application and optional
 save fields. Previous saves remain supported; missing historical data is
 not fabricated. Watchlists and class-rank snapshots reset each season,
 while annual program ratings persist for the dynasty.
+
+
+### Game statistics and future live watching
+
+The regular-season and playoff simulation now routes every matchup through
+`js/systems/game-engine.js`. The existing team-power model still chooses
+the final score; the deterministic versioned engine creates the chronological
+possessions and plays that realize it. Rare four- and five-point totals are
+normalized to three and six. Both fast simulation and future viewing can use
+the same `generateGame`, `reduceGameEvents` and `gameFrame` APIs.
+
+League → Statistics and Season review → Statistics show national/player
+leaders, team averages, and the managed team's latest box score. Passing and
+receiving totals, touchdowns, interceptions, sacks, tackles, field goals and
+punts come from actual timeline events. Only healthy eligible players receive
+individual credit; an empty unit leaves team production unattributed. GP
+counts appearances in recorded statistical events, not full lineup snaps.
+
+The compact save retains current-season team/player totals, recorded game
+scores and the latest managed play timeline. Other games are reduced and
+discarded; career statistics and older individual game box scores are not yet
+archived. Older saves start recording from their next game without inventing
+prior statistics. Each half has 8–14 possessions (typically 11), alternating
+teams with the opening kickoff recipient reversed after halftime. Play-count
+and play-type-weighted time varies drive duration and allows drives to cross
+quarter boundaries, while staying within each half. The latest box score
+shows each team’s possession count. Possession starts and conversions are
+simplified; an interactive watch UI and play-calling are future features.

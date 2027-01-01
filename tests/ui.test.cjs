@@ -4,7 +4,7 @@ const {fresh}=require('./helpers.cjs');
 
 test('every in-season navigation tab renders nonempty HTML without undefined values', async () => {
   const {run,app}=await fresh();
-  const tabs=['Overview','Recruiting','Class rankings','Locker room','Relationships','Depth chart','Roster','League rosters','Programs','Standings','Schedule','Scoreboard','Development','Playoff','Staff','Trophies','News'];
+  const tabs=['Overview','Recruiting','Class rankings','Locker room','Relationships','Depth chart','Roster','League rosters','Programs','Standings','Schedule','Scoreboard','Statistics','Development','Playoff','Staff','Trophies','News'];
   for(const tab of tabs){
     run(`openTab(${JSON.stringify(tab)})`);
     assert.equal(run('tab'),tab);

@@ -165,7 +165,7 @@
             !optional(g.conferenceHistory,v=>listOf(v,entry=>isRecord(entry)&&isInt(entry.year,1,g.year)&&
               isFlag(entry.legacy)&&isRecord(entry.winners)&&Object.entries(entry.winners).every(([c,n])=>
               c!=='Independent'&&isTeam(n)&&CONF[n]===c))) ||
-            !scheduleValid(g) || !optional(g.seasonGoal, (v) => isInt(v,2,11)) ||
+            !optional(g.gameStats,v=>validSeasonStats(v,g.year)) || !scheduleValid(g) || !optional(g.seasonGoal, (v) => isInt(v,2,11)) ||
             !optional(g.missedGoals, (v) => isInt(v,0)) ||
             !textList(g.hist) || !textList(g.log) ||
             !listOf(g.news, (x) => isRecord(x) && week(x.w) && isText(x.t) && isText(x.tag)) ||
