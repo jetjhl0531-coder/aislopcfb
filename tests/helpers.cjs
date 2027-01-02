@@ -47,6 +47,59 @@ async function fresh(team = 'Ohio State', seed = 123456789, options={}) {
   return g;
 }
 
+// Reuse only pristine, seeded opening states within a test worker. Every
+// consumer still has its own VM, storage, RNG and mutable objects. Real start()
+// remains available via fresh() (and is executed on every cache miss).
+// Keep the cache bounded; never cache caller-provided data or offline simulations.
+const openingFixtures = new Map();
+async function fixture(team = 'Ohio State', seed = 123456789, {headless=false}={}) {
+  const key = JSON.stringify([team, seed, headless]);
+  let state = openingFixtures.get(key);
+  if (!state) {
+    const g = await fresh(team, seed, {headless});
+    state = g.run('JSON.stringify({G,F,playerSerial,testSeed})');
+    openingFixtures.set(key, state);
+    if (openingFixtures.size > 4) openingFixtures.delete(openingFixtures.keys().next().value);
+    return g;
+  }
+  const g = await game({}, {seed,headless});
+  // Parse inside the new realm, not in Node. Restore the managed roster alias
+  // (JSON duplicates it), and rebuild the saved roster cache and rendered UI.
+  g.context.__openingFixture = state;
+  try {
+    g.run(`(() => {
+      const opening = JSON.parse(__openingFixture);
+      G = opening.G; F = opening.F; playerSerial = opening.playerSerial;
+      G.players = G.rosters[school().n];
+      SCHOOLS.forEach((x,i) => x.coach = ORIG[i]);
+      scr = 'game'; tab = 'Overview';
+      testSeed = opening.testSeed;
+      save(); render();
+      testSeed = opening.testSeed;
+    })()`);
+  } finally {
+    delete g.context.__openingFixture;
+  }
+  return g;
+}
+
+function assertCalendars(run, count) {
+  const assert = require('node:assert/strict');
+  for(let i=0;i<count;i++) {
+    run('G.leagueSchedule=makeSchedule(); G.sched=G.leagueSchedule.map(w=>w.find(p=>p.includes(school().n)).find(n=>n!==school().n));');
+    assert.equal(run('scheduleValid(G)'),true);
+    assert.equal(run(`SCHOOLS.every(t=>{
+      const games=G.leagueSchedule.flat().filter(p=>p.includes(t.n));
+      const confGames=games.filter(p=>conferenceGame(...p));
+      const home=confGames.filter(p=>p[0]===t.n).length;
+      const count=confGames.length, target=CONF_GAMES[CONF[t.n]];
+      return (CONF[t.n]==='ACC' ? count===8||count===9 : count===target)
+        && Math.abs(2*home-count)<=1
+        && (!RIV[t.n]||games.some(p=>p.includes(RIV[t.n])));
+    })`),true,'calendar '+(i+1));
+  }
+}
+
 function completeSeason(run, { recruit = false } = {}) {
   for (let guard=0; !run('G.done') && guard<25; guard++) {
     run(`if (G.event) {
@@ -65,4 +118,4 @@ function completeSeason(run, { recruit = false } = {}) {
   }
 }
 
-module.exports = { game, fresh, completeSeason, root, html, scriptPaths };
+module.exports = { game, fresh, fixture, assertCalendars, completeSeason, root, html, scriptPaths };

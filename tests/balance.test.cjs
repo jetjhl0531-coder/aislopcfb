@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { game, fresh, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
+const { game, fresh, fixture, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
 
 test('CPU power and win odds respond to actual roster quality and injuries, not prestige alone', async () => {
   const { run } = await game();
@@ -79,20 +79,20 @@ test('recruiting strength reflects signing-day class and playoff outcomes, and m
 
 
 test('equal strength gives even neutral odds and a positive home-field edge', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   assert.equal(run('winChance(school(),school())'),.5);
   assert.ok(run('winChance(school(),school(),3)>.5&&winChance(school(),school(),-3)<.5'));
 });
 
 test('seeded outcome sampling approximates modeled odds without eliminating upsets', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('var strong=school(),weak=schoolByName("Kent State"); var p=winChance(strong,weak), wins=0; for(let i=0;i<2000;i++)wins+=Number(beat(strong,weak))');
   assert.ok(run('p>.5&&p<1'));
   assert.ok(run('wins>1000&&wins<2000&&Math.abs(wins/2000-p)<.05'));
 });
 
 test('weak and strong programs start with different roster strength and plausible goals', async () => {
-  const {run}=await fresh('Kent State');
+  const {run}=await fixture('Kent State');
   assert.ok(run('teamPower(schoolByName("Ohio State"))>teamPower(school())'));
   assert.ok(run('Number.isInteger(goal())&&goal()>=2&&goal()<=11'));
 });
@@ -105,7 +105,7 @@ test('weighted recruiting sampler rejects invalid weights and never picks zero-w
 });
 
 test('player and staff ratings and win probabilities remain finite league-wide', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   assert.ok(run('SCHOOLS.every(t=>Number.isFinite(teamPower(t))&&teamPower(t)>=0&&teamPower(t)<=100&&Object.values(ratings(t.coach)).every(r=>r>=0&&r<=100))'));
   assert.ok(run('SCHOOLS.every(t=>winChance(school(),t)>0&&winChance(school(),t)<1)'));
 });
@@ -130,7 +130,7 @@ test('initial recruiting strength is quality and prestige based for every school
 });
 
 test('managed and CPU power match with identical roster, coach, default staff and neutral trust', async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run(`var a=school(), b=schoolByName('Iowa');
     b.coach=G.coach;G.rosters[b.n]=G.players.map(p=>({...p}));
     G.trust=70;G.staff={};G.coordinatorStaff[b.n]={};
@@ -143,7 +143,7 @@ test('managed and CPU power match with identical roster, coach, default staff an
 });
 
 test('healthy depth affects power separately from starters and injury loss is measurable',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run(`var team=school(), group=G.players.filter(p=>p.pos==='QB');
     group.forEach((p,i)=>{p.ovr=i===0?90:55;p.out=0;});
     var shallow=teamPowerBreakdown(team);

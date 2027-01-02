@@ -189,7 +189,7 @@ Georgia State|Hue Jackson|Cam Clark / John Haneline
 Georgia Tech|Cris Reisert|Jordan Hankins
 Hawaii|A. J. Smith|Dennis Thurman
 Houston|Shawn Bell|Austin Armstrong
-Illinois|Barry Lunney Jr.|
+Illinois|Barry Lunney Jr.|Roger Cooper
 Indiana|Mike Shanahan|Bryant Haines
 Iowa|Tim Lester|Phil Parker
 Iowa State|Tyler Roehl|Jesse Bobbit
@@ -336,7 +336,7 @@ Wyoming|Christian Taylor|Aaron Bohl`
       const ROLE = {
         OC: 'Offensive coordinator',
         DC: 'Defensive coordinator',
-        REC: 'Lead recruiter',
+        REC: 'Recruiting coordinator',
       };
       const RIV = Object.fromEntries(
         'Alabama:Auburn,Georgia:Florida,Ohio State:Michigan,Oregon:Washington,Texas:Oklahoma,Notre Dame:USC,Indiana:Purdue,Miami:Florida State,LSU:Ole Miss,Texas A&M:Arkansas,Tennessee:Vanderbilt,Clemson:South Carolina,BYU:Utah,Penn State:Pittsburgh,Virginia Tech:Virginia,NC State:North Carolina,California:Stanford,Iowa:Iowa State,Kansas:Kansas State,Minnesota:Wisconsin,Michigan State:Northwestern,Army:Navy,TCU:Baylor,Cincinnati:Miami (OH),Mississippi State:Missouri,Arizona:Arizona State,Colorado:Colorado State,Louisville:Kentucky,Toledo:Bowling Green'

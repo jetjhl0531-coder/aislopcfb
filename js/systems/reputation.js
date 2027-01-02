@@ -22,7 +22,7 @@
         const rec=G?.coachProfiles ? COORDINATOR_ROLES.map(role=>{
           const n=staffFor(team)?.[role]?.n;return n?(G.coachProfiles[n]?.rec??70):65;
         }) : [70,70];
-        return (prestige(team)+recruitingStrength(team))/2+Math.max(-1.5,Math.min(1.5,((rec[0]+rec[1])/2-70)*.06));
+        return (prestige(team)+recruitingStrength(team))/2+Math.max(-1.5,Math.min(1.5,((rec[0]+rec[1])/2-70)*.035+((G?.staff&&G.coachProfiles?staffFor(team)?.REC?.r??65:70)-70)*.065));
       };
       const recruitingStrengthLabel = (team) => {
         const delta = G?.recruitStrengthChanges?.[team.n] || 0;

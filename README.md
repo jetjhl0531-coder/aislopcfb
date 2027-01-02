@@ -118,6 +118,11 @@ report timings rather than enforcing hardware-dependent speed thresholds.
 The UI tests exercise generated markup and navigation functions, not a real
 browser layout; test mobile layout and browser interaction separately.
 
+Routine tests reuse isolated seeded opening fixtures, preserving player IDs,
+random-number state and normal save/render paths. Fresh generation, startup,
+save validation and offline simulation still use the real initialization path.
+Routine scheduling tests check five generated calendars; the extended dynasty
+suite checks twenty. The full suite includes all original regression checks.
 Run a specific group, e.g. `node --test tests/recruiting.test.cjs`.
 GitHub Actions runs the complete suite on pushes and pull requests using Node 24.
 The workflow does not deploy the game or change its existing GitHub Pages setup.

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { game, fresh, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
+const { game, fresh, fixture, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
 
 test('playoff auto bids select conference champions, not higher-ranked G6 runners-up or independents', async () => {
   const { run } = await game();
@@ -58,7 +58,7 @@ test('conference standings award automatic bids without extra games and simulati
 });
 
 test('first-round pairings include precisely seeds 9 through 24 and eight byes', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('initBracket()');
   assert.ok(run('G.bracket.seeds.length===24&&new Set(G.bracket.seeds).size===24'));
   assert.ok(run('G.bracket.r1.every((p,i)=>p[0]===G.bracket.seeds[23-i]&&p[1]===G.bracket.seeds[8+i])'));
@@ -66,7 +66,7 @@ test('first-round pairings include precisely seeds 9 through 24 and eight byes',
 });
 
 test('playoff advances exactly one winner per matchup until one champion remains', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('initBracket(); while(G.bracket.round<6)advanceBracket()');
   assert.equal(run('G.postseason.length'),23);
   assert.ok(run('[8,8,4,2,1].every((n,i)=>G.postseason.filter(r=>r[0]===i+1).length===n)'));
@@ -76,7 +76,7 @@ test('playoff advances exactly one winner per matchup until one champion remains
 });
 
 test('managed playoff score is recorded in correct home/away ordering', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('initBracket(); var other=SCHOOLS.find(t=>t.n!==school().n).n; G.bracket.round=5; G.bracket.r5=[[other,school().n]]; var played;for(let salt=0;!played||played.scores[0]<played.scores[1];salt++)played=buildGame("playoff",5,school().n,other,0,null,salt);recordGame(played,true);advanceBracket(played)');
   assert.equal(run('G.bracket.champ'),run('school().n'));
   assert.equal(run('G.postseason[0].slice(3).join()'),run('played.scores.slice().reverse().join()'));
@@ -84,7 +84,7 @@ test('managed playoff score is recorded in correct home/away ordering', async ()
 });
 
 test('named playoff rounds appear in the scoreboard, schedule, game preview and box score', async () => {
-  const {run,app}=await fresh();
+  const {run,app}=await fixture();
   const names=['First Round','Second Round','Quarterfinals','Semifinals','National Championship'];
   assert.deepEqual(JSON.parse(run('JSON.stringify(PLAYOFF_ROUND_NAMES)')),names);
   run('initBracket();var opponent=SCHOOLS.find(t=>t.n!==school().n).n;G.week=13;G.bracket.r1=[[school().n,opponent]];G.postseason=[]');
@@ -103,7 +103,7 @@ test('named playoff rounds appear in the scoreboard, schedule, game preview and 
 });
 
 test('watched playoff matchup advances the bracket exactly once with the displayed score',async()=>{
-  const {run,app}=await fresh('Ohio State',123456789);
+  const {run,app}=await fixture('Ohio State',123456789);
   await run('simulateGames("regular")');
   assert.equal(run('G.done'),false);
   run('if(G.event)choose(0);var round=G.bracket.round;var count=G.postseason.length;watchStart()');

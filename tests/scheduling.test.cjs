@@ -1,23 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { game, fresh, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
+const { game, fresh, assertCalendars, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
 
 test('every school has 12 distinct games, protected rivalry, and correct conference/home balance across calendars', async () => {
   const { run } = await game();
   run('start(0)');
-  for(let i=0;i<20;i++) {
-    run('G.leagueSchedule=makeSchedule(); G.sched=G.leagueSchedule.map(w=>w.find(p=>p.includes(school().n)).find(n=>n!==school().n));');
-    assert.equal(run('scheduleValid(G)'),true);
-    assert.equal(run(`SCHOOLS.every(t=>{
-      const games=G.leagueSchedule.flat().filter(p=>p.includes(t.n));
-      const confGames=games.filter(p=>conferenceGame(...p));
-      const home=confGames.filter(p=>p[0]===t.n).length;
-      const count=confGames.length, target=CONF_GAMES[CONF[t.n]];
-      return (CONF[t.n]==='ACC' ? count===8||count===9 : count===target)
-        && Math.abs(2*home-count)<=1
-        && (!RIV[t.n]||games.some(p=>p.includes(RIV[t.n])));
-    })`),true);
-  }
+  assertCalendars(run,5);
 });
 test('league results and conference standings match each scheduled game exactly', async () => {
   const { run } = await game();

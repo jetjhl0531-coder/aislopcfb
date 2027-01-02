@@ -11,12 +11,14 @@
       };
       const ratings = c => { const p=G?.coachProfiles?.[c];return p?{rec:p.rec,dev:p.dev,game:p.game}:rawCoachRatings(c); };
       const COORDINATOR_ROLES = ['OC','DC'];
+      const STAFF_ROLES = [...COORDINATOR_ROLES,'REC'];
+      const staffGrade = (profile,role) => role==='REC'?profile.rec:profile.game;
       const proxyCoordinatorRating = coach => Math.max(55,Math.min(90,70+(coach.game-70)*.5));
       const staffFor = team => team.n===school().n ? G.staff : (G.coordinatorStaff?.[team.n] || {});
       const headName = team => team.n===school().n ? G.coach : team.coach;
       const coordinatorName = (team,role) => {
         const c=staffFor(team)?.[role];
-        return c ? [c.n,...(c.co||[])].join(' / ') : 'Vacant / unconfirmed';
+        return c ? [c.n,...(c.co||[])].join(' / ')+(c.acting?' (acting in game)':'') : 'Vacant / unconfirmed';
       };
       const coachHash = name => [...name].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
       const staffBound = n => Math.max(55,Math.min(99,Math.round(n)));
@@ -52,7 +54,7 @@
       function openingStaff(team) {
         return Object.fromEntries(COORDINATOR_ROLES.flatMap(role=>{
           const [n,...co]=STARTING_COORDINATORS[team.n][role];
-          return n ? [[role,{n,co,r:ratings(n).game,c:0,inherited:true}]] : [];
+          return n ? [[role,{n,co,r:ratings(n).game,c:0,inherited:true,...(team.n==='Illinois'&&role==='DC'&&n==='Roger Cooper'?{acting:true}:{})}]] : [];
         }));
       }
       // Preserve paid hires and vacancies from old games; upgrade inherited
@@ -60,6 +62,7 @@
       function seedCoordinatorStaff(newDynasty=false) {
         const migrating=!G.coachProfiles;
         seedCoachProfiles();
+        G.coachProfiles['Roger Cooper'] ||= assistantProfile('Roger Cooper','DC',77);
         if(!G.coordinatorStaff){
           G.coordinatorStaff=Object.fromEntries(SCHOOLS.filter(t=>t.n!==school().n).map(t=>[t.n,openingStaff(t)]));
           if(newDynasty)G.staff=openingStaff(school());
@@ -83,16 +86,69 @@
             assigned.add(headName(team));
           }
         }
+        seedRecruitingStaff();
+      }
+      // Opening recruiting coordinators are explicitly simulated identities,
+      // not purported real-life appointments. Seed without consuming dynasty RNG.
+      function seedRecruitingStaff(){
+        if(G.recruitingStaffVersion===1){
+          for(const team of SCHOOLS){
+            const c=staffFor(team).REC;
+            if(c&&!G.coachProfiles[c.n])G.coachProfiles[c.n]={...assistantProfile(c.n,'REC',team.p,c.r),rec:c.r};
+          }
+          return;
+        }
+        const jobs=coachEmployment();
+        for(const entry of POOL.REC.split(',')){
+          const [name,r]=entry.split(':');
+          if(!G.coachProfiles[name]){
+            const profile=assistantProfile(name,'REC',65,+r);
+            G.coachProfiles[name]={...profile,rec:+r};
+          }
+        }
+        // Add a national pool (one per school plus available replacements).
+        const names=[];
+        for(let i=0;i<SCHOOLS.length+60;i++){
+          const first=FIRST[(i*7+3)%FIRST.length],last=LAST[(i*11+7)%LAST.length];
+          let name=first+' '+last;
+          for(let suffix=2;Object.hasOwn(G.coachProfiles,name)||jobs.has(name);suffix++)name=first+' '+last+' '+suffix;
+          const team=SCHOOLS[i],anchor=team?.p??(50+i%25),h=coachHash(name);
+          const rec=staffBound(69+(anchor-70)*.30+(h%13)-6);
+          G.coachProfiles[name]={role:'REC',game:staffBound(rec-8),dev:staffBound(rec-4),rec,fictional:true};
+          names.push(name);
+        }
+        for(const [i,team] of SCHOOLS.entries()){
+          const staff=staffFor(team);
+          if(staff.REC){
+            const c=staff.REC;
+            // Keep a previous custom hire's exact recruiting rating.
+            G.coachProfiles[c.n] ||= {...assistantProfile(c.n,'REC',team.p,c.r),rec:c.r};
+            if(G.coachProfiles[c.n].role==='REC')G.coachProfiles[c.n].rec=c.r;
+          }else{
+            const name=names[i];
+            staff.REC={n:name,r:G.coachProfiles[name].rec,c:0,inherited:true};
+          }
+        }
+        // Repair only a pre-game opening Illinois save; don't undo later hires
+        // or intentionally empty positions in an established career.
+        if(G.year===2027&&G.week===1&&!G.done&&!(G.coachingHistory||[]).length&&spent()===0){
+          const team=schoolByName('Illinois'),staff=staffFor(team);
+          for(const [role,entry] of Object.entries(openingStaff(team))){
+            const employed=coachEmployment().get(entry.n);
+            if(!staff[role]&&!employed)staff[role]=entry;
+          }
+        }
+        G.recruitingStaffVersion=1;
       }
       function removeCoordinator(name,cpuOnly=false) {
         for(const team of SCHOOLS){
           if(cpuOnly&&team.n===school().n)continue;
           const staff=staffFor(team);
           if(!staff)continue;
-          for(const role of COORDINATOR_ROLES){
+          for(const role of STAFF_ROLES){
             const c=staff[role];if(!c)continue;
             if(c.n===name){
-              if(c.co?.length){const [n,...co]=c.co;staff[role]={...c,n,co,r:ratings(n).game,c:0,inherited:true};}
+              if(c.co?.length){const [n,...co]=c.co;staff[role]={...c,n,co,r:staffGrade(ratings(n),role),c:0,inherited:true};}
               else delete staff[role];
             }else if(c.co?.includes(name))c.co=c.co.filter(n=>n!==name);
           }
@@ -103,32 +159,32 @@
         const jobs=new Map();
         for(const team of SCHOOLS){
           jobs.set(headName(team),{team,role:'HC'});
-          for(const role of COORDINATOR_ROLES){
+          for(const role of STAFF_ROLES){
             const c=staffFor(team)?.[role];if(!c)continue;
             for(const n of [c.n,...(c.co||[])])if(!jobs.has(n))jobs.set(n,{team,role});
           }
         }
-        if(G.staff?.REC)jobs.set(G.staff.REC.n,{team:school(),role:'REC'});
         return jobs;
       }
       const budget = () => +(prestige(school())/9).toFixed(1),
         spent = () => Object.values(G.staff).reduce((a,x)=>a+x.c,0),
-        boost = (k,base,div) => G.staff[k]?Math.round((G.staff[k].r-base)/div):0;
+        boost = (k,base,div) => G.staff[k]?Math.max(-2,Math.min(3,Math.round((G.staff[k].r-base)/div))):0;
       const price = r => +Math.max(.1,(r-55)/10).toFixed(1);
       function coordinatorCandidates(team,role,{human=false,freeOnly=false,moved=new Set()}={}){
         const jobs=coachEmployment(),current=staffFor(team)?.[role];
         return Object.entries(G.coachProfiles).filter(([name,p])=>{
           const job=jobs.get(name);
-          if(p.role!==role||moved.has(name)||job?.team===team||job?.role==='HC'||job?.role==='REC')return false;
+          if(p.role!==role||moved.has(name)||job?.team===team||job?.role==='HC')return false;
           if(!job)return true;
           if(freeOnly||job.role!==role)return false;
-          return human || (prestige(team)>=prestige(job.team)+8 && p.game>=(current?.r||55)+3);
+          return human ? prestige(team)>=prestige(job.team)-15 : (prestige(team)>=prestige(job.team)+8 && staffGrade(p,role)>=(current?.r||55)+3);
         }).map(([name,p])=>{
           const job=jobs.get(name),gap=job?Math.max(0,prestige(job.team)-prestige(team)):0;
           // Available/attainable candidates first; higher prestige can poach
           // great assistants, but a small school is not assigned elite talent.
-          return {name,r:p.game,from:job?.team.n||'Available',fictional:!!p.fictional,
-            score:p.game-gap*.65-Math.max(0,p.game-(prestige(team)+15))*1.2-(job?2:0)};
+          const grade=staffGrade(p,role);
+          return {name,r:grade,from:job?.team.n||'Available',fictional:!!p.fictional,
+            score:grade-gap*.65-Math.max(0,grade-(prestige(team)+15))*1.2-(job?2:0)};
         }).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
       }
       function recordCoachMoves(moves){
@@ -137,13 +193,13 @@
       }
       function hireStaff(k,n,r) {
         if(!Object.hasOwn(POOL,k))return;
-        if(COORDINATOR_ROLES.includes(k))r=G.coachProfiles[n]?.game??r;
+        if(G.coachProfiles[n])r=staffGrade(G.coachProfiles[n],k);
         if(!Number.isInteger(r)||r<35||r>99||spent()-(G.staff[k]?.c||0)+price(r)>budget())return;
         const job=coachEmployment().get(n);
-        if(job?.role==='HC'||job?.role==='REC')return;
-        if(COORDINATOR_ROLES.includes(k)){
+        if(job?.team===school()||job?.role==='HC'||(job&&job.role!==k)||(job&&job.team!==school()&&prestige(school())<prestige(job.team)-15))return;
+        if(STAFF_ROLES.includes(k)){
           if(G.coachProfiles[n]&&G.coachProfiles[n].role!==k)return;
-          G.coachProfiles[n]||=assistantProfile(n,k,school().p,r);
+          G.coachProfiles[n]||={...assistantProfile(n,k,school().p,r),...(k==='REC'?{rec:r}:{})};
         }
         removeCoordinator(n);
         G.staff[k]={n,r,c:price(r)};
@@ -156,7 +212,7 @@
         const jobs=coachEmployment();
         return Object.entries(G.coachProfiles).filter(([name,p])=>{
           const job=jobs.get(name);
-          if(moved.has(name)||name===headName(team)||job?.role==='REC'||(!includeManaged&&job?.team===school()))return false;
+          if(moved.has(name)||name===headName(team)||p.role==='REC'||job?.role==='REC'||(!includeManaged&&job?.team===school()))return false;
           if(freeOnly&&job)return false;
           if(job?.role==='HC')return job.team!==school()&&job.team!==team&&prestige(job.team)<=prestige(team)-5&&(G.std[job.team.n]?.[2]||0)>=7;
           if(job&&job.team!==team&&prestige(job.team)>prestige(team)+18)return false;
@@ -205,15 +261,31 @@
           }
         }
       }
+      function recruitingStaffResults(){
+        const classes=new Map(classTable(true).map(row=>[row.x.n,row]));
+        const expected=SCHOOLS.slice().sort((a,b)=>recruitingStrength(b)-recruitingStrength(a)||a.n.localeCompare(b.n));
+        return new Map(expected.map((team,i)=>[team.n,i+1-(classes.get(team.n)?.rank??SCHOOLS.length)]));
+      }
+      function updateRecruitingStaffRatings(){
+        const results=recruitingStaffResults();
+        for(const team of SCHOOLS){
+          const c=staffFor(team).REC,p=c&&G.coachProfiles[c.n];
+          if(!p)continue;
+          const delta=results.get(team.n);
+          p.rec=staffBound(p.rec+(delta>=25?1:delta<=-25?-1:0));c.r=p.rec;
+        }
+      }
       function coordinatorCarousel(moved,out){
-        const teams=SCHOOLS.filter(t=>t.n!==school().n).sort((a,b)=>prestige(b)-prestige(a));
-        for(const team of teams)for(const role of COORDINATOR_ROLES){
+        const teams=SCHOOLS.filter(t=>t.n!==school().n).sort((a,b)=>prestige(b)-prestige(a)),recResults=G.done?recruitingStaffResults():null;
+        for(const team of teams)for(const role of STAFF_ROLES){
           const current=staffFor(team)[role],wins=G.std[team.n]?.[2]||0;
-          if(current&&wins<=4&&!moved.has(current.n)&&Math.random()<.24){
+          const poor=role==='REC'?recResults?.get(team.n)<=-30:wins<=4,
+            under=role==='REC'?recResults?.get(team.n)<=-15:wins<=6;
+          if(current&&poor&&!moved.has(current.n)&&Math.random()<.24){
             if(current.n!==headName(team)){delete staffFor(team)[role];out.push(team.n+' parts ways with '+current.n+' ('+role+').');}
           }
           const incumbent=staffFor(team)[role];
-          if(incumbent&&!(wins<=6&&Math.random()<.14))continue;
+          if(incumbent&&!(under&&Math.random()<.14))continue;
           const candidates=coordinatorCandidates(team,role,{moved});
           const eligible=candidates.filter(c=>!incumbent||c.r>=incumbent.r+5);
           const hire=eligible.slice(0,3)[Math.floor(Math.random()*Math.min(3,eligible.length))];
@@ -225,7 +297,7 @@
         }
         // Repair vacancies created when a coach is poached after a team was
         // visited; only available coaches here prevents endless poaching chains.
-        for(const team of teams)for(const role of COORDINATOR_ROLES)if(!staffFor(team)[role]){
+        for(const team of teams)for(const role of STAFF_ROLES)if(!staffFor(team)[role]){
           const hire=coordinatorCandidates(team,role,{freeOnly:true,moved})[0];
           if(!hire)continue;
           staffFor(team)[role]={n:hire.name,r:hire.r,c:0,inherited:true};moved.add(hire.name);
@@ -235,6 +307,7 @@
       function carousel(){
         const out=[],moved=new Set();
         updateCoordinatorRatings();
+        if(G.done)updateRecruitingStaffRatings();
         const fired=shuffle(SCHOOLS.filter(t=>t.n!==school().n&&prestige(t)>=58&&G.std[t.n][2]<=4)).slice(0,8);
         for(const team of fired){
           const old=headName(team),options=headCandidates(team,{moved,includeManaged:true}).slice(0,5);
@@ -248,7 +321,7 @@
       }
       function takeJob(n) {
         G.hc[G.s] = G.coach;
-        G.coordinatorStaff[school().n]=Object.fromEntries(COORDINATOR_ROLES.filter(k=>G.staff[k]).map(k=>[k,G.staff[k]]));
+        G.coordinatorStaff[school().n]=Object.fromEntries(STAFF_ROLES.filter(k=>G.staff[k]).map(k=>[k,{...G.staff[k],c:0,inherited:true}]));
         G.s = SCHOOLS.findIndex((x) => x.n === n);
         G.coach = school().coach;
         Object.assign(G, {

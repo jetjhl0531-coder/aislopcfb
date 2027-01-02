@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { game, fresh, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
+const { game, fresh, assertCalendars, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
 
 test('changing prestige and roster strength survive multiple complete seasons', async () => {
   const { run } = await game();
@@ -73,4 +73,10 @@ test('ten-season actively recruiting dynasty preserves signings, records, eligib
     }
   }
   t.diagnostic(`Ten seasons: ${Math.round((performance.now()-started)/1000)}s; ${totalSignees} total signees; largest save: ${maxBytes} bytes`);
+});
+
+test('extended scheduling stress: 20 calendars retain conference, rivalry and home balance', async () => {
+  const {run}=await game();
+  run('start(0)');
+  assertCalendars(run,20);
 });

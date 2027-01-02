@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { game, fresh, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
+const { game, fresh, fixture, completeSeason, root, html, scriptPaths } = require('./helpers.cjs');
 
 test('recruiting needs reflect commitments and projected returners, roster sorting and development persist',async()=>{
   const {run}=await game();
@@ -18,7 +18,7 @@ test('recruiting needs reflect commitments and projected returners, roster sorti
 });
 
 test('generated recruits are nationally ranked, valid and sorted by rating', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   assert.ok(run('G.rec.length>=3000&&G.rec.length<=MAX_RECRUIT_POOL'));
   assert.equal(run('G.rec.length'),run('recruitPoolSize()'));
   assert.ok(run('G.rec.filter(r=>r.stars===4).length>=STAR_COUNTS.four[0]&&G.rec.filter(r=>r.stars===4).length<=STAR_COUNTS.four[1]'));
@@ -29,7 +29,7 @@ test('generated recruits are nationally ranked, valid and sorted by rating', asy
 });
 
 test('national pool scales with class vacancy demand and stays within save limits',async()=>{
-  const {run}=await fresh('Illinois',987654321);
+  const {run}=await fixture('Illinois',987654321);
   assert.equal(run('recruitPoolSize(0)'),3000);
   assert.equal(run('recruitPoolSize(2944)'),3533);
   assert.equal(run('recruitPoolSize(3450)'),4140);
@@ -43,7 +43,7 @@ test('national pool scales with class vacancy demand and stays within save limit
 });
 
 test('national prospect positions follow exact demand-weighted quotas without stale commitments', async () => {
-  const {run}=await fresh('Illinois',987654321);
+  const {run}=await fixture('Illinois',987654321);
   assert.ok(run(`(()=>{
     const quotas=recruitPositionQuotas(G.rec.length);
     return POS.every(pos=>G.rec.filter(r=>r.pos===pos).length===quotas[pos])
@@ -66,7 +66,7 @@ test('national prospect positions follow exact demand-weighted quotas without st
 });
 
 test('CPU weekly eligibility uses actual returners and already committed positions', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run(`var cpu=SCHOOLS.find(t=>t.n!==school().n).n;
     var prospect=G.rec.find(r=>r.pos==='QB'); prospect.rv=cpu;
     G.rosters[cpu].filter(p=>p.pos==='QB').forEach(p=>{p.age=18;p.seasonsUsed=0;p.m=80});`);
@@ -81,7 +81,7 @@ test('CPU weekly eligibility uses actual returners and already committed positio
 });
 
 test('automatic board filling is capped, excludes uninterested recruits and is idempotent', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('autoBoard(); autoBoard()');
   assert.equal(run('boardCount()'),40);
   assert.ok(run('G.rec.filter(r=>r.t).every(r=>!r.ni&&!r.st)'));
@@ -92,7 +92,7 @@ test('automatic board filling is capped, excludes uninterested recruits and is i
 });
 
 test('legacy overfull boards are trimmed to the highest-priority 40', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('G.rec.slice(0,55).forEach(r=>r.t=1)');
   assert.equal(run('trimOverfullBoard()'),15);
   assert.equal(run('boardCount()'),40);
@@ -100,7 +100,7 @@ test('legacy overfull boards are trimmed to the highest-priority 40', async () =
 });
 
 test('scholarship offers respect the 40-offer season cap', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('G.rec.slice(0,40).forEach(r=>r.of=1); G.rec[40].ni=0; G.rec[40].of=0; act(40,"offer",true)');
   assert.equal(run('G.rec.filter(r=>r.of).length'),40);
   assert.equal(run('G.rec[40].of'),0);
@@ -108,7 +108,7 @@ test('scholarship offers respect the 40-offer season cap', async () => {
 });
 
 test('NIL offer charges the exact amount once and rejects unaffordable offers', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('var a=G.rec[0]; a.ni=0; a.paid=false; G.nil=a.ask-.1; act(0,"nil",true);');
   assert.equal(run('a.paid'),false);
   assert.equal(run('G.ap'),20);
@@ -119,7 +119,7 @@ test('NIL offer charges the exact amount once and rejects unaffordable offers', 
 });
 
 test('insufficient actions and committed recruits cannot consume recruiting budget', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('G.rec[0].ni=0; G.ap=1; act(0,"campus",true)');
   assert.equal(run('G.ap'),1);
   run('commitRecruit(G.rec[0],school().n); act(0,"call",true)');
@@ -127,13 +127,13 @@ test('insufficient actions and committed recruits cannot consume recruiting budg
 });
 
 test('auto planning honors its action budget and the board and offer caps', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('autoBoard(); autoPlan(7)');
   assert.ok(run('G.ap>=13&&G.ap<20&&G.nil>=0&&boardCount()<=40&&G.rec.filter(r=>r.of).length<=40'));
 });
 
 test('CPU signing day respects school class limits and preserves existing commitments', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('var r=G.rec[0]; commitRecruit(r,school().n); var existing=G.rec.find(x=>x!==r); commitRecruit(existing,existing.rv); var limits=Object.fromEntries(SCHOOLS.map(t=>[t.n,classSlots(t.n)+classFor(t.n).length])); var depths=Object.fromEntries(SCHOOLS.map(t=>[t.n,positionNeeds(t.n)])); assignCpuRecruits()');
   assert.equal(run('r.committedTo'),run('school().n'));
   assert.ok(run('SCHOOLS.every(t=>classFor(t.n).length<=limits[t.n])'));
@@ -143,14 +143,14 @@ test('CPU signing day respects school class limits and preserves existing commit
 });
 
 test('class rankings count each signed recruit exactly once and sort by points', async () => {
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('G.rec.slice(0,10).forEach(r=>commitRecruit(r,school().n)); G.rec.slice(10,15).forEach(r=>commitRecruit(r,SCHOOLS.find(t=>t.n!==school().n).n)); var rows=classTable(true)');
   assert.equal(run('rows.reduce((s,r)=>s+r.n,0)'),15);
   assert.ok(run('rows.every((r,i)=>r.rank===i+1&&r.n===r.s5+r.s4+r.s3+r.s2+r.s0&&(!i||rows[i-1].pts>=r.pts))'));
 });
 
 test('annual star quotas vary within historical bands and include lower-rated prospects',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   assert.ok(run(`(()=>{
     const samples=Array.from({length:20},()=>recruitStarQuotas(3500));
     return new Set(samples.map(q=>q[5])).size>1&&new Set(samples.map(q=>q[4])).size>1
@@ -160,7 +160,7 @@ test('annual star quotas vary within historical bands and include lower-rated pr
 });
 
 test('blue-chip fit favors strong programs but grows with a rebuild; lower tiers favor small schools',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   assert.ok(run(`(()=>{
     const low=SCHOOLS.find(t=>prestige(t)<50), high=school();
     const before=recruitFit(low,5);
@@ -171,7 +171,7 @@ test('blue-chip fit favors strong programs but grows with a rebuild; lower tiers
 });
 
 test('recruit ratings predict incoming ability and scouting reveals persistent growth',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   assert.ok(run(`(()=>{
     const means=RECRUIT_TIERS.map(k=>{
       const l=G.rec.filter(r=>r.stars===k);
@@ -187,7 +187,7 @@ test('recruit ratings predict incoming ability and scouting reveals persistent g
 });
 
 test('two-star and unranked recruits appear in filters, rankings, and saved classes',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   run(`var low=G.rec.find(r=>r.stars===2),ur=G.rec.find(r=>r.stars===0);
     F.stars='Unranked';F.recruitingView='All recruits';F.pg=0;`);
   assert.ok(run("recruiting().includes('Unranked')&&profile(ur).includes('No public rating')&&!profile(ur).includes('National #')&&profile(low).includes('★★')"));
@@ -200,7 +200,7 @@ test('two-star and unranked recruits appear in filters, rankings, and saved clas
 });
 
 test('recruit cards reveal the same upside as profiles after scouting, including on the board',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   assert.ok(run(`(()=>{
     const labels=['limited','solid','high','star'];
     for(let growth=-1;growth<=2;growth++){
@@ -224,7 +224,7 @@ test('recruit cards reveal the same upside as profiles after scouting, including
 
 test('automatic boards cover every available open position and allocate targets proportionally',async()=>{
   for(const team of ['Ohio State','Illinois','Kent State']){
-    const {run}=await fresh(team,987654321);
+    const {run}=await fixture(team,987654321);
     assert.ok(run(`(()=>{
       const needs=positionNeeds(),picks=suggestedRecruits(),count=pos=>picks.filter(r=>r.pos===pos).length;
       if(picks.length!==40||new Set(picks.map(r=>r.nr)).size!==40)return false;
@@ -235,7 +235,7 @@ test('automatic boards cover every available open position and allocate targets 
 });
 
 test('projected needs account for departing starters, quality and future eligibility',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   run(`var group=G.players.filter(p=>p.pos==='QB');group.forEach(p=>{p.age=18;p.seasonsUsed=0;p.ovr=90;p.growth=2;p.m=80});var good=positionNeeds().QB;`);
   assert.ok(run('good.need===0&&good.starterFloor===94&&good.longerTerm===ROSTER_SIZES.QB'));
   run('group.forEach(p=>{p.ovr=55;p.growth=-1;p.seasonsUsed=MAX_SEASONS-2});var weak=positionNeeds().QB;');
@@ -245,7 +245,7 @@ test('projected needs account for departing starters, quality and future eligibi
 });
 
 test('human commitments allow bounded surplus but protect critical positions and overall capacity',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   run(`var prospect=G.rec.find(r=>r.pos==='QB');var n=positionNeeds();
     n.QB.projected=ROSTER_SIZES.QB;n.QB.need=0;n.QB.critical=0;
     POS.forEach(p=>n[p].critical=0);`);
@@ -260,7 +260,7 @@ test('human commitments allow bounded surplus but protect critical positions and
 });
 
 test('manual board additions remain possible while filling urgent uncovered positions',async()=>{
-  const {run}=await fresh('Illinois',987654321);
+  const {run}=await fixture('Illinois',987654321);
   run(`var qb=G.players.filter(p=>p.pos==='QB');qb.forEach(p=>p.seasonsUsed=MAX_SEASONS-1);
     G.rec.filter(r=>r.pos==='OL'&&!r.ni).slice(0,10).forEach(r=>r.t=1);`);
   assert.ok(run('positionNeeds().QB.urgent&&suggestedRecruits(1)[0].pos==="QB"'));
@@ -270,7 +270,7 @@ test('manual board additions remain possible while filling urgent uncovered posi
 });
 
 test('temporary transfer risks do not create permanent scholarship openings until signing day',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   run('var p=G.players.find(canReturn),cap=classSlots(school().n),pos=p.pos,need=positionNeeds()[pos].need;p.m=20');
   assert.equal(run('positionNeeds()[pos].need'),run('need+1'));
   assert.equal(run('classSlots(school().n)'),run('cap'));
@@ -281,7 +281,7 @@ test('temporary transfer risks do not create permanent scholarship openings unti
 });
 
 test('explicit rebalancing can repair an existing full board without dropping active offers or commitments',async()=>{
-  const {run}=await fresh('Illinois',987654321);
+  const {run}=await fixture('Illinois',987654321);
   run(`var old=G.rec.filter(r=>r.pos==='OL'&&!r.ni).slice(0,40);
     old.forEach(r=>r.t=1);old[0].of=1;commitRecruit(old[1],school().n);rebalanceBoard()`);
   assert.ok(run('old[0].t&&old[0].of&&old[1].t&&old[1].st==="won"&&boardCount()===40'));
@@ -289,7 +289,7 @@ test('explicit rebalancing can repair an existing full board without dropping ac
 });
 
 test('returning walk-ons count as upgrade needs and can be replaced with recruits',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run(`G.players.forEach(p=>{p.age=18;p.seasonsUsed=0;p.m=80});
     var qbs=G.players.filter(p=>p.pos==='QB');qbs.forEach(p=>p.walkOn=true);
     var n=positionNeeds().QB;var r=G.rec.find(r=>r.pos==='QB');`);
@@ -302,7 +302,7 @@ test('returning walk-ons count as upgrade needs and can be replaced with recruit
 });
 
 test('auto assign respects zero budget, keeps board intact, and stops at buffered leads',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run('autoBoard();var original=G.rec.filter(r=>r.t).map(r=>r.nr).join(",");var nil=G.nil;autoPlan(0)');
   assert.equal(run('G.ap'),20);
   assert.equal(run('G.nil'),run('nil'));
@@ -313,7 +313,7 @@ test('auto assign respects zero budget, keeps board intact, and stops at buffere
 });
 
 test('auto assign closes an urgent QB shortage before a covered position and recalculates after each action',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run(`G.rec.forEach(r=>r.t=0);
     G.players.forEach(p=>{p.age=18;p.seasonsUsed=0;p.m=80; if(p.pos==='QB')p.walkOn=true});
     var qb=G.rec.find(r=>r.pos==='QB'&&r.stars===3), ol=G.rec.find(r=>r.pos==='OL'&&r.stars===3);
@@ -326,7 +326,7 @@ test('auto assign closes an urgent QB shortage before a covered position and rec
 });
 
 test('repeat scholarship offers and same-week visits cannot consume points or inflate interest',async()=>{
-  const {run,storage}=await fresh();
+  const {run,storage}=await fixture();
   run('var r=G.rec[0];r.ni=0;r.me=40;act(0,"offer",true);act(0,"visit",true);act(0,"campus",true);var ap=G.ap, interest=r.me;act(0,"offer",true);act(0,"visit",true);act(0,"campus",true);save()');
   assert.equal(run('G.ap'),run('ap'));
   assert.equal(run('r.me'),run('interest'));
@@ -339,7 +339,7 @@ test('repeat scholarship offers and same-week visits cannot consume points or in
 });
 
 test('auto assign uses publicly learned preferences and conserves expensive NIL funds',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run(`var r=G.rec.find(r=>r.stars===3);r.t=1;r.ni=0;r.of=1;r.me=55;r.them=50;r.known=0;r.want=0;
     G.nil=10;G.week=5;var context={recBoost:0,coachRec:70,mood:65};`);
   assert.equal(run('autoAction(r,1,1,10,context).type'),'call');
@@ -350,7 +350,7 @@ test('auto assign uses publicly learned preferences and conserves expensive NIL 
 });
 
 test('upside stays hidden until scouting and can outweigh a higher star rating',async()=>{
-  const {run}=await fresh('Illinois',987654321);
+  const {run}=await fixture('Illinois',987654321);
   run(`var low=G.rec.find(r=>r.stars===3&&recruitGrowth(r)===-1),
     high=G.rec.find(r=>r.stars===3&&recruitGrowth(r)===2),
     higher=G.rec.find(r=>r.stars===4&&recruitGrowth(r)===-1);
@@ -367,7 +367,7 @@ test('upside stays hidden until scouting and can outweigh a higher star rating',
 });
 
 test('auto assign scouts comparable reachable targets with a weekly cap and avoids repeat scouting',async()=>{
-  const {run,storage}=await fresh('Illinois',987654321);
+  const {run,storage}=await fixture('Illinois',987654321);
   run(`G.rec.forEach(r=>r.t=0);
     G.players.filter(p=>p.pos==='QB').forEach(p=>p.seasonsUsed=MAX_SEASONS-1);
     var prospects=G.rec.filter(r=>r.pos==='QB'&&r.stars===3).slice(0,12);
@@ -388,7 +388,7 @@ test('auto assign scouts comparable reachable targets with a weekly cap and avoi
 });
 
 test('auto assign spends on revealed high-upside recruits before otherwise equivalent limited prospects',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run(`G.rec.forEach(r=>r.t=0);
     G.players.filter(p=>p.pos==='QB').forEach(p=>p.seasonsUsed=MAX_SEASONS-1);
     var low=G.rec.find(r=>r.pos==='QB'&&r.stars===3&&recruitGrowth(r)===-1),
@@ -400,7 +400,7 @@ test('auto assign spends on revealed high-upside recruits before otherwise equiv
 });
 
 test('weekly national classes use real commitments, advance together and persist across reloads',async()=>{
-  const {run,storage}=await fresh('Illinois',987654321);
+  const {run,storage}=await fixture('Illinois',987654321);
   assert.equal(run('classTable().reduce((s,r)=>s+r.n,0)'),0);
   run('var capsBefore=Object.fromEntries(SCHOOLS.map(t=>[t.n,initialClassCapacity(t.n)])); var openings=Object.fromEntries(SCHOOLS.map(t=>[t.n,cpuPositionVacancies(t.n,[],true)])); play()');
   const first=run('G.rec.filter(r=>r.committedTo).length');
@@ -420,7 +420,7 @@ test('weekly national classes use real commitments, advance together and persist
 });
 
 test('weekly CPU recruiting defers contested offered prospects but not an unoffered board listing',async()=>{
-  const {run}=await fresh('Illinois',987654321);
+  const {run}=await fixture('Illinois',987654321);
   run('var r=G.rec.find(r=>recruitReadyWeek(r)===1);r.t=1;r.of=1;r.ni=0;r.me=80;r.them=80;r.contactWeek=G.week; assignCpuRecruits(true)');
   assert.equal(run('r.st'),'');
   run('r.of=0;G.week=2;assignCpuRecruits(true)');
@@ -429,7 +429,7 @@ test('weekly CPU recruiting defers contested offered prospects but not an unoffe
 });
 
 test('watchlist is independent of board, actions, offers and interest, and persists on reload',async()=>{
-  const {run,storage}=await fresh('Illinois',987654321);
+  const {run,storage}=await fixture('Illinois',987654321);
   run('var index=G.rec.findIndex(r=>r.ni);var before=JSON.stringify([G.ap,G.nil,boardCount(),G.rec[index].me,G.rec[index].of,G.rec[index].t]);toggleWatch(index)');
   assert.equal(run('G.rec[index].watch'),1);
   assert.equal(run('JSON.stringify([G.ap,G.nil,boardCount(),G.rec[index].me,G.rec[index].of,G.rec[index].t])'),run('before'));
@@ -441,7 +441,7 @@ test('watchlist is independent of board, actions, offers and interest, and persi
 });
 
 test('weekly class movement snapshots match actual rankings, persist, and reset next season',async()=>{
-  const {run,storage}=await fresh('Illinois',987654321);
+  const {run,storage}=await fixture('Illinois',987654321);
   assert.equal(run('G.classRankHistory[0].length'),0);
   run('play()');
   assert.equal(run('JSON.stringify(G.classRankHistory[1])'),run('JSON.stringify(classTable().filter(r=>r.n).map(r=>r.x.n))'));
@@ -455,7 +455,7 @@ test('weekly class movement snapshots match actual rankings, persist, and reset 
 });
 
 test('prospect decision windows are staggered and stable across save reloads',async()=>{
-  const {run,storage}=await fresh('Illinois',987654321);
+  const {run,storage}=await fixture('Illinois',987654321);
   assert.ok(run('G.rec.filter(r=>recruitReadyWeek(r)<=5).length/G.rec.length<.22'));
   assert.ok(run('G.rec.filter(r=>recruitReadyWeek(r)>=9).length/G.rec.length>.55'));
   assert.ok(run('G.rec.filter(r=>recruitReadyWeek(r)===13).length/G.rec.length>.16'));
@@ -465,7 +465,7 @@ test('prospect decision windows are staggered and stable across save reloads',as
 });
 
 test('strong recruits wait for their personal decision window and require current contact',async()=>{
-  const {run}=await fresh('Illinois',987654321);
+  const {run}=await fixture('Illinois',987654321);
   run('var prospect=G.rec.find(r=>recruitReadyWeek(r)===10);prospect.t=1;prospect.of=1;prospect.ni=0;prospect.me=100;prospect.them=55;prospect.contactWeek=5;G.week=5');
   assert.equal(run('readyForHumanCommit(prospect)'),false);
   run('G.week=10');
@@ -480,7 +480,7 @@ test('strong recruits wait for their personal decision window and require curren
 });
 
 test('neglected offers lose their protection and stale strong leads can be refreshed by auto assign',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run('var prospect=G.rec.find(r=>recruitReadyWeek(r)===8);G.rec.forEach(r=>r.t=0);prospect.t=1;prospect.of=1;prospect.ni=0;prospect.me=90;prospect.them=55;prospect.contactWeek=3;G.week=8');
   assert.equal(run('contactFresh(prospect)'),false);
   assert.equal(run('contestedOffer(prospect)'),false);
@@ -493,7 +493,7 @@ test('neglected offers lose their protection and stale strong leads can be refre
 });
 
 test('withdrawal and CPU commitments release offers without refunding NIL or allowing offer inflation',async()=>{
-  const {run,storage}=await fresh();
+  const {run,storage}=await fixture();
   run('var prospect=G.rec[0];prospect.ni=0;prospect.me=60;act(0,"offer",true);var beforeInterest=prospect.me,beforeNil=G.nil,beforeAp=G.ap;withdrawOffer(0)');
   assert.equal(run('prospect.of'),0);
   assert.equal(run('prospect.me'),run('beforeInterest-12'));
@@ -507,7 +507,7 @@ test('withdrawal and CPU commitments release offers without refunding NIL or all
 });
 
 test('closing battles require a recent follow-up and signing-day filtering reveals only uncommitted holdouts',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run('var p=G.rec.find(r=>recruitReadyWeek(r)===10);p.t=1;p.of=1;p.ni=0;p.me=100;p.them=50;p.contactWeek=8;G.week=10');
   assert.equal(run('readyForHumanCommit(p)'),false);
   run('p.contactWeek=9');

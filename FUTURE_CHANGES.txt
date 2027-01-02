@@ -44,6 +44,8 @@ FEATURE ROADMAP (RECOMMENDED ORDER)
 3. Active CPU recruiting [PARTIAL]
    Existing: weekly national fit-based commitments, positional/scholarship
    checks, class pacing, competing interest and signing-day completion.
+   Existing: all 138 schools have recruiting coordinator staffing, movement,
+   ratings and bounded class appeal effects.
    Remaining: actual CPU boards, AP allocation, offers, visits, rival actions,
    alternative targets and persistent school budgets. All schools should use
    the same competition rules, with appropriate resource differences.
@@ -145,6 +147,11 @@ TECHNICAL AND UI FOLLOW-UPS
   school logos only if appropriately sourced or supplied.
 
 RECENT COMPLETED MILESTONES (DO NOT REPLAN)
+
+- Isolated seeded test fixtures, routine five-calendar checks and extended
+  twenty-calendar stress test; retained real save/startup coverage.
+- Illinois acting DC, national recruiting coordinators and shared recruiting
+  appeal; direct scouting from active My board cards before offering.
 
 - Common schedule, 24-team playoff, standings/scoreboard and team records.
 - Dynamic prestige and recruiting strength; roster-based shared power;

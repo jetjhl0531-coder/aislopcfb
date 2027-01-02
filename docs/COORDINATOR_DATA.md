@@ -5,6 +5,9 @@ It covers the same 138 programs as the existing head-coach catalog. It is a
 point-in-time best-effort compilation, not a live feed or an official roster.
 It includes credible reported appointments as well as announced hires; an
 empty role means vacant or not established in the available reporting.
+Illinois uses Roger Cooper as the game's acting DC: he called defensive
+plays during the closing portion of 2026, but had not been named the
+permanent coordinator as of January 1. Barry Lunney Jr. remains OC.
 
 Sources:
 - [FBS coaching directory](https://en.wikipedia.org/wiki/List_of_current_NCAA_Division_I_FBS_football_coaches) — league-wide names and co-coordinators.
@@ -35,4 +38,18 @@ staff budget is discretionary; inherited staff contracts remain funded. CPU
 salaries and individual contract terms are not simulated. The market tracks
 one employment per coach, except for an existing dual role at the same school.
 Legacy managed staff and vacancies are preserved; old proxy-based ratings
-migrate to identity profiles on first load.
+migrate to identity profiles on first load. An unmodified opening-week
+Illinois save may receive the confirmed OC and acting DC if missing.
+
+Each school also starts with a distinctly fictional recruiting coordinator
+and a funded inherited contract. Their primary recruiting rating affects
+national recruiting appeal (bounded total staff effect of ±1.5), user
+contact actions and staff hiring. The fictional label denotes game data,
+not an actual appointment. Coordinators can leave, be hired by another
+school, or be replaced by the CPU; vacancies are repaired by the offseason
+market. Recruiting coordinator ratings adjust by at most one each season
+based on final class rank relative to school recruiting strength. CPU
+recruiting coordinators are specialists, not head-coach promotion candidates.
+Managed recruiting coordinators and CPU recruiting coordinators use the
+same class appeal formula; CPU action points and NIL bidding remain future
+work. The real opening data and existing paid hires remain intact.

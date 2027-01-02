@@ -4,15 +4,15 @@
       function staffPage(){
         const cards=Object.keys(POOL).map(role=>{
           const c=G.staff[role],profile=c&&G.coachProfiles[c.n],isCoord=COORDINATOR_ROLES.includes(role);
-          const desc=c?[c.n,...(c.co||[])].join(' / ')+' · '+(isCoord?'Game '+c.r+' · Development '+(profile?.dev??c.r)+' · Recruiting '+(profile?.rec??c.r):'Rating '+c.r)+(c.inherited?' · inherited contract':''):'Vacant / unconfirmed';
-          const candidates=isCoord?coordinatorCandidates(school(),role,{human:true}).filter(x=>!(c?.co||[]).includes(x.name)).slice(0,8):
+          const desc=c?[c.n,...(c.co||[])].join(' / ')+' · '+(isCoord?'Game '+c.r+' · Development '+(profile?.dev??c.r)+' · Recruiting '+(profile?.rec??c.r):'Rating '+c.r)+ (c.acting?' · acting in game':'')+(profile?.fictional?' · fictional':'')+(c.inherited?' · inherited contract':''):'Vacant / unconfirmed';
+          const candidates=STAFF_ROLES.includes(role)?coordinatorCandidates(school(),role,{human:true}).filter(x=>!(c?.co||[]).includes(x.name)).slice(0,8):
             POOL[role].split(',').map(e=>{const [name,r]=e.split(':');return {name,r:+r,from:'Available'};}).filter(x=>x.name!==c?.n);
           return '<div class="c"><h3>'+ROLE[role]+'</h3><p>'+desc+'</p><h4>Hiring candidates</h4>'+
             candidates.map(x=>btn(`hireStaff('${role}','${esc(x.name)}',${x.r})`,x.name+' · '+x.r+' · $'+price(x.r)+'M · '+x.from+(x.fictional?' (fictional)':''),
               spent()-(c?.c||0)+price(x.r)>budget())).join('')+'</div>';
         });
         const history=(G.coachingHistory||[]).slice(-24).reverse();
-        return '<h2>Coaching staff</h2><p>Discretionary budget $'+budget()+'M · $'+spent().toFixed(1)+'M committed. Inherited contracts are funded. OC/DC ratings travel with coaches; assistants can be promoted or poached by other schools.</p><div class="grid">'+cards.join('')+'</div>'+
+        return '<h2>Coaching staff</h2><p>Discretionary budget $'+budget()+'M · $'+spent().toFixed(1)+'M committed. Inherited contracts are funded. OC/DC and recruiting coordinator ratings travel with coaches; OC/DC can be promoted, and all assistants can move between schools.</p><div class="grid">'+cards.join('')+'</div>'+
           '<details class="c"><summary>Recent national coaching moves</summary>'+ (history.length?history.map(m=>'<p>'+m.year+' · '+m.text+'</p>').join(''):'<p>No coaching moves yet.</p>')+'</details>';
       }
 

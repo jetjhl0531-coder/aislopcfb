@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {fresh,game}=require('./helpers.cjs');
+const {fresh,fixture,game}=require('./helpers.cjs');
 
 test('packed initial save stays below a conservative 4 MiB storage budget', async t => {
   const {run,storage}=await fresh();
@@ -36,7 +36,7 @@ test('optimized league power matches the original roster scan including injuries
 
 test('indexed schedule strength matches individual calculation after weekly results and playoffs',async()=>{
   const {run}=await fresh('Illinois',987654321);
-  assert.ok(run('SCHOOLS.every(t=>scheduleStrengths().get(t.n)===strengthOfSchedule(t.n))'));
+  assert.ok(run('var openingSOS=scheduleStrengths();SCHOOLS.every(t=>openingSOS.get(t.n)===strengthOfSchedule(t.n))'));
   run('play();if(G.event)choose(0);play()');
   assert.ok(run('var sos=scheduleStrengths();SCHOOLS.every(t=>sos.get(t.n)===strengthOfSchedule(t.n))'));
   run('var a=school().n,b=G.sched[0];G.postseason.push([0,a,b,30,20]);G.std[a][2]++;G.std[b][3]++');
@@ -52,4 +52,23 @@ test('recruiting-only fast saves remain byte identical and refresh after roster 
   assert.equal(run('parseSave(localStorage.warroom2).rosters[G.sched[0]][0].m'),37);
   run('start(0);autoBoard()');
   assert.equal(storage.warroom2,run('serializeSave(G)'));
+});
+
+
+test('cached openings match real start, keep independent state and produce identical weekly saves',async()=>{
+  const seed=57248901,team='Illinois';
+  const direct=await fresh(team,seed);
+  const first=await fixture(team,seed);
+  const cached=await fixture(team,seed);
+  assert.equal(cached.storage.warroom2,direct.storage.warroom2);
+  assert.equal(cached.app.innerHTML,direct.app.innerHTML);
+  for(const expr of ['JSON.stringify(G)','JSON.stringify(F)','testSeed','playerSerial'])
+    assert.equal(cached.run(expr),direct.run(expr),expr);
+  assert.ok(cached.run('G.players===G.rosters[school().n]'));
+  first.run('G.players[0].ovr=1;G.rec[0].me=1;F.pos="QB";Math.random()');
+  assert.equal(cached.run('JSON.stringify(G)'),direct.run('JSON.stringify(G)'));
+  for(const g of [direct,cached])g.run('autoBoard();autoPlan(10);play()');
+  assert.equal(cached.storage.warroom2,direct.storage.warroom2);
+  assert.equal(cached.run('testSeed'),direct.run('testSeed'));
+  assert.equal(cached.run('playerSerial'),direct.run('playerSerial'));
 });

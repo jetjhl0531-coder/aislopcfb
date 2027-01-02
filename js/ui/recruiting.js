@@ -120,7 +120,8 @@
           boardLabel=r.t?'Remove from board':r.ni?'Not interested':boardFull?'Board full':'Add to board',
           quick=onBoard&&!r.st&&!r.ni&&!expanded?
             btn(`act(${i},'call')`,'Call (1)',G.ap<1)+
-            (r.of?btn(`act(${i},'scout')`,'Scout (1)',G.ap<1||r.sc):btn(`act(${i},'offer')`,'Offer (1)',G.ap<1||G.rec.filter(x=>x.of).length>=40)):'',
+            (!r.sc?btn(`act(${i},'scout')`,'Scout (1)',G.ap<1):'')+
+            (!r.of?btn(`act(${i},'offer')`,'Offer (1)',G.ap<1||G.rec.filter(x=>x.of).length>=40):''):'',
           more=onBoard&&!r.st?`<button aria-expanded="${!!expanded}" aria-controls="recruit-actions-${i}" onclick="F.recOpen=F.recOpen===${i}?null:${i};render()">${expanded?'Fewer actions':'More actions'}</button>`:'';
         return `<article class="recruit-row ${r.st|| (r.ni?'lost':'')}" style="border-left:4px solid ${schoolByName(r.rv)?.col||'var(--line)'}">
           <div class="recruit-identity"><button class="player-link recruit-name" onclick="view(${i})">${r.n}</button><div><b>${r.pos}</b> · ${starLabel(r.stars)} ${r.stars?'· #'+r.nr:''}</div><small>${r.city}, ${r.h}${r.stars?'':' · Unranked'}</small></div>

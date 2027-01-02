@@ -1,9 +1,9 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {fresh}=require('./helpers.cjs');
+const {fresh, fixture}=require('./helpers.cjs');
 
 test('every in-season navigation tab renders nonempty HTML without undefined values', async () => {
-  const {run,app}=await fresh();
+  const {run,app}=await fixture();
   const tabs=['Overview','Recruiting','Class rankings','Locker room','Relationships','Depth chart','Roster','League rosters','Programs','Standings','Schedule','Scoreboard','Statistics','Development','Playoff','Staff','Trophies','News'];
   for(const tab of tabs){
     run(`openTab(${JSON.stringify(tab)})`);
@@ -14,7 +14,7 @@ test('every in-season navigation tab renders nonempty HTML without undefined val
 });
 
 test('team navigation clears player and recruit selections', async () => {
-  const {run,app}=await fresh();
+  const {run,app}=await fixture();
   run('Q=G.players[0].id;P=0;openTeam(SCHOOLS.findIndex(t=>t.n==="Illinois"))');
   assert.equal(run('Q'),null);
   assert.equal(run('P'),null);
@@ -23,7 +23,7 @@ test('team navigation clears player and recruit selections', async () => {
 });
 
 test('home and team selection render without changing the serialized dynasty', async () => {
-  const {run,app,storage}=await fresh();
+  const {run,app,storage}=await fixture();
   const before=storage.warroom2;
   run('go("home")');
   assert.match(app.innerHTML,/Continue: Ohio State/);
@@ -33,7 +33,7 @@ test('home and team selection render without changing the serialized dynasty', a
 });
 
 test('player profiles distinguish unranked high-school recruits from unknown legacy ratings',async()=>{
-  const {run}=await fresh();
+  const {run}=await fixture();
   run("tab='Roster';Q=G.players[0].id;G.players[0].stars=0;G.players[0].growth=2");
   assert.match(run('playerProfile()'),/High-school recruit: Unranked/);
   assert.match(run('playerProfile()'),/Development upside: star/);
@@ -42,7 +42,7 @@ test('player profiles distinguish unranked high-school recruits from unknown leg
 });
 
 test('weekly class rankings show real national commits and clickable school classes',async()=>{
-  const {run,app}=await fresh('Illinois',987654321);
+  const {run,app}=await fixture('Illinois',987654321);
   run('openTab("Class rankings")');
   assert.match(app.innerHTML,/Not ranked \(no commits\)/);
   assert.match(app.innerHTML,/Top class: None yet/);
@@ -55,7 +55,7 @@ test('weekly class rankings show real national commits and clickable school clas
 });
 
 test('new recruiting, depth, and program views render real data and navigation',async()=>{
-  const {run,app}=await fresh('Illinois',987654321);
+  const {run,app}=await fixture('Illinois',987654321);
   run('toggleWatch(0);openTab("Recruiting");F.recruitingView="Watchlist";render()');
   assert.match(app.innerHTML,/Watchlist \(1\)/);
   assert.match(app.innerHTML,/Watching/);
@@ -77,7 +77,7 @@ test('new recruiting, depth, and program views render real data and navigation',
 });
 
 test('recruit cards show personal decision windows and fresh contact rather than a universal week-five deadline',async()=>{
-  const {run,app}=await fresh('Illinois');
+  const {run,app}=await fixture('Illinois');
   run('var p=G.rec.find(r=>recruitReadyWeek(r)===13);p.t=1;p.of=1;p.ni=0;openTab("Recruiting");F.recruitingView="My board";render()');
   assert.match(app.innerHTML,/Decision:<\/b> Signing day/);
   assert.doesNotMatch(app.innerHTML,/Withdraw offer/);
@@ -88,7 +88,7 @@ test('recruit cards show personal decision windows and fresh contact rather than
 });
 
 test('compact recruiting navigation, filters, and switch retain all actions',async()=>{
-  const {run,app}=await fresh('Illinois');
+  const {run,app}=await fixture('Illinois');
   run('openTab("Overview")');
   assert.match(app.innerHTML,/role="switch" aria-label="Auto recruit"/);
   run('F.simRecruit=true;render()');
@@ -119,7 +119,7 @@ test('compact recruiting navigation, filters, and switch retain all actions',asy
 });
 
 test('dashboard, sortable tables, school marks and field depth chart are functional',async()=>{
-  const {run,app}=await fresh('Illinois');
+  const {run,app}=await fixture('Illinois');
   assert.match(app.innerHTML,/sticky-career/);
   assert.match(app.innerHTML,/Priority tasks/);
   assert.match(app.innerHTML,/school-mark/);
@@ -140,7 +140,7 @@ test('dashboard, sortable tables, school marks and field depth chart are functio
 });
 
 test('recruiting comparison, battle filters, notification and local UI preferences work',async()=>{
-  const {run,app,storage}=await fresh('Illinois');
+  const {run,app,storage}=await fixture('Illinois');
   run('openTab("Recruiting");G.rec[0].sc=0;G.rec[1].sc=0;toggleRecruitCompare(0);toggleRecruitCompare(1)');
   assert.match(app.innerHTML,/Compare recruits/);
   assert.match(app.innerHTML,/not scouted/);
@@ -162,7 +162,7 @@ test('recruiting comparison, battle filters, notification and local UI preferenc
 });
 
 test('program details appear below Overview content and theme lives in the career footer',async()=>{
-  const {run,app}=await fresh('Illinois');
+  const {run,app}=await fixture('Illinois');
   const overview=app.innerHTML;
   const header=overview.slice(0,overview.indexOf('class="sticky-career"'));
   assert.doesNotMatch(header,/Prestige|Recruiting strength|Head coach|Theme/);
@@ -184,8 +184,8 @@ test('program details appear below Overview content and theme lives in the caree
 });
 
 test('watching is deterministic, leaves the dynasty unchanged until confirmation and commits once',async()=>{
-  const {run,app,storage}=await fresh('Illinois',987654321);
-  const pre=storage.warroom2,instant=await fresh('Illinois',987654321);
+  const {run,app,storage}=await fixture('Illinois',987654321);
+  const pre=storage.warroom2,instant=await fixture('Illinois',987654321);
   run('watchStart()');
   assert.match(app.innerHTML,/Ready for kickoff/);
   assert.match(app.innerHTML,/Team statistics/);
@@ -218,7 +218,7 @@ test('watching is deterministic, leaves the dynasty unchanged until confirmation
 
 
 test('field shows only completed plays in the current set of downs with correct direction',async()=>{
-  const {run}=await fresh('Illinois');
+  const {run}=await fixture('Illinois');
   run('var event=(drive,side,down,dist,spot,type,yards,meta={})=>[1,drive,side,down,dist,spot,type,yards,0,null,null,null,null,1,meta];var sample={teams:["Illinois","Indiana"],events:[event(1,0,1,10,25,"rush",4),event(1,0,2,6,29,"sack",-3),event(1,0,3,9,26,"pass",12),event(1,0,1,10,38,"incomplete",0),event(1,0,2,10,38,"rush",2),event(2,1,1,10,30,"rush",6),event(2,1,2,4,36,"rush",0),event(2,1,3,4,36,"penalty",5,{autoFirst:true}),event(2,1,1,10,41,"rush",3)]}');
   assert.equal(run('watchSeries(sample,gameFrame(sample,0)).length'),0);
   assert.equal(run('watchSeries(sample,gameFrame(sample,2)).length'),2);
@@ -230,4 +230,16 @@ test('field shows only completed plays in the current set of downs with correct 
   assert.equal(run('watchSeries(sample,gameFrame(sample,6))[0].to'),64);
   assert.ok(run('watchField(sample,gameFrame(sample,7)).includes("watch-play-line zero")'));
   assert.equal(run('watchSeries(sample,gameFrame(sample,8)).length'),0);
+});
+
+
+test('My board offers one-click scouting before offering a scholarship',async()=>{
+  const {run}=await fixture();
+  run('var r=G.rec.find(x=>!x.ni&&!x.st);r.t=1;r.of=0;r.sc=0;F.recruitingView="My board";F.recOpen=null;var i=r.nr-1;');
+  assert.ok(run('card(r).includes("Scout (1)")&&card(r).includes("Offer (1)")'));
+  run('var points=G.ap;act(i,"scout")');
+  assert.ok(run('r.sc&&G.ap===points-1&&!r.of&&P===null&&F.recruitingView==="My board"'));
+  assert.ok(run('!card(r).includes("Scout (1)")&&card(r).includes("Offer (1)")&&!card(r).includes("not scouted")'));
+  run('G.ap=0;r.sc=0');
+  assert.match(run('card(r)'),/onclick="act\(\d+,'scout'\)" disabled/);
 });

@@ -559,3 +559,16 @@ Coaching carousel and live field trails
   assistants to HC. Rating changes, staff moves and recruiting/development
   effects are shared across all teams. Live field draws only previous
   completed snaps in the active set of downs.
+
+Test infrastructure and recruiting staff balance
+- Routine suite reused clean opening fixtures in separate VM contexts;
+  deterministic initial and weekly saves verified. Five schedule samples
+  in routine suite; twenty retained in extended dynasty tests. Local
+  four-worker routine timing was 57.8s before (151 tests), 39.6s after
+  optimization alone (152 tests); hardware and workload affect timings.
+- Illinois uses Roger Cooper as an explicitly acting game DC while its
+  permanent search remains open, and retains Barry Lunney Jr. as OC.
+- All schools receive fictional recruiting coordinators; recruiting grades,
+  staff moves, hiring and class appeal apply nationally. Class outcomes
+  drive modest annual recruiter grade changes. Active board cards expose
+  Scout before or after a scholarship offer.
