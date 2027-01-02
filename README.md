@@ -86,8 +86,7 @@ docs/DEVELOPMENT_HISTORY.txt        Archived implementation notes and balance au
 
 ### Architecture and development
 
-The first refactor separates game systems and interface screens into files
-without changing game rules, save keys or browser storage. The catalog, configuration loader and JSON files all live in the top-level
+The first refactor separates game systems and interface screens into files. The catalog, configuration loader and JSON files all live in the top-level
 data/ directory. There is
 no build system, dependency installation or backend required. GitHub Pages
 still serves the same static game.
@@ -195,8 +194,6 @@ import buttons to move one.
 
 - Start at one of the available schools, each with its own prestige, coach,
   conference, colors, and home state.
-- Search by school or coach, filter by conference, and sort by school,
-  conference, prestige, recruiting strength, or state.
 - Recruiting strength is a fictional 35–99 rating. Its starting values are
   anchored to base prestige (75%) with a bounded quality adjustment (up to
   25%) from the recorded [historical recruiting data](https://github.com/trentbellinger/CollegeFootballRecruiting/blob/723ff6a165ebeb552fbaf10c164a7e0c1463e564/CFB_Recruits_Data.csv).
@@ -204,8 +201,7 @@ import buttons to move one.
   three-to-five-star recruits, with five-stars weighted 1.5 times, a
   confidence discount below 12 recorded average recruits, and an adjustment
   capped at eight points. Schools without usable data start at base prestige.
-  This is a gameplay calibration, not an official recruiting ranking; the
-  old summed-class index no longer determines the starting rating.
+  This is a gameplay calibration, not an official recruiting ranking
   After each season, actual recruiting class rankings and playoff success
   change every school's strength by up to two points (three for a national
   champion), with diminishing positive gains near the upper end. Signing
@@ -237,8 +233,6 @@ import buttons to move one.
   Prospect lists show 15 at a time; advanced filters are available under
   More filters. Fill board in My board or Suggested adds recommended targets
   up to the limit. Needs contains the full scholarship and depth projection.
-- Older saves with more than 40 board prospects are trimmed to the top
-  recommendations, with a notice in the recruiting log.
 - Open a recruit profile to scout skills and upside, learn his priorities, and
   compare your program with his other interested schools.
 - From **My board**, use quick calls, scouting and offers or expand More
