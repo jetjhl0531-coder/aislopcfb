@@ -373,3 +373,11 @@ main { max-width: 1160px; }
 @media(max-width:620px){.watch-scoreboard{grid-template-columns:1fr 64px 1fr;gap:7px;padding:12px}.watch-team{gap:6px;flex-wrap:wrap}.watch-team>div{flex-basis:65%}.watch-team b{margin-left:15px}.watch-team-mark{height:26px;width:6px}.watch-clock strong{font-size:20px}.watch-grid{grid-template-columns:1fr}.watch-yard{font-size:10px;padding-left:2px}.watch-controls button{flex:1}.watch-leaders{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.watch-ball{transition:none}}
 .watch-drive-panel{grid-column:1/-1}
+
+/* Previous snaps in the current set of downs; each gets its own field lane. */
+.watch-play-line{position:absolute;height:3px;z-index:2;background:#75f1da;border-radius:2px;box-shadow:0 0 0 1px #173529;pointer-events:none}
+.watch-play-line.loss{background:#ff9089}.watch-play-line.penalty{background:#f5bd6c}.watch-play-line.zero{background:#e7eeee;border:1px dashed #19392d;min-width:6px}
+.watch-play-line.forward:not(.zero)::after,.watch-play-line.reverse:not(.zero)::before{content:"";position:absolute;top:-3px;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid currentColor;right:-2px;color:#75f1da}
+.watch-play-line.reverse:not(.zero)::before{left:-2px;right:auto;transform:rotate(180deg)}
+.watch-play-line.loss::after,.watch-play-line.loss::before{color:#ff9089!important}.watch-play-line.penalty::after,.watch-play-line.penalty::before{color:#f5bd6c!important}
+.watch-play-line>span{position:absolute;left:50%;transform:translateX(-50%);bottom:5px;padding:2px 4px;border-radius:3px;background:#142730;color:#fff;font-size:clamp(9px,1.5vw,12px);white-space:nowrap;line-height:1.1;font-weight:600}

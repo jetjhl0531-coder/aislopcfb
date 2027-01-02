@@ -103,7 +103,8 @@
         const pw=playoff.filter(won).length, pl=playoff.length-pw;
         const heading='<h2>'+rankedName(name)+' · '+G.year+'</h2>'+sel('scheduleTeam',SCHOOLS.map(x=>x.n).sort(),'Team')+
           '<p><b>Overall '+(w+pw)+'–'+(l+pl)+'</b> · '+CONF[name]+(CONF[name]==='Independent'?'':' '+cw+'–'+cl+' · No. '+(table(CONF[name]).findIndex(x=>x.n===name)+1)+' in conference')+
-          ' · Prestige '+prestigeLabel(team)+' · Recruiting strength '+recruitingStrengthLabel(team)+'</p>';
+          ' · Prestige '+prestigeLabel(team)+' · Recruiting strength '+recruitingStrengthLabel(team)+'</p>'+
+          '<p>Head coach: '+(name===school().n?G.coach:team.coach)+' · OC: '+coordinatorName(team,'OC')+(staffFor(team).OC?' ('+staffFor(team).OC.r+')':'')+' · DC: '+coordinatorName(team,'DC')+(staffFor(team).DC?' ('+staffFor(team).DC.r+')':'')+'</p>';
         if(!G.leagueSchedule) return heading+'<p>Full league schedules will become available next season.</p>'+
           (name===school().n?tbl(['Week','Opponent'],G.sched.map((n,i)=>[i+1,teamLink(n)])):'');
         const rows=G.leagueSchedule.map((week,i)=>{

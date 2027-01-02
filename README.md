@@ -181,8 +181,9 @@ import buttons to move one.
 
 ## About the data
 
-- Coach names are real, assigned to schools as a snapshot from December 2026.
-  Some may not match a school's current staff.
+- Head coach names are a December 2026 snapshot. The 2027 opening coordinator
+  catalog covers all 138 schools as of January 1, 2027, including reported hires
+  and unresolved vacancies. See [coordinator data notes](docs/COORDINATOR_DATA.md).
 - Prestige ratings, coach ratings, recruits, players, rosters, events, and game
   results are fictional or invented for gameplay.
 - The project is not affiliated with or endorsed by the NCAA, 247Sports, or any
@@ -361,9 +362,14 @@ import buttons to move one.
 
 ### Manage staff and relationships
 
+- New dynasties inherit each school’s offensive and defensive coordinators.
+  Their existing contracts are already funded; hiring replacements uses the
+  discretionary staff budget. Staff follow their teams when you change jobs.
 - Hire offensive coordinators, defensive coordinators, and a lead recruiter
-  within the program's staff budget. Their ratings affect development, game
-  performance, and recruiting.
+  within the program's staff budget. Each coordinator has persistent game,
+  development and recruiting attributes. These contribute modestly to results,
+  positional development and recruiting appeal on every team. Starting ratings
+  are gameplay estimates, not real-world grades.
 - Maintain trust with the head coach, confidence with the athletic director,
   and support from boosters. These relationships affect recruiting and job
   security.
@@ -380,8 +386,10 @@ import buttons to move one.
 - All programs use the same team-power formula: 80% roster (healthy starters
   82%, second unit 18%, weighted by lineup size with extra QB weight) and 20%
   head-coach game rating, plus small staff, morale and relationship effects.
-  Missing lineup slots are rated at 50. CPU and unhired managed coordinators
-  use the same coach-based proxy; a hired coordinator replaces it. CPU trust
+  Missing lineup slots are rated at 50. Assigned coordinators use their own
+  game and development attributes; vacant roles use a reduced head-coach
+  proxy. A small role-specific matchup modifier differentiates OC and DC
+  strengths on the field. CPU trust
   is neutral at 70 and managed trust has a small bounded effect. Coordinator
   development bonuses use the same rules for both. Regular home field is
   2.5 power points; all games, previews and goals use the same logistic model
@@ -522,8 +530,10 @@ import buttons to move one.
 
 ### Navigate the coaching carousel
 
-- At season's end, other schools may fire and hire coaches, and your staff may
-  be poached.
+- At season's end, CPU schools dismiss underperforming staff, promote
+  assistants to head coach, poach coordinators from lower-tier programs, and
+  replace vacancies. Coaches keep their own ratings when they move. The
+  staff screen provides a national coaching-move history.
 - Strong seasons can bring job offers. Review the offers and available coaching
   candidates, change programs or coaches, or continue with your current staff.
 - Your career history follows you between seasons and jobs.
@@ -545,8 +555,8 @@ import buttons to move one.
 
 ## Roadmap
 
-Planned ideas, such as interactive live game watching, career statistics, training
-focuses, a dynasty yearbook, and real coordinators for each school, are tracked
+Planned ideas, such as career statistics, training
+focuses, a dynasty yearbook, and richer coaching schemes and contracts, are tracked
 in [`FUTURE_CHANGES.txt`](FUTURE_CHANGES.txt). Historical implementation notes,
 prior roadmaps and balance diagnostics are preserved in
 [`docs/DEVELOPMENT_HISTORY.txt`](docs/DEVELOPMENT_HISTORY.txt).
@@ -653,3 +663,7 @@ Kickoffs after scores and PATs remain bundled in their scoring event;
 coverage, return touchdowns on kicks, special-teams player ratings,
 individual formations, play calling and penalty enforcement are simplified.
 Watch mode is observational, not interactive play calling.
+
+Live field markers show completed snaps from the current set of downs with
+separate gain, loss, zero-yard and penalty trails. They reset on a new first
+down, touchdown or possession change and never reveal future plays.

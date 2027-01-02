@@ -134,6 +134,8 @@
             isState(x.h) && ['', 'Signed', 'Said no', 'No roster spot'].includes(x.s) &&
             optional(x.age, (v) => isInt(v, 16, 25)) &&
             optional(x.seasonsUsed, isInt) && optional(x.approvedWaiverSeasons, isInt);
+        const staffEntry = x => isRecord(x)&&isText(x.n)&&rating(x.r)&&finite(x.c)&&x.c>=0&&
+          optional(x.inherited,isFlag)&&optional(x.co,v=>listOf(v,isText,8));
         if (!isRecord(g) || !isInt(g.s, 0, SCHOOLS.length - 1) || !isInt(g.year, 1) ||
             !isText(g.coach) || !isInt(g.week, 1, 17) || !isInt(g.ap, 0, 20) ||
             !finite(g.nil) || g.nil < 0 || ![g.trust, g.ad, g.boost].every(rating) ||
@@ -173,7 +175,12 @@
             !optional(g.rosters, (v) => isRecord(v) &&
               Object.entries(v).every(([team, players]) => isTeam(team) && roster(players))) ||
             !optional(g.staff, (v) => isRecord(v) && Object.entries(v).every(([k, x]) =>
-              Object.hasOwn(POOL, k) && isRecord(x) && isText(x.n) && rating(x.r) && finite(x.c))) ||
+              Object.hasOwn(POOL, k) && staffEntry(x))) ||
+            !optional(g.coachingHistory,v=>listOf(v,e=>isRecord(e)&&isInt(e.year,1,g.year)&&isText(e.text),200)) ||
+            !optional(g.coachProfiles,v=>isRecord(v)&&Object.keys(v).length<=2000&&Object.entries(v).every(([n,p])=>
+              isText(n)&&isRecord(p)&&['OC','DC','HC'].includes(p.role)&&[p.game,p.dev,p.rec].every(rating)&&optional(p.fictional,isFlag))) ||
+            !optional(g.coordinatorStaff,v=>isRecord(v)&&Object.entries(v).every(([n,staff])=>isTeam(n)&&
+              isRecord(staff)&&Object.entries(staff).every(([k,x])=>COORDINATOR_ROLES.includes(k)&&staffEntry(x)))) ||
             !optional(g.hc, (v) => isRecord(v) && Object.entries(v).every(([k, c]) =>
               /^(0|[1-9][0-9]*)$/.test(k) && isInt(Number(k), 0, SCHOOLS.length - 1) && isText(c))) ||
             !optional(g.tr, trophies) || !flag(g.champ) ||

@@ -146,6 +146,152 @@ Wake Forest|Matt Entz|74|9e7e38`
           return { n, coach, p: +p, col: '#' + col };
         });
 
+      // January 1, 2027 opening staff snapshot (see docs/COORDINATOR_DATA.md).
+      // Empty fields represent vacancies or unconfirmed appointments. For co-coordinators,
+      // the first entry is the game slot; other listed coaches are displayed with it.
+      const STARTING_COORDINATORS = Object.fromEntries(`Air Force||Steve Russ
+Akron||Peter Davila
+Alabama|Charlie Weis Jr.|Kane Wommack / Maurice Linguist
+Appalachian State|Mike Anthony|D. J. Smith
+Arizona||Danny Gonzales
+Arizona State|Sean Brophy|Brian Ward
+Arkansas|Jake Spavital|Cory Sanders
+Arkansas State|Jared May|Caid Faske
+Army||Daryl Dixon / Scot Sloan
+Auburn|Kodi Burns / Joel Gordon|D.J. Durkin
+BYU|Aaron Roderick|Kelly Poppinga
+Ball State|Mike Uremovich|Jeff Knowles
+Baylor|John David Baker|Mike Mutz / Jess Leopp / Galen Scott
+Boise State|Nate Potter|Erik Chinander
+Boston College|Bill O'Brien|Ted Roof
+Bowling Green||Joe Bowden
+Buffalo|Tony Tokarz|Brian Dougherty
+California|Nick Rolovich|Tim Tulloch
+Central Michigan|Jim Chapin / Derek Fulton|Sean Cronin
+Charlotte|Sean Reagan|Nate Faanes
+Cincinnati|Matt Mitchell|Tyler Stockton / Larry Black
+Clemson|Chad Morris|Tom Allen
+Coastal Carolina|Matt Kubik|LD Scott
+Colorado|Brennan Marion|Chris Marve
+Colorado State|Pete Sterbick|Bobby Daly
+Delaware|Terence Archer|
+Duke|Jonathan Brewer|Jonathan Patke
+East Carolina|Gordon Sammis|Jason Semore
+Eastern Michigan||Matt Coombs / Keith Heyward
+Florida|Buster Faulkner|Brad White
+Florida Atlantic||Jovan Dewitt
+Florida International|KJ Black|
+Florida State|Slade Nagle|Matt Guerrieri / Chidera Uzo-Diribe
+Fresno State||
+Georgia|Mike Bobo|Travaris Robinson
+Georgia Southern|Ryan Aplin|Darius Safford / Jack Witte
+Georgia State|Hue Jackson|Cam Clark / John Haneline
+Georgia Tech|Cris Reisert|Jordan Hankins
+Hawaii|A. J. Smith|Dennis Thurman
+Houston|Shawn Bell|Austin Armstrong
+Illinois|Barry Lunney Jr.|
+Indiana|Mike Shanahan|Bryant Haines
+Iowa|Tim Lester|Phil Parker
+Iowa State|Tyler Roehl|Jesse Bobbit
+Jacksonville State|Taylor Housewright|Deshaun Davis
+James Madison|Cam Aiken|Robert Bala / Josh Linam
+Kansas|Andy Kotelnicki|D.K. McDonald
+Kansas State|Sean Gleeson|Blake Seiler
+Kennesaw State|Mitch Militello|Marc Mattioli
+Kent State|Clay Patterson|Cherokee Valeria
+Kentucky|Joe Sloan|Jay Bateman
+LSU|Joe Cox / Joe Judge|
+Liberty|Newland Isaac|Skylor Magee
+Louisiana|Tim Leger|Lance Guidry
+Louisiana Monroe||David Blackwell
+Louisiana Tech|Clint Trickett|Dexter McCoil
+Louisville|Brian Brohm|Steve Ellis / Mark Ivey
+Marshall|Rick Bowie|Brad Lambert
+Maryland|Walt Bell / Scot Loeffler|Tim Banks
+Memphis|Kevin Decker / David Weeks|Brian Williams
+Miami|Mitch Dahlen|Corey Hetherman
+Miami (OH)|Gus Ragland|Bill Brechin
+Michigan|Rob Ezell / Dan Enos|Scottie Hazelton
+Michigan State|Nick Sheridan|Joe Rossi / Max Bullough
+Middle Tennessee|Anthony Scelfo|Brian Stewart
+Minnesota|Luke Schuleusner / Matt Simon|Danny Collins
+Mississippi State|Jeff Lebby|Zach Arnett / Matt Brock
+Missouri|Garrett Riley|Mark Stoops / Derek Nicholson
+Missouri State|Mark Cala|Jack Curtis
+NC State|Jason Michael|Steve Gregory
+Navy|Drew Cronic|Ricky Brown / Eric Lewis
+Nebraska|Pryce Tracy|Rob Aurich
+Nevada|Bret Bartalone|Kane Ioane
+New Mexico|Nathan Young|Josh Creech
+New Mexico State|Jordan Dodge|Neema Behbahani / Kyle Krantz
+North Carolina||Stephen Belichick
+North Dakota State|Dan Larson|Grant Olson
+North Texas|Mike Bloesch|Bradley Dale Peveto
+Northern Illinois||
+Northwestern|Jerry Neuheisel|Tim McGarigle
+Notre Dame|Mike Denbrock|Chris Ash / Aaron Henry
+Ohio|Scott Isphording|Kurt Mattix
+Ohio State|Arthur Smith / Keenan Bailey|Blake Baker / Tim Walton
+Oklahoma|Jason Witten|Todd Bates
+Oklahoma State||Skyler Cassity
+Old Dominion|Warren Ruggiero|
+Ole Miss|Mack Leftwich|Tosh Lupoi
+Oregon|Chip Kelly|Chris Hampton
+Oregon State||Mike MacIntyre
+Penn State|Taylor Mouser|D'Anton Lynn
+Pittsburgh|Kade Bell|
+Purdue|Josh Henson / Luke Huard|Todd Graham / Trey Watson
+Rice|Vince Munch|Jon Kay
+Rutgers|Kirk Ciarrocca|Travis Johansen
+SMU|Garin Justice / D'Eriq King / Rob Likens|Joe Klanderman / Rickey Hunley Jr. / Travis Williams
+Sacramento State|Eric Kiesau / Eric Scott|Kenwick Thompson
+Sam Houston|Hunter Rittimann|Greg Holsworth
+San Diego State|Sean Lewis|Demetrius Sumler
+San Jose State|Mike Thiessen|Bojay Filimoeatu
+South Alabama|Major Applewhite|Todd Orlando / Jason Washington
+South Carolina|Kendal Briles|Clayton White / Torrian Gray
+South Florida|Chris Ross|Josh Aldridge
+Southern Miss|Kyle Cefalo|Joe Bolden
+Stanford|Terry Heffernan|Corey Batoon
+Syracuse|Mike Johnson / Dane Stevens|Vince Kehres / Manny Rojas
+TCU|Ryan Grubb|Spence Nowinsky
+Temple|Nunzio Campanile|Jim Salgado
+Tennessee|Joey Halzle|Jim Knowles
+Texas|Kyle Flood|Will Muschamp / Johnny Nansen
+Texas A&M|Mike Norvell|Lyle Hemphill / Elijah Robinson
+Texas State|Landon Keopple|Matthew Gregg / Marcus Trice
+Texas Tech|Seth Doege|Shiel Wood / Rob Greene
+Toledo|Anthony Soto|Jahmal Brown
+Troy|Nick Coleman|Dontae Wright
+Tulane|Russ Callaway|Nate Fuqua / Tayler Polk
+Tulsa|Kevin Barbay / Ty Darlington|Mike Gray / Josh Reardon
+UAB|Alex Mortensen|Todd Grantham
+UCF|Steve Cooper|Alex Grinch
+UCLA|Dean Kennedy|Colin Hitschler
+UConn|Marquel Blackwell|Ryan Manalac
+UMass|Drew Belcher|Jared Keyte
+UNLV|Corey Dennis|Paul Guenther
+USC||Gary Patterson
+UTEP|Nick Petrino|Ty Nichols
+UTSA|Ben Arbuckle|Maurice Crum Jr.
+Utah|Kevin McGiven|Colton Swan
+Utah State|Robert Anae|Nick Howell
+Vanderbilt|Tim Beck|Nick Lezynski
+Virginia|Desmond Kitchings|John Rudzinski
+Virginia Tech|Ty Howle|Scott Symons
+Wake Forest|Joe Craddock|Freddie Banks
+Washington|Kevin Cummings|Ryan Walters
+Washington State|Matt Miller|Trent Bray
+West Virginia|Rich Rodriguez|
+Western Kentucky|Kirk Bryant|Xavier Brewer
+Western Michigan|Chip Long|Dylan Roney
+Wisconsin|Jeff Grimes|Mike Tressel
+Wyoming|Christian Taylor|Aaron Bohl`
+        .split('\n').map(line => {
+          const [team, OC, DC] = line.split('|');
+          return [team, {OC: OC ? OC.split(' / ') : [], DC: DC ? DC.split(' / ') : []}];
+        }));
+
       // Position and fictional name pools used by player generators.
       const POS = ['QB', 'RB', 'WR', 'OL', 'DL', 'LB', 'DB'];
       const FIRST =

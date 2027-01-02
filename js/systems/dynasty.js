@@ -20,6 +20,7 @@
           log: [],
           hist: [],
         };
+        seedCoordinatorStaff(true);
         POS.forEach((k) => (G.roster[k] = cl(p + R(-9, 5))));
         newSeason();
       }
@@ -87,7 +88,8 @@
         if(!G.reputationHistory?.length)rememberReputation(G.done?'end':'baseline');
         G.hc = G.hc || {};
         G.tr = G.tr || { nat: 0, conf: [], awards: [], picks: [], riv: [0, 0] };
-        SCHOOLS.forEach((x, i) => (x.coach = G.hc[i] || ORIG[i]));
+        SCHOOLS.forEach((x, i) => (x.coach = i===G.s?G.coach:(G.hc[i] || ORIG[i])));
+        seedCoordinatorStaff();
         ensureLeagueRosters();
         for(const r of G.rec||[])if(r.st==='lost')r.of=0;
         rate();
@@ -189,7 +191,10 @@
         ];
         if (G.trust < 30) {
           let old = G.coach;
-          G.coach = pick(market()).coach;
+          const candidate=market()[0];
+          if(candidate){const extra=[];if(appointHeadCoach(school(),candidate.coach,new Set(),extra)){
+            coordinatorCarousel(new Set([candidate.coach]),extra);moves.push(...extra);recordCoachMoves(extra);
+          }}
           G.trust = 55;
           G.report.push(
             old +

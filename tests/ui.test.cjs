@@ -215,3 +215,19 @@ test('watching is deterministic, leaves the dynasty unchanged until confirmation
   assert.equal(run('serializeSave(G)'),instant.run('serializeSave(G)'));
   assert.equal(run('Object.keys(G.gameStats.games).length'),69);
 });
+
+
+test('field shows only completed plays in the current set of downs with correct direction',async()=>{
+  const {run}=await fresh('Illinois');
+  run('var event=(drive,side,down,dist,spot,type,yards,meta={})=>[1,drive,side,down,dist,spot,type,yards,0,null,null,null,null,1,meta];var sample={teams:["Illinois","Indiana"],events:[event(1,0,1,10,25,"rush",4),event(1,0,2,6,29,"sack",-3),event(1,0,3,9,26,"pass",12),event(1,0,1,10,38,"incomplete",0),event(1,0,2,10,38,"rush",2),event(2,1,1,10,30,"rush",6),event(2,1,2,4,36,"rush",0),event(2,1,3,4,36,"penalty",5,{autoFirst:true}),event(2,1,1,10,41,"rush",3)]}');
+  assert.equal(run('watchSeries(sample,gameFrame(sample,0)).length'),0);
+  assert.equal(run('watchSeries(sample,gameFrame(sample,2)).length'),2);
+  assert.equal(run('watchSeries(sample,gameFrame(sample,2))[1].to'),26);
+  assert.ok(run('watchField(sample,gameFrame(sample,2)).includes("watch-play-line loss reverse")'));
+  assert.equal(run('watchSeries(sample,gameFrame(sample,3)).length'),0);
+  assert.equal(run('watchSeries(sample,gameFrame(sample,5)).length'),0);
+  assert.equal(run('watchSeries(sample,gameFrame(sample,6))[0].from'),70);
+  assert.equal(run('watchSeries(sample,gameFrame(sample,6))[0].to'),64);
+  assert.ok(run('watchField(sample,gameFrame(sample,7)).includes("watch-play-line zero")'));
+  assert.equal(run('watchSeries(sample,gameFrame(sample,8)).length'),0);
+});

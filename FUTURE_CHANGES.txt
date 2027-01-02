@@ -11,7 +11,8 @@ NEXT UP: PLAYER AND TEAM STATISTICS / WATCHABLE GAMES
 Status: live watching and play-driven engine v3 implemented. Regular-season
 and playoff games share one deterministic timeline for score, clock, field
 position, downs, possessions and box scores. Watch mode has pause/resume,
-single-step, speed, skip, score/drive summaries, player leaders and one-time
+single-step, speed, skip, score/drive summaries, previous-play field trails,
+player leaders and one-time
 commit. Leaving/reloading restores the pregame save. Fumbles, defensive
 touchdowns, penalties, punt and kickoff returns and late clock management
 are simulated; version-1 and version-2 saves remain readable.
@@ -94,10 +95,11 @@ FEATURE ROADMAP (RECOMMENDED ORDER)
    missing history for existing saves.
 
 10. Coaching staffs [PARTIAL]
-    Existing: staff hiring, coaching attributes and shared CPU coordinator
-    proxy. Remaining: distinct school-specific CPU coordinators, staff
-    development, hires and departures; connect staff expertise to scheme fit
-    and recruiting without granting artificial managed-school advantages.
+    Existing: school-specific opening OC/DCs, inherited staff contracts,
+    individual game/development/recruiting ratings, CPU assistant moves and
+    vacancies, HC promotions, bounded performance-based ratings, and hiring
+    history. Remaining: scheme fit, contract terms/buyouts, assistant career
+    history, detailed staff-specific traits and richer recruiting expertise.
 
 ONGOING BALANCE AND VALIDATION
 

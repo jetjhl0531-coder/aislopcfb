@@ -133,7 +133,7 @@ test('managed and CPU power match with identical roster, coach, default staff an
   const {run}=await fresh('Illinois');
   run(`var a=school(), b=schoolByName('Iowa');
     b.coach=G.coach;G.rosters[b.n]=G.players.map(p=>({...p}));
-    G.trust=70;G.staff={};
+    G.trust=70;G.staff={};G.coordinatorStaff[b.n]={};
     var neutral=teamPowerBreakdown(a);`);
   assert.equal(run('teamPower(a)'),run('teamPower(b)'));
   assert.equal(run('coordinatorDevelopment(a,"OC")'),run('coordinatorDevelopment(b,"OC")'));

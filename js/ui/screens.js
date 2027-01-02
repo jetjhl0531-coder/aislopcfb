@@ -60,7 +60,7 @@
         const c=ratings(G.coach);
         return `<section class="c program-details"><h3>Program &amp; coaching</h3>
           <div class="program-detail-grid"><div><span>Prestige</span><b>${prestigeLabel(school())}</b></div><div><span>Recruiting strength</span><b>${recruitingStrengthLabel(school())}</b></div><div><span>Power</span><b>${power()}</b></div></div>
-          <p><b>Head coach</b> ${G.coach}</p>
+          <p><b>Head coach</b> ${G.coach}</p><p><b>OC</b> ${coordinatorName(school(),'OC')} · <b>DC</b> ${coordinatorName(school(),'DC')}</p>
           <div class="program-detail-grid"><div><span>Recruiting</span><b>${c.rec}</b></div><div><span>Development</span><b>${c.dev}</b></div><div><span>Game day</span><b>${c.game}</b></div></div></section>`;
       }
       function careerFooter() {
@@ -249,7 +249,7 @@
                   let q = ratings(s.coach);
                   return btn(
                     `hire(${i})`,
-                    `Hire ${s.coach} from ${s.n} (rec ${q.rec}, dev ${q.dev}, game ${q.game})`,
+                    `Hire ${s.coach} · ${s.available?"Available":s.n+" "+(s.role||"HC")}${s.fictional?" (fictional)":""} (rec ${q.rec}, dev ${q.dev}, game ${q.game})`,
                   );
                 })
                 .join('');

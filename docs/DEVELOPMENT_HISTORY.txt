@@ -546,3 +546,16 @@ Performance follow-up:
   Indiana two; not enough seeds to conclude national balance is resolved.
   Standard npm-test-equivalent selection passed 138 tests. Version-2 save
   loaded and upgraded its next watched game to v3 without losing results.
+
+2027 opening coordinator update
+- Added school-specific opening OC/DC assignments, including co-coordinators
+  and unresolved vacancies. Names persist in saves; poaching and job changes
+  update the original school. Inherited staff use the existing rating formula
+  and do not consume discretionary hiring funds.
+
+Coaching carousel and live field trails
+- Starting names now carry independent persistent fictional profiles; CPU
+  schools hire, dismiss, poach, refill assistant vacancies and promote
+  assistants to HC. Rating changes, staff moves and recruiting/development
+  effects are shared across all teams. Live field draws only previous
+  completed snaps in the active set of downs.

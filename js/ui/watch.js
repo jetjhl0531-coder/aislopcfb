@@ -80,14 +80,40 @@ function watchDescribe(game,e){
   if(next!==null)text+=' Next ball: '+watchEscape(watchSpot(game,m.defTD?s:1-s,next))+'.';
   return text;
 }
+// Geometry comes entirely from already-consumed timeline events. A fresh
+// first down, scoring play or change of possession clears the previous set.
+function watchSeries(game,frame){
+  const next=frame.next;
+  if(!next||next[6]==='kickoff'||next[6]==='twoPoint')return [];
+  let series=[];
+  for(let i=0;i<frame.index;i++){
+    const e=game.events[i],m=e[14]||{};
+    if(e[1]!==next[1]||e[2]!==next[2])continue;
+    if(e[6]==='kickoff'){series=[];continue;}
+    if(e[12]!==null||e[8]||m.lost||m.autoFirst||e[7]>=e[4]&&['rush','pass','penalty'].includes(e[6])){series=[];continue;}
+    if(!['rush','pass','incomplete','sack','kneel','penalty'].includes(e[6]))continue;
+    const from=e[2]===0?e[5]:100-e[5],to=gameClamp(from+(e[2]===0?1:-1)*e[7],0,100);
+    series.push({from,to,down:e[3],yards:e[7],penalty:e[6]==='penalty',side:e[2]});
+  }
+  return series.slice(-5);
+}
+const watchFieldPct=spot=>8.333+spot*.83333;
+function watchSeriesLines(game,frame){
+  const series=watchSeries(game,frame);
+  return series.map((p,i)=>{
+    const left=watchFieldPct(Math.min(p.from,p.to)),width=Math.max(.8,Math.abs(p.to-p.from)*.83333),
+      label=(p.penalty?'Penalty':p.down+(p.down===1?'st':p.down===2?'nd':p.down===3?'rd':'th'))+' '+(p.yards>0?'+':'')+p.yards+' yd';
+    return '<span class="watch-play-line '+(p.penalty?'penalty':p.yards>0?'gain':p.yards<0?'loss':'zero')+(p.to>=p.from?' forward':' reverse')+'" style="left:'+left+'%;width:'+width+'%;top:'+(30+i*(55/Math.max(1,series.length)))+'%" aria-label="'+label+'"><span>'+label+'</span></span>';
+  }).join('');
+}
 function watchField(game,frame){
   const e=frame.next;
   const spot=e?(e[2]===0?e[5]:100-e[5]):50,target=e?gameClamp(spot+(e[2]===0?1:-1)*e[4],0,100):50,
     left=8.333+spot*.83333,line=8.333+target*.83333;
-  return '<div class="watch-field" role="img" aria-label="'+(e?watchEscape(game.teams[e[2]]+' ball at '+watchSpot(game,e[2],e[5])):'Game over')+'">'+
+  return '<div class="watch-field" role="img" aria-label="'+(e?watchEscape(game.teams[e[2]]+' ball at '+watchSpot(game,e[2],e[5])):'Game over')+(watchSeries(game,frame).length?' · '+watchSeries(game,frame).map(p=>(p.penalty?'penalty':'down '+p.down)+', '+p.yards+' yards').join('; '):'')+'">'+
     game.teams.map((t,i)=>'<span class="watch-end end-'+i+'" style="'+paint(schoolByName(t))+'">'+watchEscape(t)+'</span>').join('')+
     Array.from({length:9},(_,i)=>'<span class="watch-yard" style="left:'+(8.333+(i+1)*8.3333)+'%">'+Math.min(i+1,9-i)*10+'</span>').join('')+
-    (e?'<span class="watch-first" style="left:'+line+'%"></span><span class="watch-ball" style="left:'+left+'%"><span>'+(e[2]===0?'▶':'◀')+'</span></span>':'')+'</div>';
+    watchSeriesLines(game,frame)+(e?'<span class="watch-first" style="left:'+line+'%"></span><span class="watch-ball" style="left:'+left+'%"><span>'+(e[2]===0?'▶':'◀')+'</span></span>':'')+'</div>';
 }
 function watchPage(){
   const w=watchState,g=w.match.game,f=gameFrame(g,w.index),last=g.events[w.index-1],next=f.next,finished=f.finished;

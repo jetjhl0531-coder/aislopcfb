@@ -6,13 +6,14 @@
         return active.length ? cl(active.reduce((a, x) => a + x.m, 0) / active.length) : 0;
       };
       const morale = () => rosterMorale(G.players);
-      // All schools get the same staff model. A hired human coordinator
-      // replaces the assumed staff rating rather than stacking a free bonus.
-      const coordinatorRating = (team,role,coach=ratings(team.n===school().n?G.coach:team.coach)) =>
-        team.n===school().n && G.staff?.[role] ? G.staff[role].r :
-          Math.max(55,Math.min(90,70+(coach.game-70)*.5));
+      // Named coordinators have identity-based game and development ratings.
+      // For a vacancy the head coach covers it with a small efficiency penalty.
+      const coordinatorRating = (team,role,coach=ratings(team.n===school().n?G.coach:team.coach)) => {
+        const c=staffFor(team)?.[role];
+        return c ? c.r : Math.max(55,proxyCoordinatorRating(coach)-4);
+      };
       const coordinatorDevelopment = (team,role) =>
-        Math.max(0,Math.min(1,Math.round((coordinatorRating(team,role)-75)/15)));
+        Math.max(0,Math.min(1,Math.round(((G.coachProfiles?.[staffFor(team)?.[role]?.n]?.dev??coordinatorRating(team,role))-75)/15)));
       const HOME_FIELD_POINTS=2.5, WIN_VARIANCE=9;
       function teamPowerBreakdown(team) {
         const managed=team.n===school().n, roster=managed?G.players:G.rosters?.[team.n];

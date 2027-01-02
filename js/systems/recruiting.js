@@ -37,8 +37,9 @@
       const starLabel = stars => stars ? '★'.repeat(stars) : 'Unranked';
       const recruitTarget = {5:90, 4:79, 3:58, 2:45, 0:35};
       const recruitRatingRange = {5:[980,999], 4:[890,979], 3:[830,889], 2:[700,829], 0:[600,699]};
-      function recruitFit(team, stars) {
-        const a = recruitingAppeal(team);
+      function recruitFit(team, stars, historical=false) {
+        // New 2027 assistants should not retroactively recruit historical roster cohorts.
+        const a = historical?(prestige(team)+recruitingStrength(team))/2:recruitingAppeal(team);
         if (stars === 5) return (a - 90) / 5.5;
         if (stars === 4) return (a - 80) / 8;
         if (stars === 3) return -Math.abs(a - 69) / 23;

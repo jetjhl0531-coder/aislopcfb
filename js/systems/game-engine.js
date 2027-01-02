@@ -28,7 +28,7 @@ function gamePossessions(game){
 // participant IDs, ensuing opponent-side field position (or null), and period.
 // For a safety, the two-point delta belongs to the defense.
 const scoringSide=e=>e[14]?.defTD||e[8]===2&&['rush','pass','sack','kneel'].includes(e[6])?1-e[2]:e[2];
-function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0}) {
+function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0,coordinators=null}) {
   const random=gameRandom([3,year,phase,week,...teams,salt].join('|')),
     int=(a,b)=>a+Math.floor(random()*(b-a+1)),chance=p=>random()<p,
     units=rosters.map(gameUnits),events=[],participants={},scores=[0,0];
@@ -51,7 +51,8 @@ function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0}) 
   // Calibrate against the established logistic preview rather than roll a winner.
   const edge=(powers[0]-powers[1]+homeEdge)*.70;
   const form=()=> (random()+random()+random()+random()-2)*4;
-  const quality=[edge+form(),-edge+form()];
+  const roleEdge=s=>coordinators ? .09*((coordinators[s][0]-coordinators[s][1])/2+(coordinators[1-s][0]-coordinators[1-s][1])/2) : 0;
+  const quality=[edge+form()+roleEdge(0),-edge+form()+roleEdge(1)];
   const passSkill=quality.map((q,s)=>q+.12*((rating(s,'QB')+rating(s,'WR'))/2-(rating(1-s,'DB')+rating(1-s,'DL'))/2));
   const rushSkill=quality.map((q,s)=>q+.12*(rating(s,'RB')*.6+rating(s,'OL')*.4-rating(1-s,'DL')));
   // Game-level tempo affects time between snaps, not a fixed possession count.
@@ -270,7 +271,8 @@ function gameExtras(game){
 function buildGame(phase,week,a,b,homeEdge=0,powers=null,salt=G.gameSeed??0) {
   const roster=n=>n===school().n?G.players:G.rosters[n];
   return generateGame({year:G.year,phase,week,teams:[a,b],rosters:[roster(a),roster(b)],
-    powers:powers||[teamPower(schoolByName(a)),teamPower(schoolByName(b))],homeEdge,salt});
+    powers:powers||[teamPower(schoolByName(a)),teamPower(schoolByName(b))],homeEdge,salt,
+    coordinators:[a,b].map(n=>COORDINATOR_ROLES.map(role=>coordinatorRating(schoolByName(n),role)))});
 }
 function recordGame(game,managed=false) {
   const key=gameKey(game.phase,game.week,...game.teams);

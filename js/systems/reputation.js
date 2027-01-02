@@ -16,7 +16,14 @@
         return Math.max(35,Math.min(99,Math.round(p+adjustment)));
       };
       const recruitingStrength = (team) => G?.recruitStrength?.[team.n] ?? initialRecruitingStrength(team);
-      const recruitingAppeal = (team) => (prestige(team) + recruitingStrength(team)) / 2;
+      const recruitingAppeal = (team) => {
+        // A small symmetric staff recruiting contribution for both CPU and
+        // managed programs, without permanently inflating recruiting strength.
+        const rec=G?.coachProfiles ? COORDINATOR_ROLES.map(role=>{
+          const n=staffFor(team)?.[role]?.n;return n?(G.coachProfiles[n]?.rec??70):65;
+        }) : [70,70];
+        return (prestige(team)+recruitingStrength(team))/2+Math.max(-1.5,Math.min(1.5,((rec[0]+rec[1])/2-70)*.06));
+      };
       const recruitingStrengthLabel = (team) => {
         const delta = G?.recruitStrengthChanges?.[team.n] || 0;
         return recruitingStrength(team) + (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : '');

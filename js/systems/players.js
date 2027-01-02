@@ -153,7 +153,7 @@
         const rosters=Object.fromEntries(SCHOOLS.map(team=>[team.n,[]])),
           cohorts=Array.from({length:MAX_SEASONS},()=>[]),
           profiles=Object.fromEntries(SCHOOLS.map(team=>[team.n,rosterProfile(team)])),
-          fit=Object.fromEntries(SCHOOLS.map(team=>[team.n,Object.fromEntries(RECRUIT_TIERS.map(k=>[k,recruitFit(team,k)]))]));
+          fit=Object.fromEntries(SCHOOLS.map(team=>[team.n,Object.fromEntries(RECRUIT_TIERS.map(k=>[k,recruitFit(team,k,true)]))]));
         for(const team of SCHOOLS) {
           let offset=R(0,MAX_SEASONS-1);
           for(const pos of POS) {
