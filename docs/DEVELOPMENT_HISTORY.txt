@@ -604,3 +604,19 @@ National balance audit and targeted tuning (2027-01-01)
 - Player profiles and individual locker-room cards now show position-specific
   season totals from persistent game statistics, including CPU players. No
   individual blocking stats or missing past games are invented.
+
+Roadmap reconciliation (2027-01-01)
+- Archived prior header/UI verification milestone: 12 targeted UI/save
+  tests passed; an earlier polish run passed 135/136 and the depth-chart
+  failure was corrected with 35 affected regressions passing. This is
+  historical, not a current test count.
+- Latest full selection before player-card stats: 172/172; subsequent final
+  UI selection with player-card stats: 17/17. Six contextual-event smoke
+  seasons: 5,106 games, eight eligible events, 8.47 AP/week recruiting.
+  Local browser could not launch, so visual layout verification remains open.
+- Reconciled active roadmap with completed watch, staff budgets, board needs,
+  events and player stats. Player development/attributes are planned; preserve
+  recruit starting ranges and upside distribution, broaden individual growth
+  variation and calibrate against matched national results. Active CPU
+  recruiting and competitive NIL remain deferred. No gameplay code changed
+  in this roadmap pass.
