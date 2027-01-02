@@ -101,3 +101,19 @@ test('named playoff rounds appear in the scoreboard, schedule, game preview and 
   assert.match(run('scoreboardPage()'),/<h3>National Championship<\/h3>/);
   assert.match(run('statisticsPage()'),/Last game · National Championship/);
 });
+
+test('watched playoff matchup advances the bracket exactly once with the displayed score',async()=>{
+  const {run,app}=await fresh('Ohio State',123456789);
+  await run('simulateGames("regular")');
+  assert.equal(run('G.done'),false);
+  run('if(G.event)choose(0);var round=G.bracket.round;var count=G.postseason.length;watchStart()');
+  assert.match(app.innerHTML,new RegExp(run('playoffRoundName(round)')));
+  const game=JSON.parse(run('JSON.stringify(watchState.match.game)'));
+  assert.equal(game.phase,'playoff');
+  assert.equal(run('G.postseason.length'),run('count'));
+  run('watchSkip();watchCommit();watchCommit()');
+  const result=JSON.parse(run('JSON.stringify(G.postseason.find(r=>r[0]===round&&r.slice(1,3).includes(school().n)))'));
+  assert.deepEqual(result.slice(3),result[1]===game.teams[0]?game.scores:game.scores.slice().reverse());
+  assert.equal(run('G.postseason.filter(r=>r[0]===round&&r.slice(1,3).includes(school().n)).length'),1);
+  assert.ok(run('G.done||G.bracket.round===round+1'));
+});

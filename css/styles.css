@@ -336,3 +336,40 @@ main { max-width: 1160px; }
 .program-detail-grid span { color:var(--dim); font-size:.85rem; overflow-wrap:anywhere; }
 .program-detail-grid b { font-size:1.1rem; }
 .career-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:16px 0 4px; padding:10px 0; border-top:1px solid var(--line); }
+
+/* Game watching: compact, responsive broadcast layout. */
+.watch-shell{max-width:1080px;margin:0 auto}
+.watch-header,.watch-situation,.watch-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.watch-header{margin:8px 0 14px;font-weight:600}
+.watch-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);gap:12px;padding:18px;background:#142730;color:#fff;border-radius:12px;margin-bottom:14px;align-items:center}
+.watch-team{display:flex;align-items:center;gap:10px;min-width:0}
+.watch-team>div{min-width:0;flex:1}
+.watch-team strong{display:block;font-size:clamp(15px,2.4vw,23px);overflow-wrap:anywhere;line-height:1.1}
+.watch-team span:not(.watch-team-mark){display:block;color:#c0d0d4;font-size:12px;margin-top:4px}
+.watch-team b{font-size:clamp(28px,5vw,52px);font-variant-numeric:tabular-nums;line-height:1}
+.watch-team-mark{display:block;width:9px;height:42px;border-radius:3px;flex-shrink:0}
+.watch-clock{display:flex;flex-direction:column;align-items:center;gap:5px;border-inline:1px solid #4b6168;text-align:center}
+.watch-clock strong{font-size:25px;font-variant-numeric:tabular-nums}
+.watch-clock b{color:#c0d0d4;font-size:13px}
+.watch-game{padding:14px;margin-bottom:14px}
+.watch-situation{margin-bottom:10px}.watch-situation span{color:var(--dim);font-size:12px}
+.watch-field{height:clamp(116px,22vw,230px);position:relative;overflow:hidden;border:3px solid #d7e1d6;border-radius:5px;background:repeating-linear-gradient(90deg,#2f754a 0%,#2f754a 8.3333%,#347e50 8.3333%,#347e50 16.6667%);color:#fff}
+.watch-end{position:absolute;top:0;bottom:0;width:8.33%;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-weight:700;font-size:clamp(11px,2vw,18px);text-transform:uppercase;overflow:hidden;text-align:center}.watch-end.end-0{left:0;transform:rotate(180deg)}.watch-end.end-1{right:0}
+.watch-yard{position:absolute;top:0;bottom:0;border-left:1px solid #d4e6d7a6;font-size:12px;padding-left:4px;padding-top:8px;color:#fff}
+.watch-first{position:absolute;top:0;bottom:0;width:3px;background:#fee35a;z-index:2}
+.watch-ball{position:absolute;top:0;bottom:0;width:3px;background:#fff;z-index:3;transition:left .2s ease}
+.watch-ball span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#142730;border:2px solid #fff;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;font-size:13px}
+.watch-call{min-height:50px;padding:12px 0;font-weight:600}
+.watch-controls{justify-content:flex-start}.watch-controls label{margin:0}
+.watch-note{margin:10px 0 0;font-size:12px}
+.watch-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.watch-grid .c{min-width:0;padding:14px;margin:0}
+.watch-grid h3{margin:0 0 12px}
+.watch-stat-table{width:100%;table-layout:fixed;text-align:center}.watch-stat-table th,.watch-stat-table td{text-align:center;padding:8px 4px;overflow-wrap:anywhere}
+.watch-feed{margin:0;padding:0;list-style:none;max-height:330px;overflow-y:auto}
+.watch-feed li{display:grid;grid-template-columns:76px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line,#d4d9d8);font-size:13px}
+.watch-feed li:last-child{border-bottom:0}.watch-feed li span{color:var(--dim);font-variant-numeric:tabular-nums;font-size:12px}
+.watch-leaders{display:grid;grid-template-columns:1fr 1fr;gap:12px}.watch-leaders p{margin:10px 0;font-size:13px}.watch-leaders p span{display:block;color:var(--dim);font-size:12px}
+@media(max-width:620px){.watch-scoreboard{grid-template-columns:1fr 64px 1fr;gap:7px;padding:12px}.watch-team{gap:6px;flex-wrap:wrap}.watch-team>div{flex-basis:65%}.watch-team b{margin-left:15px}.watch-team-mark{height:26px;width:6px}.watch-clock strong{font-size:20px}.watch-grid{grid-template-columns:1fr}.watch-yard{font-size:10px;padding-left:2px}.watch-controls button{flex:1}.watch-leaders{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.watch-ball{transition:none}}
+.watch-drive-panel{grid-column:1/-1}

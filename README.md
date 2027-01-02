@@ -605,13 +605,13 @@ not fabricated. Watchlists and class-rank snapshots reset each season,
 while annual program ratings persist for the dynasty.
 
 
-### Game statistics and future live watching
+### Game statistics and live watching
 
 The regular-season and playoff simulation now routes every matchup through
-`js/systems/game-engine.js`. The version-2 engine simulates plays to determine the score, using team
+`js/systems/game-engine.js`. The version-3 engine simulates plays to determine the score, using team
 power, positional ratings, home field and seeded randomness. The preview
 probability is an estimate, not a preselected outcome. Both fast simulation
-and future viewing use the same `generateGame`, `reduceGameEvents` and
+and live watching use the same `generateGame`, `reduceGameEvents` and
 `gameFrame` APIs.
 
 League → Statistics and Season review → Statistics show national/player
@@ -625,8 +625,8 @@ The compact save retains current-season team/player totals, recorded game
 scores and the latest managed play timeline. Other games are reduced and
 discarded; career statistics and older individual game box scores are not yet
 archived. Older saves start recording from their next game without inventing
-prior statistics. Version-1 timelines and accumulated rows remain readable.
-Version 2 carries field position, downs, distance and the game clock across
+prior statistics. Version-1 and version-2 timelines and accumulated rows remain readable.
+The engine carries field position, downs, distance and the game clock across
 plays; possessions emerge from clock usage and drive outcomes. Punts,
 interceptions, missed field goals and failed fourth downs determine the
 next possession's starting field position. Halftime reverses the opening
@@ -635,6 +635,21 @@ two-point tries. The latest box score shows each team's possession count
 and team rushing yardage net of sacks. Player rushing yards and sack
 losses are still tracked separately.
 
-Kickoffs, returns, PATs, defensive timeouts and special teams are simplified.
-Fumbles, penalties, full formation snaps, individual play calling and the
-interactive watch UI remain future work.
+Select **Watch game** from the game strip for a live scoreboard, field
+position and first-down marker, down/distance, play-by-play, live team
+statistics and player leaders, scoring history and completed drives.
+Playback opens paused. Use Play/Pause, Next play, 1×–8× speed or Skip to
+final. Select Continue dynasty to commit the result exactly once. Return
+without saving or reload to restart at kickoff; the pregame dynasty is
+unchanged. Sim game uses the same prepared match path and commits immediately.
+
+Version 3 adds fumbles (including recovered and lost), interception and
+fumble-return touchdowns, punt returns, kickoffs/returns, accepted penalties,
+late clock stoppages, offensive timeouts and spikes. The newest managed
+box score adds fumbles lost and penalties; these event-level details are
+not retroactively fabricated or added to the season aggregate schema.
+Run `node scripts/engine-audit.cjs` for the seeded national matchup audit.
+Kickoffs after scores and PATs remain bundled in their scoring event;
+coverage, return touchdowns on kicks, special-teams player ratings,
+individual formations, play calling and penalty enforcement are simplified.
+Watch mode is observational, not interactive play calling.

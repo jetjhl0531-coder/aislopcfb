@@ -6,10 +6,10 @@ function statisticsPage() {
     .sort((a,b)=>b[1][GS.points]/b[1][GS.games]-a[1][GS.points]/a[1][GS.games]);
   let out='<h2>'+G.year+' statistics</h2><p class="d">'+Object.keys(s.games).length+' recorded games · includes playoffs · earlier saves may contain partial season totals</p>';
   if(latest) {
-    const box=reduceGameEvents(latest),possessions=gamePossessions(latest);
+    const box=reduceGameEvents(latest),possessions=gamePossessions(latest),extras=gameExtras(latest);
     out+='<h3>Last game'+(latest.phase==='playoff'?' · '+playoffRoundName(latest.week):'')+': '+latest.teams.map((t,i)=>t+' '+latest.scores[i]).join(' – ')+(latest.events.some(e=>e[13]>4)?' (OT)':'')+'</h3>'+
-      tbl(['Team','Possessions','Pass yards','Net rush yards','TD','INT thrown','Sacks','FG'],latest.teams.map((t,i)=>{
-        const r=box.teams[i];return [teamLink(t),possessions[i],format(r,'passYds'),format(r,'rushYds')-format(r,'sackYds'),format(r,'passTD')+format(r,'rushTD'),format(r,'interceptions'),format(r,'sacks'),format(r,'fieldGoals')];
+      tbl(['Team','Possessions','Pass yards','Net rush yards','TD','INT thrown','Fumbles lost','Penalties','Sacks','FG'],latest.teams.map((t,i)=>{
+        const r=box.teams[i];return [teamLink(t),possessions[i],format(r,'passYds'),format(r,'rushYds')-format(r,'sackYds'),format(r,'passTD')+format(r,'rushTD'),format(r,'interceptions'),latest.version>=3?extras[i].lost:'—',latest.version>=3?extras[i].penalties:'—',format(r,'sacks'),format(r,'fieldGoals')];
       }));
     out+='<details><summary>Player box score</summary>'+tbl(['Player','Team','Pos','Pass yds','Rush yds','Rec yds','TD','Tackles','Sacks','INT'],Object.entries(box.players)
       .map(([id,r])=>[...latest.participants[id],format(r,'passYds'),format(r,'rushYds'),format(r,'recYds'),format(r,'passTD')+format(r,'rushTD')+format(r,'recTD'),format(r,'tackles'),format(r,'sacks'),format(r,'defInt')]))+'</details>';

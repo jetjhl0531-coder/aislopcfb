@@ -519,3 +519,30 @@ Performance follow-up:
 - Named the five playoff stages consistently in previews, schedules,
   scoreboard filters, simulation progress, game reports and latest box scores.
   Numeric round IDs and the 24-team bracket format remain unchanged.
+
+2027-01-01 — Live watching and game engine v3
+- Unified managed game preparation and commit for watching and instant sim.
+  Playback is transient; only Continue dynasty commits results, recruiting
+  updates and standings. Returning or refreshing before that stays pregame.
+- Added responsive scoreboard/field, clock, down/distance, player leaders,
+  team comparisons, play-by-play, scoring history and completed drives.
+- Added recoverable/lost fumbles, interception and fumble return scores,
+  accepted penalties, punt/kickoff return spots, late timeouts, out-of-bounds
+  clock stoppage and spikes. Defensive overtime touchdowns end the game.
+  Opening-half kickoff returns are separate events; other kicks and PATs
+  are bundled. New event metadata preserves old save timeline support.
+- National 828-game initial-roster matchup audit, Illinois seed 987654321:
+  25.02 points, 225.68 passing yards, 157.71 net rushing yards, 65.85 snaps,
+  62.24% completions, 11.98 possessions (8-18), 0.94 fumbles, 0.50 fumbles
+  lost, 5.98 penalties, 0.82 interceptions, 2.01 sacks per team per game;
+  6.52% overtime, favorites 65.22% vs 62.07% preview odds. This static
+  schedule audit samples initial roster strengths, not evolving weekly form.
+  Older v2 benchmark: 253.36 passing yards, 157.83 net rush, 7.61% overtime.
+  Further evaluate overtime, special teams and national power in more seeds.
+  Reproduce with node scripts/engine-audit.cjs.
+- Ten actively recruiting Illinois seasons with seed 987654321: 72–50
+  overall, 72–48 regular season, two playoff appearances, mean recruiting
+  class rank 48.8. Champions: Oregon four, Texas A&M two, Georgia two,
+  Indiana two; not enough seeds to conclude national balance is resolved.
+  Standard npm-test-equivalent selection passed 138 tests. Version-2 save
+  loaded and upgraded its next watched game to v3 without losing results.

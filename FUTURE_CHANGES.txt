@@ -8,20 +8,18 @@ Update this file after each feature or balance pass; archive superseded
 diagnostics with their sample sizes and assumptions rather than losing them.
 
 NEXT UP: PLAYER AND TEAM STATISTICS / WATCHABLE GAMES
-Status: play-driven engine v2 implemented. Regular-season and playoff games
-generate their own scores from a deterministic timeline. Box scores,
-standings and news all use the same result. Field position, downs, distance,
-variable possessions, clocks, punts, interceptions, fourth downs, safeties,
-field goals and overtime are simulated. Version-1 replays and existing save
-totals remain readable. The save retains season aggregates and the latest
-managed timeline.
-- Next: improve play-specific attributes, formations, lineup snaps, fumbles,
-  penalties, kickoffs/returns and detailed special teams and clock decisions.
-  Recalibrate passing yards and overtime frequency; examine program power
-  drift and anomalous champions across multiple long-run seeds.
-- Build Watch Game as a consumer of generateGame, reduceGameEvents and
-  gameFrame. Separate preview/playback from the one-time dynasty commit so
-  pausing, skipping or reloading cannot replay recruiting or standings.
+Status: live watching and play-driven engine v3 implemented. Regular-season
+and playoff games share one deterministic timeline for score, clock, field
+position, downs, possessions and box scores. Watch mode has pause/resume,
+single-step, speed, skip, score/drive summaries, player leaders and one-time
+commit. Leaving/reloading restores the pregame save. Fumbles, defensive
+touchdowns, penalties, punt and kickoff returns and late clock management
+are simulated; version-1 and version-2 saves remain readable.
+- Next: individual position-specific attributes and play/formation/lineup
+  usage, then coaching schemes. Add richer special teams (player ratings,
+  blocked kicks, return touchdowns), penalty enforcement and clock rules.
+  Continue calibration of overtime, favorite win rates and long-term
+  national program power; review additional seeds before balance changes.
 - Add clickable historical box scores, player pages, conference leaders,
   school records, career totals, award comparison and performance-driven
   morale/development. Track stable player IDs through roster changes.

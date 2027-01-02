@@ -158,12 +158,15 @@ test('game state carries field position through possession changes and clock acr
     var driveStart=g=>g.events.filter((e,i)=>!i||e[1]!==g.events[i-1][1]);`);
   assert.ok(run('new Set(paceSample.map(g=>gamePossessions(g).join())).size>=8'));
   assert.ok(run('paceSample.some(g=>driveStart(g).length>24)&&paceSample.some(g=>driveStart(g).length<24)'));
-  assert.ok(run(`paceSample.every(g=>g.events.every((e,i)=>{if(!i)return e[5]===25;
+  assert.ok(run(`paceSample.every(g=>g.events.every((e,i)=>{if(!i)return e[6]==='kickoff'&&e[5]>=1&&e[5]<=99;
      const p=g.events[i-1];if(e[0]<=p[0]||e[13]<p[13]||e[3]<1||e[3]>4)return false;
-     if(e[1]===p[1])return e[2]===p[2]&&e[5]===p[5]+p[7]&&e[3]===(p[7]>=p[4]?1:p[3]+1)&&e[4]===(p[7]>=p[4]?Math.min(10,100-e[5]):p[4]-p[7]);
+     if(e[1]===p[1]){
+       const first=p[7]>=p[4]||p[14]?.autoFirst,repeat=p[6]==='penalty'||p[6]==='kickoff';
+       return e[2]===p[2]&&e[5]===p[5]+p[7]&&e[3]===(first?1:repeat?p[3]:p[3]+1)&&e[4]===(first?Math.min(10,100-e[5]):p[4]-p[7]);
+     }
      if(e[13]>=5)return e[5]===(e[13]<=6?75:97);
-     if(e[13]>=3&&p[13]<=2)return e[5]===25&&e[2]===1-g.events[0][2];
-     return e[2]===1-p[2]&&e[5]===p[12]&&e[3]===1;
+     if(e[13]>=3&&p[13]<=2)return e[6]==='kickoff'&&e[2]===1-g.events[0][2];
+     return e[2]===(p[14]?.defTD?p[2]:1-p[2])&&e[5]===p[12]&&e[3]===1;
   }))`));
   assert.ok(run('paceSample.every(g=>g.events.every(e=>e[13]>4?e[0]>3600:e[0]<=(e[13]*900)+8)&&gameFrame(g,g.events.length).score.join()===g.scores.join())'));
   assert.ok(run(`{const g=paceSample.find(g=>g.events.at(-1)[13]>4)||paceSample[0];recordGame(g,true);
@@ -176,7 +179,18 @@ test('play-driven samples allow shutouts, blowouts, overtime and underdog wins w
   assert.ok(run('outcomeSample.some(g=>g.scores.includes(0))&&outcomeSample.some(g=>Math.max(...g.scores)>38)&&outcomeSample.some(g=>Math.abs(g.scores[0]-g.scores[1])>17)'));
   assert.ok(run('outcomeSample.some(g=>g.scores[0]<g.scores[1])&&outcomeSample.some(g=>g.events.at(-1)[13]>4)&&outcomeSample.every(g=>g.scores[0]!==g.scores[1])'));
   assert.ok(run(`outcomeSample.every(g=>{const ot=g.events.filter(e=>e[13]>4);
-    return [...new Set(ot.map(e=>e[13]))].every(p=>new Set(ot.filter(e=>e[13]===p).map(e=>e[2])).size===2)})`));
+    return [...new Set(ot.map(e=>e[13]))].every(p=>new Set(ot.filter(e=>e[13]===p).map(e=>e[2])).size===2||ot.some(e=>e[13]===p&&e[14]?.defTD))})`));
   const rate=run('outcomeSample.filter(g=>g.scores[0]>g.scores[1]).length/outcomeSample.length');
   assert.ok(rate>.60&&rate<.89,`Win rate: ${rate}`);
+});
+
+test('v3 events cover penalties, fumbles, returns, defense scoring and are save validated',async()=>{
+  const {run}=await fresh('Illinois',987654321,{headless:true});
+  run('var samples=Array.from({length:60},(_,salt)=>buildGame("regular",1,school().n,G.sched[0],0,null,salt));var ev=samples.flatMap(g=>g.events)');
+  assert.ok(run('ev.some(e=>e[14].lost)&&ev.some(e=>e[14].fumble&&!e[14].lost)&&ev.some(e=>e[14].defTD)&&ev.some(e=>e[6]==="penalty")&&ev.some(e=>e[14].kickReturnYds>0)&&ev.some(e=>e[6]==="punt"&&e[14].returnYds>0)'));
+  assert.ok(run('samples.every(g=>reduceGameEvents(g).teams.every((r,i)=>r[GS.points]===g.scores[i])&&gameFrame(g,g.events.length).score.join()===g.scores.join())'));
+  assert.ok(run('samples.every(g=>gameExtras(g).every(x=>x.lost<=x.fumbles&&x.penalties>=0))'));
+  run('recordGame(samples[0],true)');
+  assert.ok(run('validSeasonStats(G.gameStats,G.year)'));
+  assert.throws(()=>run('var bad=JSON.parse(productionSerialize(G));bad.gameStats.last.events[0][14].kickReturnYds=999;parseSave(JSON.stringify(bad))'));
 });

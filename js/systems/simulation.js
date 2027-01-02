@@ -156,7 +156,7 @@
 
       let simMode=null,simStop=false,simProgress={done:0,total:1};
       async function simulateGames(mode, autoRecruit=false) {
-        if(simMode||G.done) return;
+        if(simMode||watchState||G.done) return;
         simMode=mode;simStop=false;simProgress={done:0,total:Math.max(1,Math.max(0,13-G.week)+(mode==='regular'?0:G.week<=12?5:Math.max(0,6-(G.bracket?.round||1))))};render();
         let lastRecruitWeek=0;
         try {
@@ -177,26 +177,30 @@
         if(confirm('Simulate '+(mode==='regular'?'the remaining regular season':'the rest of the season')+
           '? Events use the first affordable choice. '+(F.simRecruit?'Auto recruiting may spend up to 14 actions per regular-season week, using NIL as needed.':'No extra recruiting actions.')+' No automatic personnel actions.')) simulateGames(mode,F.simRecruit);
       }
-      function play() {
-        if(G.done||G.event) return;
-        if (G.players.some((x) => !eligible(x))) {
-          G.players = completeRoster(G.players.filter(eligible), school());
-          G.rosters[school().n] = G.players;
-          rate();
-          captains();
-          save();
-          return render();
-        }
-        let po = G.week > 12,
-          oppName = po ? nextPlayoffOpp() : G.sched[G.week - 1];
-        let opp =
-            SCHOOLS.find((s) => s.n === oppName) || pick(field().filter((x) => x.n !== school().n)),
-          fixture=scheduledGame(school().n),
-          home = !po && (fixture ? fixture[0]===school().n : G.week % 2);
-        const edge=po?0:home?HOME_FIELD_POINTS:-HOME_FIELD_POINTS,
+      // Preparation is deterministic and has no recruiting, result or RNG side effects.
+      function prepareManagedGame(){
+        const po=G.week>12,oppName=po?nextPlayoffOpp():G.sched[G.week-1],opp=schoolByName(oppName);
+        if(!opp)return null;
+        const fixture=scheduledGame(school().n),home=!po&&(fixture?fixture[0]===school().n:G.week%2),
+          edge=po?0:home?HOME_FIELD_POINTS:-HOME_FIELD_POINTS,
           powers=[teamPower(school()),teamPower(opp)],chance=powerWinChance(...powers,edge),
-          managedGame=buildGame(po?"playoff":"regular",po?G.bracket.round:G.week,school().n,opp.n,edge,powers),
-          [a,b]=managedGame.scores,win=a>b;
+          game=buildGame(po?'playoff':'regular',po?G.bracket.round:G.week,school().n,opp.n,edge,powers);
+        return {po,opp,fixture,home,chance,game};
+      }
+      function ensurePlayableRoster(){
+        if(!G.players.some(x=>!eligible(x)))return true;
+        G.players=completeRoster(G.players.filter(eligible),school());
+        G.rosters[school().n]=G.players;rate();captains();save();render();return false;
+      }
+      function play(prepared=null) {
+        if(G.done||G.event||watchState||!ensurePlayableRoster())return;
+        const match=prepared||prepareManagedGame();
+        if(!match)return;
+        const {po,opp,fixture,home,chance,game:managedGame}=match;
+        if(managedGame.year!==G.year||managedGame.week!==(po?G.bracket.round:G.week)||
+           managedGame.teams[0]!==school().n||managedGame.teams[1]!==opp.n||
+           Object.hasOwn(G.gameStats?.games||{},gameKey(managedGame.phase,managedGame.week,...managedGame.teams)))return;
+        const [a,b]=managedGame.scores,win=a>b;
         recordGame(managedGame,true);
         win ? G.w++ : G.l++;
         let lg = !po && conf() !== 'Independent' && CONF[opp.n] === conf();
