@@ -45,7 +45,7 @@
         const words=n.split(/\s+/), letters=words.length===1?n.slice(0,2).toUpperCase():words.map(w=>w[0]).join('').slice(0,3).toUpperCase();
         return `<span class="school-mark" aria-hidden="true" style="${paint(t)}">${letters}</span>`;
       }
-      const uiPreferenceKeys=['stars','pos','state','interest','decision','by','boardSort','recBoardStatus','recFilters','boardGroup','rs','rosterPos','leagueSort','leaguePos','scoreFilter','crConf','crShow','nf','programSort','depthStyle'];
+      const uiPreferenceKeys=['stars','pos','state','interest','decision','by','boardSort','boardPos','recBoardStatus','recFilters','boardGroup','rs','rosterPos','leagueSort','leaguePos','scoreFilter','crConf','crShow','nf','programSort','depthStyle'];
       let lastPreferences='';
       function rememberUI() {
         try {
@@ -56,7 +56,7 @@
       function loadUI() {
         try {
           const saved=JSON.parse(localStorage.warroomUI||'{}');
-          const allowed={stars:['All','5','4','3','2','Unranked'],pos:['All',...POS],state:['All',...GEO.map(g=>g.c)],interest:['All','Interested','Not interested'],decision:['All','Open now','Weeks 1-4','Weeks 5-8','Weeks 9-12','Signing day'],by:['rank','my interest'],boardSort:['Closest to commit','Decision window','Interest','Lead','Stars','National rank','Position'],recBoardStatus:['All','Active','Committed','Lost','Not interested','Leading','Competitive','Trailing'],recFilters:[true,false],boardGroup:[true,false],rs:rosterSorts,rosterPos:['All',...POS],leagueSort:rosterSorts,leaguePos:['All',...POS],scoreFilter:['All','Ranked games','Conference games',...Object.keys(CONF_GAMES)],crConf:['All',...Object.values(CONF)],crShow:['Top 25','All'],nf:['All','Game','Recruiting','Injury','National','Program'],programSort:['prestige','recruiting strength','power'],depthStyle:['Field','List']};
+          const allowed={stars:['All','5','4','3','2','Unranked'],pos:['All',...POS],state:['All',...GEO.map(g=>g.c)],interest:['All','Interested','Not interested'],decision:['All','Open now','Weeks 1-4','Weeks 5-8','Weeks 9-12','Signing day'],by:['rank','my interest'],boardSort:['Closest to commit','Decision window','Interest','Lead','Stars','National rank','Position'],boardPos:['All',...POS],recBoardStatus:['All','Active','Committed','Lost','Not interested','Leading','Competitive','Trailing'],recFilters:[true,false],boardGroup:[true,false],rs:rosterSorts,rosterPos:['All',...POS],leagueSort:rosterSorts,leaguePos:['All',...POS],scoreFilter:['All','Ranked games','Conference games',...Object.keys(CONF_GAMES)],crConf:['All',...Object.values(CONF)],crShow:['Top 25','All'],nf:['All','Game','Recruiting','Injury','National','Program'],programSort:['prestige','recruiting strength','power'],depthStyle:['Field','List']};
           for(const k of uiPreferenceKeys)if(allowed[k]?.includes(saved[k]))F[k]=saved[k];
         }catch(e){}
       }

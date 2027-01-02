@@ -30,7 +30,8 @@ function manageWeek(run, limit) {
 
 // Resolve management first, then spend up to the recruiting allocation.
 function balancedWeek(run) {
-  const managementAP=manageWeek(run,BALANCED_BUDGET.management);
+  // Event AP is part of the weekly management allocation.
+  const managementAP=manageWeek(run,Math.max(0,BALANCED_BUDGET.management-(20-run('G.ap'))));
   const before=run('G.ap'), limit=Math.min(before,BALANCED_BUDGET.recruiting);
   if(limit>0)run('simulateAutoRecruit()');
   return {managementAP,recAP:before-run('G.ap')};

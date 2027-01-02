@@ -124,7 +124,7 @@
             (o) => Array.isArray(o) && o.length === 2 && isText(o[0]) && isRecord(o[1]) &&
               Object.entries(o[1]).every(([k, v]) =>
                 ['nil', 'cap', 'trust', 'ad', 'boost', 'ap', 'r'].includes(k) ? finite(v) :
-                  k === 'rid' && isInt(v, 0, g.rec.length - 1)) &&
+                  k === 'capId' ? isText(v) : k === 'rid' && isInt(v, 0, g.rec.length - 1)) &&
               (!o[1].r || isInt(o[1].rid, 0, g.rec.length - 1)), 10),
           trophies = (t) => isRecord(t) && isInt(t.nat) && textList(t.conf) &&
             textList(t.awards) && textList(t.picks) && optional(t.classes, textList) &&
@@ -197,6 +197,7 @@
             !optional(g.recruitStrengthYear, (v) => isInt(v, 1, g.year)) ||
             !optional(g.caps, (v) => listOf(v, (x) => isRecord(x) && isText(x.n) && rating(x.m))) ||
             !(g.event == null || event(g.event)) ||
+            !optional(g.eventWeeks,v=>isRecord(v)&&Object.entries(v).every(([k,n])=>isText(k)&&isInt(n,1,17))) ||
             !(g.champs == null || (isRecord(g.champs) && Object.entries(g.champs).every(([c, team]) =>
               c !== 'Independent' && isTeam(team) && CONF[team] === c))) ||
             !(g.bracket == null || bracket(g.bracket)) ||

@@ -28,6 +28,10 @@ function gamePossessions(game){
 // participant IDs, ensuing opponent-side field position (or null), and period.
 // For a safety, the two-point delta belongs to the defense.
 const scoringSide=e=>e[14]?.defTD||e[8]===2&&['rush','pass','sack','kneel'].includes(e[6])?1-e[2]:e[2];
+// Each offense faces the opposing defensive coordinator, not the average
+// of both staffs' offense-defense differences.
+const coordinatorMatchupEdge=(coordinators,side)=>coordinators?.length===2
+  ? .09*(coordinators[side][0]-coordinators[1-side][1]) : 0;
 function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0,coordinators=null}) {
   const random=gameRandom([3,year,phase,week,...teams,salt].join('|')),
     int=(a,b)=>a+Math.floor(random()*(b-a+1)),chance=p=>random()<p,
@@ -49,9 +53,9 @@ function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0,co
   }
   // Ratings and a modest independent game-form term influence each play.
   // Calibrate against the established logistic preview rather than roll a winner.
-  const edge=(powers[0]-powers[1]+homeEdge)*.70;
+  const edge=(powers[0]-powers[1]+homeEdge)*.60;
   const form=()=> (random()+random()+random()+random()-2)*4;
-  const roleEdge=s=>coordinators ? .09*((coordinators[s][0]-coordinators[s][1])/2+(coordinators[1-s][0]-coordinators[1-s][1])/2) : 0;
+  const roleEdge=s=>coordinatorMatchupEdge(coordinators,s);
   const quality=[edge+form()+roleEdge(0),-edge+form()+roleEdge(1)];
   const passSkill=quality.map((q,s)=>q+.12*((rating(s,'QB')+rating(s,'WR'))/2-(rating(1-s,'DB')+rating(1-s,'DL'))/2));
   const rushSkill=quality.map((q,s)=>q+.12*(rating(s,'RB')*.6+rating(s,'OL')*.4-rating(1-s,'DL')));
@@ -109,7 +113,7 @@ function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0,co
   function playClock(){
     if(ot){elapsed++;return true;}
     const left=halfEnd-elapsed,margin=scores[side]-scores[1-side],
-      hurry=left<150&&margin<0,drain=halfEnd===3600&&left<180&&margin>0,
+      hurry=left<150&&(margin<0||halfEnd===3600&&margin===0&&field>=40),drain=halfEnd===3600&&left<180&&margin>0,
       wait=running?Math.max(0,hurry?(left<25?int(2,5):int(6,13)):drain?int(28,36):int(25,36)+tempo):0;
     if(wait>=left){elapsed=halfEnd;return false;}
     const start=elapsed+wait;
@@ -119,7 +123,7 @@ function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0,co
   }
   function offensePlay(){
     const other=1-side,margin=scores[side]-scores[other],left=halfEnd-elapsed,
-      hurry=!ot&&left<130&&margin<0,drain=!ot&&halfEnd===3600&&left<170&&margin>0;
+      hurry=!ot&&left<130&&(margin<0||halfEnd===3600&&margin===0&&field>=40),drain=!ot&&halfEnd===3600&&left<170&&margin>0;
     if(!playClock())return true;
     if(penaltyPlay())return false;
     // A hurried offense can spike instead of spending time on a normal snap.
@@ -200,7 +204,7 @@ function generateGame({year,phase,week,teams,rosters,powers,homeEdge=0,salt=0,co
     if(!ot&&halfEnd-elapsed<=120){
       if(gain>=e[4])running=false;
       if(running&&gain>0&&chance(type==='pass'?.22:.10)){e[14].outOfBounds=true;running=false;}
-      if(running&&margin<0&&halfEnd-elapsed<=45&&timeouts[side]>0){
+      if(running&&(margin<0||halfEnd===3600&&margin===0&&field>=40)&&halfEnd-elapsed<=45&&timeouts[side]>0){
         timeouts[side]--;e[14].timeout=side;running=false;
       }
     }

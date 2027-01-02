@@ -27,6 +27,17 @@ async function simulate(config, onSeason=()=>{}) {
   let g=await fresh(config.team,config.seed,{headless:!!config.headless}), results=[];
   for(let offset=0;offset<config.seasons;offset++){
     const {run,storage}=g, year=run('G.year');
+    run(`var auditGame={games:0,ot:0,shutouts:0,blowouts:0,possessions:0,fumbles:0,lost:0,penalties:0},
+      auditOriginalRecord=recordGame, auditOriginalAct=act,auditNIL={spend:0,payments:0};
+      recordGame=function(game,managed){const box=auditOriginalRecord(game,managed);if(box){auditGame.games++;
+        auditGame.ot+=Number(game.events.at(-1)[13]>4);
+        auditGame.shutouts+=Number(game.scores.includes(0));auditGame.blowouts+=Number(Math.abs(game.scores[0]-game.scores[1])>=21);
+        auditGame.possessions+=gamePossessions(game).reduce((a,b)=>a+b,0);
+        for(const x of gameExtras(game)){auditGame.fumbles+=x.fumbles;auditGame.lost+=x.lost;auditGame.penalties+=x.penalties;}
+      }return box;};
+      act=function(i,type,batch){const nil=G.nil,out=auditOriginalAct(i,type,batch);if(type==='nil'&&G.nil<nil){auditNIL.spend+=nil-G.nil;auditNIL.payments++;}return out;};
+      var auditOpeningPlayers=new Map(Object.values(G.rosters).flat().map(p=>[p.id,p.ovr]));
+      var auditStaffOpening=Object.fromEntries(SCHOOLS.map(t=>[t.n,[headName(t),...STAFF_ROLES.map(r=>staffFor(t)[r]?.n||null)]]));`);
     const opening=data(run,`(()=>{
       const demand=nationalPositionDemand();
       return {prestige:prestige(school()), recruitment:recruitingStrength(school()), power:teamPower(school()),
@@ -42,11 +53,14 @@ async function simulate(config, onSeason=()=>{}) {
     opening.managedNeeds=data(run,`POS.map(pos=>({position:pos,...positionNeeds()[pos],
       board:G.rec.filter(r=>r.t&&r.pos===pos&&!r.st&&!r.ni).length}))`);
     let recAP=0, managementAP=0, eventAP=0, regularWeeks=0;
+    const eventAudit={total:0,types:{},ap:0,nilDelta:0};
     const outcomes={games:0,homeWins:0,underdogGames:0,upsets:0,strongUnderdogGames:0,strongUpsets:0,expectedManagedWins:0};
     for(let guard=0; !run('G.done')&&guard<25;guard++){
-      let before=run('G.ap');
-      run('if(G.event){const i=G.event.o.findIndex(([,e])=>G.nil+(e.nil||0)>=0&&G.ap+(e.ap||0)>=0);if(i<0)throw Error("No affordable event");choose(i)}');
+      let before=run('G.ap'), nilBefore=run('G.nil'), eventType=run('G.event?.id||null');
+      if(eventType){eventAudit.total++;eventAudit.types[eventType]=(eventAudit.types[eventType]||0)+1;}
+      run('if(G.event){const i=G.event.o.findIndex(([,e])=>eventAffordable(e));if(i<0)throw Error("No affordable event");choose(i)}');
       eventAP+=before-run('G.ap');
+      if(eventType){eventAudit.ap+=before-run('G.ap');eventAudit.nilDelta+=run('G.nil')-nilBefore;}
       if(run('G.week<=12')){
         regularWeeks++;
         const spent=balancedWeek(run);
@@ -123,7 +137,26 @@ async function simulate(config, onSeason=()=>{}) {
         })};
     })()`);
     assert.equal(run('G.players.filter(p=>p.seasonsUsed===0&&Number.isInteger(p.stars)).length'),row.signees);
-    Object.assign(row,{opening,recAP,managementAP,eventAP,outcomes,saveBytes:Buffer.byteLength(storage.warroom2)});
+    row.audit=data(run,`(()=>{
+      const stats=Object.values(G.gameStats.teams),sum=k=>stats.reduce((n,r)=>n+r[GS[k]],0);
+      const cohort=Object.values(G.rosters).flat().filter(p=>auditOpeningPlayers.has(p.id));
+      const teams=SCHOOLS.map(t=>({team:t.n,p:prestige(t),r:recruitingStrength(t),w:G.std[t.n][2],playoff:G.bracket.seeds.includes(t.n),
+        power:teamPower(t),roster:G.rosters[t.n].reduce((n,p)=>n+p.ovr,0)/ROSTER_LIMIT,
+        staff:[headName(t),...STAFF_ROLES.map(r=>staffFor(t)[r]?.n||null)],
+        ratings:[ratings(headName(t)).game,...STAFF_ROLES.map(r=>staffFor(t)[r]?.r??null)],
+        changed:[headName(t),...STAFF_ROLES.map(r=>staffFor(t)[r]?.n||null)].map((n,i)=>n!==auditStaffOpening[t.n][i])}));
+      const jobs=new Map();let duplicateJobs=0;
+      for(const t of SCHOOLS)for(const name of [headName(t),...STAFF_ROLES.flatMap(r=>{const c=staffFor(t)[r];return c?[c.n,...(c.co||[])]:[]})]){
+        if(jobs.has(name)&&jobs.get(name)!==t.n)duplicateJobs++;jobs.set(name,t.n);
+      }
+      return {game:auditGame,nil:auditNIL,stats:Object.fromEntries(GAME_STAT_KEYS.map(k=>[k,sum(k)])),teams,
+        duplicateJobs,portalCandidates:G.portal.length,eligiblePortal:G.portal.filter(x=>transferRoom(x)).length,
+        returningPlayers:cohort.length,returningGrowth:cohort.reduce((n,p)=>n+p.ovr-auditOpeningPlayers.get(p.id),0),
+        elitePlayers:Object.values(G.rosters).flat().filter(p=>p.ovr>=90).length,
+        ages:Array.from({length:5},(_,i)=>{const p=Object.values(G.rosters).flat().filter(p=>p.seasonsUsed===i);return {cohort:i,count:p.length,sum:p.reduce((n,x)=>n+x.ovr,0)}})};
+    })()`);
+    assert.equal(row.audit.game.games,row.leagueGames);
+    Object.assign(row,{opening,recAP,managementAP,eventAP,eventAudit,outcomes,saveBytes:Buffer.byteLength(storage.warroom2)});
     results.push(row);
     onSeason(row);
     // Atomic per-season progress is for inspection, not resuming from a
@@ -164,7 +197,7 @@ async function main(){
   const config=options(process.argv.slice(2));
   const result=await simulate(config,row=>console.error(`${config.team} balanced ${row.year}: ${row.wins}-${row.losses}, ${row.signees} signees (No. ${row.classRank}), champion ${row.champion}`));
   const runs=[{...result,summary:summarize(result)}];
-  const json=JSON.stringify({method:{eventPolicy:'first affordable option',firingPolicy:'record dismissal, continue same school for controlled comparison',actionPolicy:'balanced (14 recruiting / 6 management); management first; regular-season only',reseed:'same starting seed, then seed+year on reload'},runs},null,2)+'\n';
+  const json=JSON.stringify({method:{eventPolicy:'first affordable option',firingPolicy:'record dismissal, continue same school for controlled comparison',actionPolicy:'balanced (14 recruiting / 6 management); event AP counts toward management; regular-season only',reseed:'same starting seed, then seed+year on reload'},runs},null,2)+'\n';
   if(config.output)fs.writeFileSync(config.output,json);else process.stdout.write(json);
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});

@@ -47,9 +47,14 @@ test('pending event prevents advancing the week', async () => {
   assert.equal(run('G.week'),2);
 });
 
-test('event choice clamps budgets and relationship ratings and clears the event', async () => {
+test('event choice rejects unaffordable actions and clamps relationship ratings', async () => {
   const {run}=await fixture();
-  run('G.nil=.2;G.ap=1;G.trust=98;G.event={t:"test",o:[["Choice",{nil:-1,ap:-3,trust:15}]]};choose(0)');
+  run('G.nil=.2;G.ap=1;G.trust=98;G.event={t:"test",o:[["Unaffordable",{nil:-1,ap:-3,trust:15}],["Affordable",{nil:-.2,ap:-1,trust:15}]]}');
+  assert.equal(run('choose(0)'),false);
+  assert.equal(run('G.nil'),.2);
+  assert.equal(run('G.ap'),1);
+  assert.equal(run('G.trust'),98);
+  assert.equal(run('choose(1)'),true);
   assert.equal(run('G.nil'),0);
   assert.equal(run('G.ap'),0);
   assert.equal(run('G.trust'),100);
@@ -193,4 +198,13 @@ test('v3 events cover penalties, fumbles, returns, defense scoring and are save 
   run('recordGame(samples[0],true)');
   assert.ok(run('validSeasonStats(G.gameStats,G.year)'));
   assert.throws(()=>run('var bad=JSON.parse(productionSerialize(G));bad.gameStats.last.events[0][14].kickReturnYds=999;parseSave(JSON.stringify(bad))'));
+});
+
+test('coordinator effects apply to own offense and opposing defense only',async()=>{
+  const {run}=await game();
+  assert.ok(Math.abs(run('coordinatorMatchupEdge([[90,70],[70,70]],0)')-1.8)<1e-9);
+  assert.equal(run('coordinatorMatchupEdge([[90,70],[70,70]],1)'),0);
+  assert.equal(run('coordinatorMatchupEdge([[70,90],[70,70]],0)'),0);
+  assert.ok(Math.abs(run('coordinatorMatchupEdge([[70,90],[70,70]],1)')+1.8)<1e-9);
+  assert.equal(run('coordinatorMatchupEdge(null,0)'),0);
 });

@@ -37,6 +37,8 @@
           po: 0,
           done: false,
           event: null,
+          lastEventType: null,
+          eventWeeks: {},
           ap: 20,
           nil: +(p / 7 + G.boost / 20).toFixed(1),
         });
@@ -114,6 +116,8 @@
         let c = ratings(G.coach);
         G.done = true;
         G.event = null;
+        G.lastEventType = null;
+        G.eventWeeks = {};
         // Prioritize position shortages when closing out remaining offers.
         const initialNeeds=positionNeeds();
         G.rec.filter(signingDayEligible)

@@ -517,3 +517,16 @@ test('closing battles require a recent follow-up and signing-day filtering revea
   run('commitRecruit(candidates[0],candidates[0].rv)');
   assert.equal(run('decisionMatches(candidates[0])'),false);
 });
+
+test('recruiting coordinator improves contact without discounting AP, and auto recruiting respects shared budget',async()=>{
+  const {run}=await fixture('Illinois');
+  run('G.staff.REC.r=99;var r=G.rec.find(r=>!r.st&&!r.ni);var i=G.rec.indexOf(r);G.ap=2;');
+  assert.equal(run('recruitingContactBonus()'),2);
+  assert.equal(run('act(i,"call",true)'),true);
+  assert.equal(run('G.ap'),1);
+  assert.equal(run('act(i,"campus",true)'),undefined);
+  assert.equal(run('G.ap'),1);
+  run('G.staff.REC.r=55;G.ap=17');
+  assert.equal(run('recruitingContactBonus()'),-1);
+  assert.ok(run('simulateAutoRecruit()<=14&&G.ap>=3'));
+});

@@ -14,6 +14,35 @@
         render();
         scrollTo(0, 0);
       }
+      // Player cards read the same persisted per-ID totals as league statistics.
+      // Do not show fabricated zeros for old saves or players with no appearances.
+      function playerSeasonStats(x,teamName=school().n) {
+        const stats=G.gameStats, entry=stats?.year===G.year?stats.players[x.id]:null,
+          row=entry?.[1]===teamName&&entry[2]===x.pos?entry[3]:null,
+          title='<section class="player-season-stats"><h3>'+G.year+' season stats</h3>',
+          note='<small class="d">Recorded appearances only; includes playoffs.</small>';
+        if(x.pos==='OL')return title+'<p class="d">Individual blocking statistics are not tracked yet.'+
+          (row?' Recorded appearances: '+row[GS.games]+'.':'')+'</p></section>';
+        if(!row)return title+'<p class="d">No recorded appearances this season yet.</p></section>';
+        const v=k=>row[GS[k]], avg=(a,b)=>v(b)?(v(a)/v(b)).toFixed(1):'—',
+          stat=(label,key,value=v(key))=>[label,key,value];
+        let items=[];
+        if(x.pos==='QB')items=[
+          stat('Completions / attempts','completions',v('completions')+'/'+v('attempts')),
+          stat('Completion %','completionPct',v('attempts')?(100*v('completions')/v('attempts')).toFixed(1)+'%':'—'),
+          stat('Pass yards','passYds'),stat('Pass TD','passTD'),stat('INT thrown','interceptions'),
+          stat('Rush yards','rushYds'),stat('Rush TD','rushTD')];
+        else if(x.pos==='RB')items=[
+          stat('Carries','carries'),stat('Rush yards','rushYds'),stat('Yards / carry','yardsPerCarry',avg('rushYds','carries')),
+          stat('Rush TD','rushTD'),stat('Receptions','catches'),stat('Rec yards','recYds'),stat('Rec TD','recTD')];
+        else if(x.pos==='WR')items=[
+          stat('Receptions','catches'),stat('Rec yards','recYds'),stat('Yards / catch','yardsPerCatch',avg('recYds','catches')),stat('Rec TD','recTD'),
+          ...(v('carries')?[stat('Carries','carries'),stat('Rush yards','rushYds'),stat('Rush TD','rushTD')]:[])];
+        else items=[stat('Tackles','tackles'),stat('Sacks','sacks'),stat('Interceptions','defInt')];
+        return title+note+'<dl class="player-stat-grid">'+[stat('GP','games'),...items].map(([label,key,value])=>
+          '<div><dt>'+label+'</dt><dd data-player-stat="'+key+'">'+value+'</dd></div>').join('')+'</dl></section>';
+      }
+
       function locker() {
         let x = Q && G.players.find((p) => p.id === Q);
         if (x) {
@@ -21,7 +50,7 @@
             btn(`talk('${t}')`, l + ' (' + c + ')', no || G.ap < c || (x.d || {})[t] === G.week);
           return (
             btn('Q=null;render()', 'Back to locker room') +
-            `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall, age ${x.age}, ${seasonsRemaining(x)} eligibility season${seasonsRemaining(x) === 1 ? '' : 's'} left, from ${x.h}. ${starts(x) ? 'Starter' : 'Backup'}.<br>Cares most about: <b>${x.known ? WANT[x.w] : 'unknown, meet with him'}</b>${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>Mood ${x.m}${bar(x.m, x.m < 35 ? 'r' : '')}<p>${x.m < 35 ? 'Transfer risk: he ' + WHY[x.w] + '.' : x.m < 50 ? 'He is restless.' : 'He is settled.'}</p>
+            `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall, age ${x.age}, ${seasonsRemaining(x)} eligibility season${seasonsRemaining(x) === 1 ? '' : 's'} left, from ${x.h}. ${starts(x) ? 'Starter' : 'Backup'}.<br>Cares most about: <b>${x.known ? WANT[x.w] : 'unknown, meet with him'}</b>${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${playerSeasonStats(x)}Mood ${x.m}${bar(x.m, x.m < 35 ? 'r' : '')}<p>${x.m < 35 ? 'Transfer risk: he ' + WHY[x.w] + '.' : x.m < 50 ? 'He is restless.' : 'He is settled.'}</p>
 ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0.4)}${b('play', 'Promise a start', 1, starts(x) || x.prom)}${b('plan', 'Share the title plan', 1)}${b('coach', 'Sit down with coach', 2)}<p>${x.last || ''}</p></div>`
           );
         }
@@ -145,7 +174,7 @@ ${b('meet', 'One-on-one', 1)}${b('nil', 'NIL raise $0.4M', 1, x.nil || G.nil < 0
               : 'Eligible to play';
         return (
           btn('Q=null;render()', 'Back to ' + tab.toLowerCase()) + playerCompareButton(x,teamName) +
-          `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}${x.walkOn?' · Walk-on':''}${x.priorOvr!==undefined?' · Last offseason '+playerDelta(x):''}${x.returningStarter?' · Returning starter':''}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${Number.isInteger(x.stars)?'High-school recruit: '+starLabel(x.stars)+'<br>':''}${Number.isInteger(x.growth)?'Development upside: '+['limited','solid','high','star'][x.growth+1]+'<br>':''}${status}</p><p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
+          `<div class="c"><h2>${x.n}${x.cap ? ' (captain)' : ''}</h2><p>${teamName}<br>${x.pos}, ${YR[x.yr]}, ${x.ovr} overall · ${role}${x.walkOn?' · Walk-on':''}${x.priorOvr!==undefined?' · Last offseason '+playerDelta(x):''}${x.returningStarter?' · Returning starter':''}<br>Age ${x.age} · ${remaining} eligibility season${remaining === 1 ? '' : 's'} remaining<br>Hometown: ${x.h}<br>${Number.isInteger(x.stars)?'High-school recruit: '+starLabel(x.stars)+'<br>':''}${Number.isInteger(x.growth)?'Development upside: '+['limited','solid','high','star'][x.growth+1]+'<br>':''}${status}</p>${playerSeasonStats(x,teamName)}<p>Seasons used: ${x.seasonsUsed}${x.approvedWaiverSeasons ? ' · Approved waiver seasons: ' + x.approvedWaiverSeasons : ''}<br>Mood: ${x.m}${x.m < 35 ? ' · Transfer risk' : x.m < 50 ? ' · Restless' : ''}<br>Priority: ${x.known ? WANT[x.w] : 'Unknown'}${x.nil ? '<br>Has a new NIL deal.' : ''}${x.prom ? '<br>Promised a start by week ' + x.prom + '.' : ''}</p>${teamName === school().n ? btn("tab='Locker room';render()", 'Open locker room') : ''}</div>`
         );
       }
 

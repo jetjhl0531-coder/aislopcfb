@@ -110,7 +110,7 @@
         return lines.length?`<details class="recruit-alerts"><summary>Recruiting alerts · ${recent.length} recent decisions · ${due.length} open windows</summary><ul>${lines.map(x=>'<li>'+x+'</li>').join('')}</ul>${recent.length+due.length>lines.length?'<small>See your board for remaining prospects.</small>':''}</details>`:'';
       }
       function boardStatusSummary() {
-        const board=G.rec.filter(r=>r.t);
+        const board=G.rec.filter(r=>r.t&&(F.boardPos==='All'||r.pos===F.boardPos));
         return '<div class="battle-summary">'+['Leading','Competitive','Trailing','Committed','Lost','Not interested'].map(v=>
           `<button class="battle-${v.toLowerCase().replace(' ','-')} ${F.recBoardStatus===v?'chosen':''}" onclick="F.recBoardStatus=F.recBoardStatus==='${v}'?'All':'${v}';F.pg=0;render()"><b>${board.filter(r=>battleStatus(r)===v).length}</b> ${v}</button>`).join('')+'</div>';
       }
@@ -221,16 +221,48 @@
           ? '<div class="recruit-list">' + l.map(card).join('') + '</div>'
           : '<p>No recruits here yet. Browse All recruits to add prospects.</p>';
 
+      // The full Needs page and board summary share exactly the same counts.
+      function recruitingNeedsSnapshot() {
+        const needs=positionNeeds(), board=Object.fromEntries(POS.map(pos=>[pos,0])),
+          offers=Object.fromEntries(POS.map(pos=>[pos,0]));
+        for(const r of G.rec){
+          if(r.st)continue;
+          if(r.t&&!r.ni)board[r.pos]++;
+          if(r.of)offers[r.pos]++;
+        }
+        return {needs,board,offers};
+      }
+      const recruitingPriority=n=>n.urgent?'Urgent':n.need?'Depth':n.qualityGap>=5?'Upgrade':n.successionGap>0?'Future depth':'Covered';
+      const needsPriorityLabel=n=>n.urgent?'<span class="result-loss">Urgent</span>':
+        recruitingPriority(n)==='Covered'?'<span class="result-win">Covered</span>':recruitingPriority(n);
       function needsPage() {
-        const needs=positionNeeds(), board=Object.fromEntries(POS.map(pos=>[pos,G.rec.filter(r=>r.pos===pos&&r.t&&!r.st&&!r.ni).length]));
+        const {needs,board,offers}=recruitingNeedsSnapshot();
         return '<h3>Recruiting needs & commitments</h3><p class="d">Remaining high-school slots: '+
           recruitingSlots(school().n,needs)+'. Portal reserve: '+portalReserve(school().n,needs)+
-          '. Needs count scholarship players only; returning walk-ons are shown separately and can be replaced by signees. Transfer risks are not confirmed openings until signing day. Starter OVR estimates scholarship depth after development; longer-term counts scholarship players eligible beyond next season.</p>'+
-          tbl(['Position','Scholarship returners','Walk-on returners','Commits','Projected scholarship','Target','Need','Board','Starter OVR','Longer-term','Priority'],POS.map(pos=>{
+          '. Needs count scholarship players only; returning walk-ons can be replaced by signees. Transfer risks are not confirmed openings until signing day. Starter OVR estimates scholarship depth after development. Offers are outstanding scholarships, including off-board prospects; commitments are counted separately.</p>'+
+          tbl(['Position','Scholarship returners','Walk-on returners','Commits','Projected scholarship','Target','Need','Board','Offers','Starter OVR','Priority'],POS.map(pos=>{
             const n=needs[pos];
-            return [pos,n.returning,n.walkOns,n.commits,n.projected,ROSTER_SIZES[pos],n.need,board[pos],n.starterFloor+' / '+n.targetRating,n.longerTerm,
-              n.urgent?'<span class="result-loss">Urgent</span>':n.need?'Depth':n.qualityGap>=5?'Upgrade':n.successionGap>0?'Future depth':'<span class="result-win">Covered</span>'];
+            return [pos,n.returning,n.walkOns,n.commits,n.projected,ROSTER_SIZES[pos],n.need,board[pos],offers[pos],n.starterFloor+' / '+n.targetRating,needsPriorityLabel(n)];
           }));
+      }
+
+      function boardNeedsPanel() {
+        const {needs,board,offers}=recruitingNeedsSnapshot(),
+          open=F.boardNeedsOpen,
+          priorities=POS.filter(p=>needs[p].need>0).sort((a,b)=>
+            Number(needs[b].urgent)-Number(needs[a].urgent)||needs[b].need-needs[a].need||
+            POS.indexOf(a)-POS.indexOf(b)),
+          preview=priorities.length?priorities.slice(0,3).map(p=>p+' '+needs[p].need).join(' · ')+
+            (priorities.length>3?' · +'+(priorities.length-3)+' positions':''):'Roster targets covered';
+        return '<section class="board-needs">'+
+          '<button class="board-needs-toggle" aria-expanded="'+open+'" aria-controls="board-needs-content" onclick="F.boardNeedsOpen=!F.boardNeedsOpen;render()">'+
+          '<b>Roster needs</b><span class="board-needs-preview">'+preview+'</span><span class="board-needs-toggle-label">'+(open?'Hide':'Show')+'</span></button>'+
+          '<div id="board-needs-content" '+(open?'':'hidden')+'>'+
+          (open?'<div class="board-needs-table table-scroll"><table><thead><tr><th scope="col">Position</th><th scope="col">Need</th><th scope="col">Board</th><th scope="col">Offers</th><th scope="col">Commits</th><th scope="col">Priority</th></tr></thead><tbody>'+
+            POS.map(pos=>`<tr><th scope="row"><button class="board-needs-position" aria-pressed="${F.boardPos===pos}" onclick="F.boardPos=F.boardPos==='${pos}'?'All':'${pos}';F.pg=0;F.recOpen=null;render()">${pos}</button></th><td>${needs[pos].need}</td><td>${board[pos]}</td><td>${offers[pos]}</td><td>${needs[pos].commits}</td><td>${needsPriorityLabel(needs[pos])}</td></tr>`).join('')+
+            '</tbody></table></div><div class="board-needs-footer"><small>Outstanding offers; commitments counted separately.</small>'+
+            btn("F.recruitingView='Needs';F.pg=0;F.recOpen=null;render()",'Full needs page')+'</div>':'')+
+          '</div></section>';
       }
 
       // Render compact prospect lists with detailed controls on demand.
@@ -251,14 +283,15 @@
             btn('rebalanceBoard()','Rebalance board',!boardCount())+'</div>';
         if(F.recruitingView==='Needs')return header+needsPage();
         if(F.recruitingView==='My board'){
-          const rows=boardRecruits().filter(r=>F.recBoardStatus==='All'||
-            (F.recBoardStatus==='Active'?!r.st&&!r.ni:F.recBoardStatus==='Committed'?r.st==='won':battleStatus(r)===F.recBoardStatus));
+          const rows=boardRecruits().filter(r=>(F.boardPos==='All'||r.pos===F.boardPos)&&
+            (F.recBoardStatus==='All'||
+            (F.recBoardStatus==='Active'?!r.st&&!r.ni:F.recBoardStatus==='Committed'?r.st==='won':battleStatus(r)===F.recBoardStatus)));
           if(F.boardGroup&&F.recBoardStatus==='All'){
             const order=['Leading','Competitive','Trailing','Committed','Lost','Not interested'];
             rows.sort((a,b)=>order.indexOf(battleStatus(a))-order.indexOf(battleStatus(b)));
           }
-          return header+boardStatusSummary()+boardTools+autoPanel()+'<div class="recruit-filters">'+
-            sel('boardSort',['Closest to commit','Decision window','Interest','Lead','Stars','National rank','Position'],'Sort board')+
+          return header+boardNeedsPanel()+boardStatusSummary()+boardTools+autoPanel()+'<div class="recruit-filters">'+
+            sel('boardPos',['All',...POS],'Position')+sel('boardSort',['Closest to commit','Decision window','Interest','Lead','Stars','National rank','Position'],'Sort board')+
             sel('recBoardStatus',['All','Active','Leading','Competitive','Trailing','Committed','Lost','Not interested'],'Status')+btn('F.boardGroup=!F.boardGroup;F.pg=0;render()',F.boardGroup?'Grouped by status':'Group by status',false,F.boardGroup?'on':'')+'</div>'+
             recruitPages(rows,'No prospects on this board view.');
         }
@@ -285,6 +318,6 @@
         return `<div class="auto-panel"><div class="auto-controls"><b>Auto-assign actions</b>
           <label>Spend <input id="autoLimit" type="number" min="0" max="${G.ap}" value="${G.ap}"> of ${G.ap} AP</label>
           ${btn("autoPlan(+document.getElementById('autoLimit').value)",'Auto-assign',G.ap<1||!open,'main')}</div>
-          <details><summary>How auto-assign works</summary><p>Prioritizes positional needs, talent, revealed upside and commitment chances. Scouts comparable targets, budgets NIL and preserves your board.</p></details>
+          <details><summary>How auto-assign works</summary><p>Prioritizes positional needs, talent, revealed upside and commitment chances. Scouts comparable targets, budgets NIL and uses your full board even when a position filter is active.</p></details>
           ${F.autoMsg&&F.autoKey===G.year+':'+G.week?'<p class="auto-result">'+F.autoMsg+'</p>':''}</div>`;
       }

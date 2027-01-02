@@ -127,7 +127,11 @@ Run a specific group, e.g. `node --test tests/recruiting.test.cjs`.
 GitHub Actions runs the complete suite on pushes and pull requests using Node 24.
 The workflow does not deploy the game or change its existing GitHub Pages setup.
 
-### Balance simulations
+#Player profiles and individual locker-room cards show position-specific season
+statistics drawn from the live game engine, including CPU players. Blocking
+statistics and unrecorded historical games are not fabricated.
+
+## Balance simulations
 
 Run a 20-season seeded dynasty using the balanced preset:
 
@@ -140,7 +144,7 @@ actions per regular-season week), shared with the ten-season regression.
 Each season uses the actual recruiting board, auto-plan, relationship,
 booster and player-meeting actions. The first affordable weekly event choice
 is used before allocating remaining actions; management is assigned first
-up to its cap, then recruiting. Actual spending is recorded because either
+up to its cap (event AP counts toward the six management points), then recruiting. Actual spending is recorded because either
 budget can be underused. Each completed season is saved and reloaded. If a
 GM is fired, the runner records the dismissal but continues the same school
 in a deliberately counterfactual scenario to preserve the selected horizon.
@@ -157,6 +161,9 @@ prevents resuming an output directory with different code/configuration.
 The offline headless mode skips rendering and defers saving until season end;
 the real serializer and reload remain in use and a seeded parity test
 compares headless and ordinary results.
+
+For an audit of game statistics, staffing, roster growth and recruiting, run
+`python scripts/balance-audit-summary.py ../balance-matrix-results` on the matrix.
 
 The JSON report includes regular-season and career results, playoff seeds,
 national champions, class ranks, star counts, prestige, recruiting strength,
@@ -215,7 +222,7 @@ import buttons to move one.
   blended with prestige; small classes carry less evidence. Prestige and recruiting
   strength together affect initial recruit interest, weekly rival interest,
   CPU recruiting assignments and recruiting competition.
-- Coach names are real; generated players, ratings, events, and game results
+- Real and simulated coach names are used; generated players, ratings, events, and game results
   are fictional.
 
 ### Recruit a high-school class
@@ -365,11 +372,20 @@ import buttons to move one.
 - Rosters are fictional and begin in 2027; reported transition provisions for
   athletes from the 2022 recruiting class are not simulated.
 
+My Board has an independent position filter that combines with battle status
+and sorting; auto-assign still considers the full board. A compact, collapsed
+roster needs summary expands to positional needs, board targets, outstanding
+offers and commitments; selecting a position filters the board. The full Needs
+page remains available with an Offers column beside Board.
+
 ### Manage staff and relationships
 
 - New dynasties inherit each school’s offensive and defensive coordinators.
-  Their existing contracts are already funded; hiring replacements uses the
-  discretionary staff budget. Staff follow their teams when you change jobs.
+  Current OC, DC and recruiting coordinator contracts count against the staff
+  budget, including inherited contracts. CPU hires use the same cap. Each role
+  has one contract even when its title lists co-coordinators. Signed salaries
+  stay fixed as ratings change; replacing a role releases its prior salary.
+  Staff follow their teams when you change jobs.
 - Hire offensive coordinators, defensive coordinators, and a lead recruiter
   within the program's staff budget. Each coordinator has persistent game,
   development and recruiting attributes. These contribute modestly to results,
@@ -381,7 +397,11 @@ import buttons to move one.
 - Spend weekly actions on strategy meetings, AD lunches, booster dinners, or
   captain meetings. Booster support helps fund NIL spending.
 - Handle random program events by choosing how to respond; choices can affect
-  relationships, NIL funds, action points, or recruit interest.
+  relationships, NIL funds, action points, or recruit interest. Events have a
+  35% weekly opportunity to trigger a relevant scenario (quiet weeks are
+  possible). Events respond to morale, trust, recruiting need, NIL balances,
+  close decision windows and recent results. Choices show their actual AP, NIL
+  and relationship modifiers; each scenario has a three-week cooldown.
 
 ### Play seasons and compete
 

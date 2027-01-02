@@ -7,13 +7,14 @@ test('staff budget rejects hires that exceed available funds', async () => {
   run('hireStaff("OC","Test OC",99);hireStaff("DC","Test DC",99);hireStaff("REC","Test REC",99)');
   assert.ok(run('spent()<=budget()'));
   assert.equal(run('Object.values(G.staff).filter(c=>!c.inherited).length'),1);
+  assert.ok(run('Object.values(G.staff).filter(c=>c.inherited).every(c=>c.c>0)'));
 });
 
 test('replacing staff charges only the new salary relative to the budget', async () => {
   const {run}=await fixture();
-  run('hireStaff("OC","First OC",75);hireStaff("OC","Second OC",85)');
+  run('var other=+(spent()-staffSalary(G.staff.OC)).toFixed(1);hireStaff("OC","First OC",75);hireStaff("OC","Second OC",85)');
   assert.equal(run('G.staff.OC.n'),'Second OC');
-  assert.equal(run('spent()'),run('price(85)'));
+  assert.equal(run('spent()'),run('+(other+price(85)).toFixed(1)'));
   assert.equal(run('Object.values(G.staff).filter(c=>!c.inherited).length'),1);
 });
 
@@ -54,7 +55,7 @@ test('opening coordinator catalog covers every team and keeps vacant positions h
   assert.ok(run('G.staff.DC.acting'));
   assert.equal(run('coordinatorName(schoolByName("Indiana"),"DC")'),'Bryant Haines');
   assert.equal(run('coordinatorName(schoolByName("Ohio State"),"OC")'),'Arthur Smith / Keenan Bailey');
-  assert.equal(run('spent()'),0);
+  assert.equal(run('spent()'),run('+(Object.values(G.staff).reduce((s,c)=>s+price(c.r),0)).toFixed(1)'));
   assert.ok(run('SCHOOLS.every(t=>COORDINATOR_ROLES.every(r=>!staffFor(t)[r]||coordinatorRating(t,r)===ratings(staffFor(t)[r].n).game))'));
   assert.ok(run('staffPage().includes("Barry Lunney Jr.")&&staffPage().includes("acting in game")'));
   assert.ok(run('F.scheduleTeam="Indiana";schedulePage().includes("Bryant Haines")'));
@@ -189,9 +190,9 @@ test('Illinois opens with an acting DC and all schools have distinct recruiting 
   assert.equal(run('G.staff.DC.n'),'Roger Cooper');
   assert.ok(run('G.staff.DC.acting&&SCHOOLS.every(t=>staffFor(t).REC&&G.coachProfiles[staffFor(t).REC.n].role==="REC")'));
   assert.equal(run('new Set(SCHOOLS.map(t=>staffFor(t).REC.n)).size'),138);
-  assert.ok(run('SCHOOLS.every(t=>staffFor(t).REC.c===0&&G.coachProfiles[staffFor(t).REC.n].fictional)'));
-  assert.equal(run('spent()'),0);
-  assert.ok(run('staffPage().includes("Recruiting coordinator")&&staffPage().includes("fictional")'));
+  assert.ok(run('SCHOOLS.every(t=>staffFor(t).REC.c>0&&G.coachProfiles[staffFor(t).REC.n].fictional)'));
+  assert.equal(run('spent()'),run('+(Object.values(G.staff).reduce((s,c)=>s+price(c.r),0)).toFixed(1)'));
+  assert.ok(run('staffPage().includes("Recruiting coordinator")&&!staffPage().includes("fictional")'));
   run('var t=schoolByName("Iowa"),r=staffFor(t).REC;var before=recruitingAppeal(t);r.r=99;');
   assert.ok(run('recruitingAppeal(t)>before&&recruitingAppeal(t)-before<=3'));
   assert.ok(run('G.staff.REC.r>=55&&G.staff.REC.r<=99'));
@@ -208,7 +209,7 @@ test('recruiting coordinators can move schools, are not duplicated and survive a
   assert.equal(restored.run('staffFor(schoolByName("Iowa")).REC'),undefined);
   restored.run('coordinatorCarousel(new Set(),[]);takeJob("Iowa")');
   assert.ok(restored.run('G.staff.REC&&staffFor(schoolByName("Illinois")).REC.n!==G.staff.REC.n'));
-  assert.equal(restored.run('spent()'),0);
+  assert.ok(restored.run('spent()>0&&Object.values(G.staff).every(c=>c.c>0)'));
 });
 
 test('old saves receive national recruiters and opening Illinois vacancy repair without overwriting paid hires',async()=>{
@@ -221,4 +222,77 @@ test('old saves receive national recruiters and opening Illinois vacancy repair 
   assert.equal(later.run('G.staff.REC.n'),'Custom Recruiter');
   assert.equal(later.run('G.staff.REC.r'),84);
   assert.equal(later.run('G.staff.DC'),undefined);
+});
+
+test('inherited contracts count for both CPU and user and zero-cost legacy contracts migrate',async()=>{
+  const {run,storage}=await fixture('Illinois');
+  assert.ok(run('SCHOOLS.every(t=>spent(t)>0&&spent(t)<=budget(t))'));
+  assert.equal(run('spent()'),4.4);
+  run('G.staff.OC.c=0;G.staff.DC.c=1.2;save()');
+  const restored=await game({warroom2:storage.warroom2});
+  assert.equal(restored.run('G.staff.OC.c'),1.5);
+  assert.equal(restored.run('G.staff.DC.c'),1.2);
+  restored.run('takeJob("Iowa")');
+  assert.equal(restored.run('staffFor(schoolByName("Illinois")).DC.c'),1.2);
+  assert.ok(restored.run('spent()>0'));
+});
+
+test('events reject unaffordable or invalid choices and persist a valid captain decision',async()=>{
+  const {run,storage}=await fixture('Illinois');
+  run('var captain=caps()[0];G.event={id:"captain-nil",t:"NIL decision",o:[["Pay",{nil:-0.8,cap:18,capId:captain.id}],["Decline",{cap:-16,capId:captain.id}]]};G.nil=0;save()');
+  assert.equal(run('choose(0)'),false);
+  assert.equal(run('choose(9)'),false);
+  assert.ok(run('G.event!==null&&G.nil===0'));
+  const restored=await game({warroom2:storage.warroom2});
+  assert.ok(restored.run('G.event.id==="captain-nil"'));
+  restored.run('var before=caps().map(c=>c.m);choose(1)');
+  assert.ok(restored.run('G.event===null&&caps()[0].m===cl(before[0]-16)&&caps().slice(1).every((c,i)=>c.m===before[i+1])'));
+});
+
+test('events are situational, can skip quiet weeks, and have a cooldown',async()=>{
+  const {run,storage}=await fixture('Illinois');
+  run('G.week=1;G.trust=95;G.ad=95;G.boost=95;G.nil=10;G.players.forEach(p=>p.m=95);G.rec.forEach(r=>{r.t=0;r.of=0});G.lastEventType=null;G.eventWeeks={};');
+  assert.equal(run('eventOptions().length'),0);
+  assert.equal(run('events()'),null);
+  run('var low=caps()[0];low.m=50;');
+  assert.ok(run('eventOptions().some(e=>e.id==="captain-nil")'));
+  assert.equal(run('events().id'),'captain-nil');
+  assert.equal(run('events()'),null);
+  run('G.lastEventType="other";save()');
+  const restored=await game({warroom2:storage.warroom2});
+  assert.equal(restored.run('events()'),null);
+  restored.run('G.week=4;for(const e of eventOptions())if(e.id!=="captain-nil")G.eventWeeks[e.id]=G.week;');
+  assert.equal(restored.run('events().id'),'captain-nil');
+});
+
+test('recruiting events require an active close battle and stop in the playoffs',async()=>{
+  const {run}=await fixture('Illinois');
+  run('G.week=10;G.rec.forEach(r=>{r.t=0;r.of=0});var r=G.rec.find(r=>!r.ni&&recruitReadyWeek(r)<=12);r.t=r.of=1;r.me=r.them=70');
+  assert.ok(run('eventOptions().some(e=>e.id==="recruit-family")'));
+  run('var e=eventOptions().find(e=>e.id==="recruit-family");G.event=e;G.ap=2');
+  assert.equal(run('choose(0)'),false);
+  assert.equal(run('G.ap'),2);
+  assert.equal(run('choose(1)'),true);
+  assert.equal(run('G.ap'),1);
+  assert.equal(run('r.me'),74);
+  assert.equal(run('r.contactWeek'),10);
+  run('G.event=e;r.t=0;G.ap=20');
+  assert.equal(run('choose(0)'),false);
+  assert.equal(run('G.ap'),20);
+  assert.equal(run('choose(2)'),true);
+  run('r.t=1;G.week=13');
+  assert.ok(run('!eventOptions().some(e=>["coach-control","recruit-family","winning-momentum","losing-momentum"].includes(e.id))'));
+  run('G.week=10;r.st="won"');
+  assert.ok(run('!eventOptions().some(e=>e.id==="recruit-family")'));
+});
+
+test('NIL events follow budget pressure and momentum events require two actual results',async()=>{
+  const {run}=await fixture('Illinois');
+  run('G.week=3;G.nil=2;G.ad=70;G.boost=65;var team=school().n;G.results[0]=[[team,"Iowa",21,10]];G.results[1]=[["Iowa",team,10,21]]');
+  assert.ok(run('eventOptions().some(e=>e.id==="booster-chart")&&eventOptions().some(e=>e.id==="ad-budget")&&eventOptions().some(e=>e.id==="winning-momentum")'));
+  run('G.nil=10;G.results[1]=[["Iowa",team,21,10]]');
+  assert.ok(run('!eventOptions().some(e=>["booster-chart","ad-budget","winning-momentum","losing-momentum"].includes(e.id))'));
+  run('G.results[0]=[[team,"Iowa",10,21]]');
+  assert.ok(run('eventOptions().some(e=>e.id==="losing-momentum")'));
+  assert.match(run('eventChoiceLabel(["Meeting",{ap:-2,ad:8,nil:0.5}])'),/-2 AP.*NIL.*AD confidence \+8/);
 });

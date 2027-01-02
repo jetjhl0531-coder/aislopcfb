@@ -572,3 +572,35 @@ Test infrastructure and recruiting staff balance
   staff moves, hiring and class appeal apply nationally. Class outcomes
   drive modest annual recruiter grade changes. Active board cards expose
   Scout before or after a scholarship offer.
+
+National balance audit and targeted tuning (2027-01-01)
+- Baseline: 350 seasons, 7 programs x 5 seeds x 10 seasons, 297,850 games.
+  Illinois averaged 6.96 regular wins; national roster ratings 70.864 to
+  71.753; 20.109 managed signees per year, 0 duplicate coach employment.
+  Managed recruiting averaged 7.3-10.5 AP/week by program (14 cap); unused
+  NIL averaged $16.332M. No active CPU recruiting, personnel hires or portal
+  pitches were attempted by the offline policy; managed coordinator
+  vacancies were possible after poaching.
+- Baseline OT 6.894%; matched 2,484-game test lowered OT from 6.40% to
+  5.23% and favorite wins from 65.50% to 64.37%. Side-specific OC/DC
+  matchups, modest power-edge reduction and late tie-game hurry-up.
+- Salaries now count for inherited and hired roles; preserve paid salaries,
+  migrate zero-cost legacy staff, enforce CPU/user affordability and hide
+  fictional name tags while retaining provenance internally.
+- Keep 20 weekly AP / 14 auto-recruit cap; event AP uses the management
+  allocation in the offline policy. Contact bonus capped at +2.
+- Reduce weekly event probability from 60% to 35%, prevent immediate repeats,
+  target only active prospects, restrict individual NIL morale to that
+  captain, and block invalid/unaffordable choices. Explicit AP cost on choices.
+- My Board position filter combines with battle status and sorting; the
+  preference is independent of All recruits and never changes the target list.
+- Added a collapsed roster needs summary to My Board, clickable position
+  filters, and outstanding offers on both needs views. Full eligibility and
+  succession calculations remain unchanged.
+- Reworked events around actual dynasty context: morale, trust, unfilled
+  recruiting needs, close decisions, NIL pressure, and two-game momentum.
+  A 35% weekly opportunity can yield no event, three-week scenario cooldowns
+  survive reload, and choice effects and decision logs are explicit.
+- Player profiles and individual locker-room cards now show position-specific
+  season totals from persistent game statistics, including CPU players. No
+  individual blocking stats or missing past games are invented.

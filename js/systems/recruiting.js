@@ -621,7 +621,7 @@
             note = 'He agreed to listen';
           } else note = 'He is still not interested';
         }
-        if (type === 'call' || type === 'visit' || type === 'campus') g += boost('REC', 68, 6);
+        if (type === 'call' || type === 'visit' || type === 'campus') g += recruitingContactBonus();
         G.ap -= cost;
         if (!r.ni) {
           if (r.t || boardCount() < BOARD_LIMIT) r.t = 1;
@@ -692,7 +692,7 @@
           floor=start-budget, used={}, touched=new Set(),
           base=positionNeeds(), availableSlots=recruitingSlots(school().n,base),
           board=G.rec.filter(r=>r.t&&!r.st&&!r.ni),
-          context={recBoost:boost('REC',68,6),coachRec:ratings(G.coach).rec,mood:morale()};
+          context={recBoost:recruitingContactBonus(),coachRec:ratings(G.coach).rec,mood:morale()};
         let offers=G.rec.filter(r=>r.of).length, blocked='';
         // Scout at most a quarter of this action budget, and cap the whole
         // week (including prior manual scouting). Never scout late-season

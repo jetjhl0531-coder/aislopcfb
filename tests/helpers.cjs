@@ -103,7 +103,7 @@ function assertCalendars(run, count) {
 function completeSeason(run, { recruit = false } = {}) {
   for (let guard=0; !run('G.done') && guard<25; guard++) {
     run(`if (G.event) {
-      const i=G.event.o.findIndex(([,e])=>G.nil+(e.nil||0)>=0&&G.ap+(e.ap||0)>=0);
+      const i=G.event.o.findIndex(([,e])=>eventAffordable(e));
       if (i<0) throw Error('No affordable event choice');
       choose(i);
     }`);

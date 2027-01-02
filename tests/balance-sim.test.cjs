@@ -29,11 +29,11 @@ test('management policy consumes only allocated actions using real game mechanic
 
 test('shared balanced policy respects remaining actions after events',async()=>{
   const {run}=await fresh();
-  run('autoBoard(); G.ap=9;');
+  run('autoBoard(); G.ap=17;');
   const spent=balancedWeek(run);
-  assert.equal(spent.managementAP,6);
-  assert.ok(spent.recAP<=3&&spent.recAP>=0);
-  assert.equal(run('G.ap'),9-spent.managementAP-spent.recAP);
+  assert.equal(spent.managementAP,3);
+  assert.ok(spent.recAP<=14&&spent.recAP>=0);
+  assert.equal(run('G.ap'),17-spent.managementAP-spent.recAP);
   run('G.ap=0');
   assert.deepEqual(balancedWeek(run),{managementAP:0,recAP:0});
 });

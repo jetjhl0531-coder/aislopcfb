@@ -223,6 +223,25 @@ main { max-width: 1160px; }
 .recruit-filters { gap:6px 14px; margin:10px 0; }
 .recruit-filters label { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 .recruit-filters select { max-width:100%; }
+/* Collapsed roster needs stay out of the recruiting list until requested. */
+/* Compact position-specific season totals on each player detail card. */
+.player-season-stats { border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin:10px 0; padding:8px 0; }
+.player-season-stats h3 { margin:0 0 4px; }
+.player-season-stats p { margin:4px 0; }
+.player-stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(98px,1fr)); gap:8px 12px; margin:8px 0 2px; }
+.player-stat-grid dt { color:var(--dim); font-size:.82rem; }
+.player-stat-grid dd { margin:0; font-size:1.15rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.board-needs { background:var(--card); border:1px solid var(--line); border-radius:8px; margin:8px 0; }
+.board-needs-toggle { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; width:100%; margin:0; padding:8px 12px; border:0; background:transparent; text-align:left; }
+.board-needs-preview { flex:1; color:var(--dim); font-size:.86rem; }
+.board-needs-toggle-label { color:var(--blue); font-size:.86rem; margin-left:auto; }
+.board-needs-table { margin:0 10px; border-top:1px solid var(--line); }
+.board-needs-table th,.board-needs-table td { padding:4px 8px; font-size:.85rem; }
+.board-needs-position { font-weight:700; padding:3px 8px; margin:0; border:1px solid transparent; color:var(--blue); background:transparent; }
+.board-needs-position[aria-pressed="true"] { border-color:var(--blue); }
+.board-needs-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; padding:6px 12px; }
+.board-needs-footer small { color:var(--dim); }
+.board-needs-footer button { padding:4px 8px; margin:0; }
 .recruit-pagination { margin:8px 0; color:var(--dim); font-size:.9rem; }
 .recruit-list { border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--card); }
 .recruit-row { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.85fr) minmax(0,1.2fr); align-items:center; gap:8px 16px; padding:10px 12px; border-bottom:1px solid var(--line); }

@@ -54,7 +54,7 @@
       function openingStaff(team) {
         return Object.fromEntries(COORDINATOR_ROLES.flatMap(role=>{
           const [n,...co]=STARTING_COORDINATORS[team.n][role];
-          return n ? [[role,{n,co,r:ratings(n).game,c:0,inherited:true,...(team.n==='Illinois'&&role==='DC'&&n==='Roger Cooper'?{acting:true}:{})}]] : [];
+          return n ? [[role,{n,co,r:ratings(n).game,c:price(ratings(n).game),inherited:true,...(team.n==='Illinois'&&role==='DC'&&n==='Roger Cooper'?{acting:true}:{})}]] : [];
         }));
       }
       // Preserve paid hires and vacancies from old games; upgrade inherited
@@ -87,6 +87,7 @@
           }
         }
         seedRecruitingStaff();
+        for(const team of SCHOOLS)for(const c of Object.values(staffFor(team)))c.c=staffSalary(c);
       }
       // Opening recruiting coordinators are explicitly simulated identities,
       // not purported real-life appointments. Seed without consuming dynasty RNG.
@@ -126,12 +127,12 @@
             if(G.coachProfiles[c.n].role==='REC')G.coachProfiles[c.n].rec=c.r;
           }else{
             const name=names[i];
-            staff.REC={n:name,r:G.coachProfiles[name].rec,c:0,inherited:true};
+            staff.REC={n:name,r:G.coachProfiles[name].rec,c:price(G.coachProfiles[name].rec),inherited:true};
           }
         }
         // Repair only a pre-game opening Illinois save; don't undo later hires
         // or intentionally empty positions in an established career.
-        if(G.year===2027&&G.week===1&&!G.done&&!(G.coachingHistory||[]).length&&spent()===0){
+        if(G.year===2027&&G.week===1&&!G.done&&!(G.coachingHistory||[]).length&&!Object.values(G.staff).some(c=>!c.inherited&&c.c>0)){
           const team=schoolByName('Illinois'),staff=staffFor(team);
           for(const [role,entry] of Object.entries(openingStaff(team))){
             const employed=coachEmployment().get(entry.n);
@@ -148,7 +149,7 @@
           for(const role of STAFF_ROLES){
             const c=staff[role];if(!c)continue;
             if(c.n===name){
-              if(c.co?.length){const [n,...co]=c.co;staff[role]={...c,n,co,r:staffGrade(ratings(n),role),c:0,inherited:true};}
+              if(c.co?.length){const [n,...co]=c.co;staff[role]={...c,n,co,r:staffGrade(ratings(n),role),c:price(staffGrade(ratings(n),role)),inherited:true};}
               else delete staff[role];
             }else if(c.co?.includes(name))c.co=c.co.filter(n=>n!==name);
           }
@@ -166,15 +167,22 @@
         }
         return jobs;
       }
-      const budget = () => +(prestige(school())/9).toFixed(1),
-        spent = () => Object.values(G.staff).reduce((a,x)=>a+x.c,0),
+      const budget = (team=school()) => +(prestige(team)/9).toFixed(1),
+        spent = (team=school()) => +(Object.values(staffFor(team)).reduce((a,x)=>a+staffSalary(x),0)).toFixed(1),
         boost = (k,base,div) => G.staff[k]?Math.max(-2,Math.min(3,Math.round((G.staff[k].r-base)/div))):0;
       const price = r => +Math.max(.1,(r-55)/10).toFixed(1);
+      const staffSalary = c => c ? (Number.isFinite(c.c)&&c.c>0?c.c:price(c.r)) : 0;
+      // Rate existing contracts at their signed salary; replace rather than double charge.
+      const staffAffordable = (team,role,r) => {
+        const total=spent(team), old=staffSalary(staffFor(team)[role]), next=+(total-old+price(r)).toFixed(1);
+        return next<=budget(team) || (total>budget(team)&&next<total);
+      };
+      const recruitingContactBonus = () => Math.min(2,boost('REC',68,10));
       function coordinatorCandidates(team,role,{human=false,freeOnly=false,moved=new Set()}={}){
         const jobs=coachEmployment(),current=staffFor(team)?.[role];
         return Object.entries(G.coachProfiles).filter(([name,p])=>{
           const job=jobs.get(name);
-          if(p.role!==role||moved.has(name)||job?.team===team||job?.role==='HC')return false;
+          if(p.role!==role||moved.has(name)||job?.team===team||job?.role==='HC'||(!human&&!staffAffordable(team,role,staffGrade(p,role))))return false;
           if(!job)return true;
           if(freeOnly||job.role!==role)return false;
           return human ? prestige(team)>=prestige(job.team)-15 : (prestige(team)>=prestige(job.team)+8 && staffGrade(p,role)>=(current?.r||55)+3);
@@ -194,7 +202,7 @@
       function hireStaff(k,n,r) {
         if(!Object.hasOwn(POOL,k))return;
         if(G.coachProfiles[n])r=staffGrade(G.coachProfiles[n],k);
-        if(!Number.isInteger(r)||r<35||r>99||spent()-(G.staff[k]?.c||0)+price(r)>budget())return;
+        if(!Number.isInteger(r)||r<35||r>99||!staffAffordable(school(),k,r))return;
         const job=coachEmployment().get(n);
         if(job?.team===school()||job?.role==='HC'||(job&&job.role!==k)||(job&&job.team!==school()&&prestige(school())<prestige(job.team)-15))return;
         if(STAFF_ROLES.includes(k)){
@@ -291,7 +299,7 @@
           const hire=eligible.slice(0,3)[Math.floor(Math.random()*Math.min(3,eligible.length))];
           if(!hire)continue;
           removeCoordinator(hire.name);
-          staffFor(team)[role]={n:hire.name,r:hire.r,c:0,inherited:true};
+          staffFor(team)[role]={n:hire.name,r:hire.r,c:price(hire.r),inherited:true};
           moved.add(hire.name);
           out.push(team.n+' hires '+hire.name+' as '+role+(hire.from==='Available'?'':' from '+hire.from)+'.');
         }
@@ -300,7 +308,7 @@
         for(const team of teams)for(const role of STAFF_ROLES)if(!staffFor(team)[role]){
           const hire=coordinatorCandidates(team,role,{freeOnly:true,moved})[0];
           if(!hire)continue;
-          staffFor(team)[role]={n:hire.name,r:hire.r,c:0,inherited:true};moved.add(hire.name);
+          staffFor(team)[role]={n:hire.name,r:hire.r,c:price(hire.r),inherited:true};moved.add(hire.name);
           out.push(team.n+' hires '+hire.name+' as '+role+'.');
         }
       }
@@ -321,7 +329,7 @@
       }
       function takeJob(n) {
         G.hc[G.s] = G.coach;
-        G.coordinatorStaff[school().n]=Object.fromEntries(STAFF_ROLES.filter(k=>G.staff[k]).map(k=>[k,{...G.staff[k],c:0,inherited:true}]));
+        G.coordinatorStaff[school().n]=Object.fromEntries(STAFF_ROLES.filter(k=>G.staff[k]).map(k=>[k,{...G.staff[k],c:staffSalary(G.staff[k]),inherited:true}]));
         G.s = SCHOOLS.findIndex((x) => x.n === n);
         G.coach = school().coach;
         Object.assign(G, {

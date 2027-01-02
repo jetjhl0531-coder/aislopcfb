@@ -163,7 +163,7 @@
         try {
           for(let guard=0;guard<25&&!G.done&&!simStop&&(mode!=='regular'||G.week<=12);guard++) {
             if(G.event) {
-              const choice=G.event.o.findIndex(([,e])=>G.nil+(e.nil||0)>=0&&G.ap+(e.ap||0)>=0);
+              const choice=G.event.o.findIndex(([,e])=>eventAffordable(e));
               if(choice<0) break;
               choose(choice);
             }
@@ -271,7 +271,7 @@
         G.week++;
         injuries();
         G.ap = 20;
-        G.event = Math.random() < 0.6 ? events() : null;
+        G.event = Math.random() < 0.35 ? events() : null;
         save();
         render();
       }

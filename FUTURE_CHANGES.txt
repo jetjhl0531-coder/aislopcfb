@@ -20,7 +20,9 @@ are simulated; version-1 and version-2 saves remain readable.
   usage, then coaching schemes. Add richer special teams (player ratings,
   blocked kicks, return touchdowns), penalty enforcement and clock rules.
   Continue calibration of overtime, favorite win rates and long-term
-  national program power; review additional seeds before balance changes.
+  national program power; 350-season baseline completed, with targeted
+  coordinator-matchup, power edge and tie-game clock adjustments. Recheck
+  the tuned engine over additional seeds.
 - Add clickable historical box scores, player pages, conference leaders,
   school records, career totals, award comparison and performance-driven
   morale/development. Track stable player IDs through roster changes.
@@ -97,13 +99,23 @@ FEATURE ROADMAP (RECOMMENDED ORDER)
    missing history for existing saves.
 
 10. Coaching staffs [PARTIAL]
-    Existing: school-specific opening OC/DCs, inherited staff contracts,
+    Existing: school-specific opening OC/DCs, inherited salaries count toward
+    both managed and CPU budgets; contracts persist across job changes,
     individual game/development/recruiting ratings, CPU assistant moves and
     vacancies, HC promotions, bounded performance-based ratings, and hiring
     history. Remaining: scheme fit, contract terms/buyouts, assistant career
     history, detailed staff-specific traits and richer recruiting expertise.
 
 ONGOING BALANCE AND VALIDATION
+
+- Weekly events now appear at 35% rather than 60%, avoid repeats and
+  unavailable recruiting targets, and enforce AP/NIL affordability. Contextual
+  scenarios now use morale, NIL pressure, recruiting needs and recent results;
+  quiet weeks are allowed, three-week cooldowns persist, and choice effects
+  are visible. Next: AI event management and longer-term consequences.
+- Audit identified unused NIL and managed coordinator vacancies after poaching.
+  Keep active CPU recruiting deferred; later add NIL competition and clearer
+  staffing prompts rather than automatic managed-school hires.
 
 - Preserve the 105-player roster, scholarship/eligibility and positional
   limits; calibrate the dynamic 3,000-4,200 national recruit pool and star
@@ -113,7 +125,9 @@ ONGOING BALANCE AND VALIDATION
 - Keep one adaptive balanced recruiting policy for simulations (14 recruiting
   / 6 management baseline). Existing auto-board and scouting-aware auto-assign
   already refresh targets, recompute needs, use revealed upside and respect
-  action limits. Extend the policy when CPU/NIL/portal features warrant it,
+  action limits. Event AP counts toward the six management AP in the offline
+  policy; coach contact bonuses are bounded to avoid inflated AP efficiency.
+  Extend the policy when CPU/NIL/portal features warrant it,
   not by multiplying presets. Retain manual user control.
 - Recheck small-school reachability and Boise State's strong results relative
   to initial prestige. Inspect schedule, playoff access, recruiting appeal,

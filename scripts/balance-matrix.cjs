@@ -3,7 +3,7 @@
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
 const {spawn}=require('node:child_process');
 const {summarize}=require('./balance-sim.cjs');
-const TEAMS=['Ohio State','Georgia','Illinois','Wisconsin','Boise State','James Madison','Kent State'];
+const TEAMS=['Ohio State','Oregon','Illinois','Purdue','Boise State','Kent State','Notre Dame'];
 const SEEDS=[987654321,246813579,123456789,314159265,271828182];
 function options(args){
   const c={seasons:10,jobs:4,'output-dir':'balance-matrix-results'};

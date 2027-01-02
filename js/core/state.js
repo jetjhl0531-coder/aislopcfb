@@ -21,6 +21,8 @@
         recOpen: null,
         recFilters: false,
         recBoardStatus: 'All',
+        boardPos: 'All',
+        boardNeedsOpen: false,
         depthStyle: 'Field',
         boardGroup: false,
         compareRecruits: [],

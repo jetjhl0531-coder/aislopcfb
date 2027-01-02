@@ -243,3 +243,67 @@ test('My board offers one-click scouting before offering a scholarship',async()=
   run('G.ap=0;r.sc=0');
   assert.match(run('card(r)'),/onclick="act\(\d+,'scout'\)" disabled/);
 });
+
+test('My board position filter combines with battle status, preserves targets and saves independently',async()=>{
+  const {run,app,storage}=await fixture('Illinois');
+  run('G.rec.forEach(r=>r.t=0);var qb=G.rec.find(r=>r.pos==="QB"&&!r.ni),wr=G.rec.find(r=>r.pos==="WR"&&!r.ni);qb.t=wr.t=1;qb.me=90;qb.them=30;wr.me=30;wr.them=90;openTab("Recruiting");F.recruitingView="My board";F.boardPos="QB";F.pos="WR";F.recBoardStatus="Leading";render()');
+  assert.match(app.innerHTML,/F\.boardPos=this\.value/);
+  assert.ok(app.innerHTML.includes('onclick="view('+run('qb.nr-1')+')"'));
+  assert.ok(!app.innerHTML.includes('onclick="view('+run('wr.nr-1')+')"'));
+  assert.equal(run('boardCount()'),2);
+  run('F.recBoardStatus="Trailing";render()');
+  assert.match(app.innerHTML,/No prospects on this board view/);
+  run('F.boardPos="All";render()');
+  assert.ok(app.innerHTML.includes('onclick="view('+run('wr.nr-1')+')"'));
+  run('F.boardPos="QB";render()');
+  const restored=await require('./helpers.cjs').game({warroomUI:storage.warroomUI});
+  assert.equal(restored.run('F.boardPos'),'QB');
+  assert.equal(restored.run('F.pos'),'WR');
+});
+
+test('compact board needs stay collapsed until requested, with full needs available and live offer counts',async()=>{
+  const {run,app}=await fixture('Illinois');
+  run('G.rec.forEach(r=>{r.t=0;r.of=0});var qb=G.rec.find(r=>r.pos==="QB"&&!r.ni),wr=G.rec.find(r=>r.pos==="WR"&&!r.ni);qb.t=wr.t=1;openTab("Recruiting");F.recruitingView="My board";render()');
+  assert.match(app.innerHTML,/Roster needs/);
+  assert.match(app.innerHTML,/id="board-needs-content" hidden/);
+  assert.doesNotMatch(app.innerHTML,/board-needs-table/);
+  run('F.boardNeedsOpen=true;render()');
+  assert.match(app.innerHTML,/board-needs-toggle" aria-expanded="true"/);
+  assert.match(app.innerHTML,/Full needs page/);
+  assert.ok(run('recruitingNeedsSnapshot().board.QB===1&&recruitingNeedsSnapshot().offers.QB===0'));
+  run('act(qb.nr-1,"offer");target(qb.nr-1)');
+  assert.ok(run('recruitingNeedsSnapshot().board.QB===0&&recruitingNeedsSnapshot().offers.QB===1&&F.boardNeedsOpen'));
+  assert.match(app.innerHTML,/<td>0<\/td><td>1<\/td>/);
+  run('withdrawOffer(qb.nr-1)');
+  assert.equal(run('recruitingNeedsSnapshot().offers.QB'),0);
+  run('qb.of=1;commitRecruit(qb,school().n);render()');
+  assert.equal(run('recruitingNeedsSnapshot().offers.QB'),0);
+  assert.equal(run('recruitingNeedsSnapshot().needs.QB.commits'),1);
+  run('F.boardPos="WR";render()');
+  assert.match(app.innerHTML,/board-needs-position" aria-pressed="true"[^>]*>WR<\/button>/);
+  run('F.recruitingView="Needs";render()');
+  assert.match(app.innerHTML,/Recruiting needs & commitments/);
+  assert.doesNotMatch(app.innerHTML,/Longer-term/);
+  assert.match(app.innerHTML,/Board<span[^>]*>[^<]*<\/span><\/button><\/th><th[^>]*><button[^>]*>Offers/);
+  assert.match(app.innerHTML,/Starter OVR/);
+});
+
+test('player cards display recorded positional season stats for managed and CPU players',async()=>{
+  const {run,app,storage}=await fixture('Illinois');
+  run('var qb=G.players.find(p=>p.pos==="QB");openTab("Roster");viewPlayer(qb.id)');
+  assert.match(app.innerHTML,/No recorded appearances this season yet/);
+  run('Q=null;play();if(G.event)choose(G.event.o.findIndex(([,e])=>eventAffordable(e)));var own=Object.entries(G.gameStats.players).find(([,e])=>e[1]===school().n&&e[2]==="QB"&&e[3][GS.attempts]>0);var cpu=Object.entries(G.gameStats.players).find(([,e])=>e[1]!==school().n&&e[2]==="DL");openTab("Roster");viewPlayer(own[0])');
+  assert.match(app.innerHTML,/2027 season stats/);
+  assert.ok(app.innerHTML.includes('data-player-stat="passYds">'+run('own[1][3][GS.passYds]')+'</dd>'));
+  assert.ok(app.innerHTML.includes('data-player-stat="passTD">'+run('own[1][3][GS.passTD]')+'</dd>'));
+  run('openTab("League rosters");F.team=cpu[1][1];viewPlayer(cpu[0])');
+  assert.ok(app.innerHTML.includes('data-player-stat="tackles">'+run('cpu[1][3][GS.tackles]')+'</dd>'));
+  assert.ok(app.innerHTML.includes('data-player-stat="sacks">'+run('cpu[1][3][GS.sacks]')+'</dd>'));
+  assert.doesNotMatch(app.innerHTML,/data-player-stat="passYds"/);
+  run('openTab("Roster");viewPlayer(G.players.find(p=>p.pos==="OL").id)');
+  assert.match(app.innerHTML,/Individual blocking statistics are not tracked yet/);
+  run('openTab("Locker room");viewPlayer(own[0])');
+  assert.match(app.innerHTML,/data-player-stat="passYds"/);
+  const restored=await require('./helpers.cjs').game({warroom2:storage.warroom2});
+  assert.ok(restored.run(`var qb=G.players.find(p=>p.pos==="QB"&&G.gameStats.players[p.id]?.[3][GS.attempts]>0);playerSeasonStats(qb).includes('data-player-stat="passYds">'+G.gameStats.players[qb.id][3][GS.passYds])`));
+});

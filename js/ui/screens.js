@@ -131,7 +131,7 @@
             [
               'Staff',
               Object.keys(G.staff).length + ' of 3 jobs filled.',
-              '$' + (budget() - spent()).toFixed(1) + 'M staff budget open.',
+              spent()>budget()?'$'+(spent()-budget()).toFixed(1)+'M over staff budget.':'$'+(budget()-spent()).toFixed(1)+'M staff budget open.',
             ],
             ['Trophies', G.tr.nat + ' national titles.', 'Conference winners and career history.'],
             ['Scoreboard', 'League-wide weekly scores.', 'View schedules and playoff results.'],
@@ -190,7 +190,7 @@
         if (scr === 'pick' || !G) {
           app.innerHTML =
             btn("go('home')", 'Home') + themePicker()+
-            '<h1>Choose your program</h1><p>You are the new GM. You run recruiting, keep the coach, captains, boosters and AD on your side, and decide who leads the team. Coach names are real. Players, ratings and events are fictional.</p>' +
+            '<h1>Choose your program</h1><p>You are the new GM. You run recruiting, keep the coach, captains, boosters and AD on your side, and decide who leads the team. Real and simulated coaches lead simulated players and programs.</p>' +
             sel('sort', ['name', 'conference', 'prestige', 'recruiting strength', 'state'], 'Sort by') +
             sel('conf', ['All', ...[...new Set(Object.values(CONF))].sort()], 'Conference') +
             '<input placeholder="Search school or coach" aria-label="Search school or coach" oninput="find(this.value)"><div class="grid">' +
@@ -249,7 +249,7 @@
                   let q = ratings(s.coach);
                   return btn(
                     `hire(${i})`,
-                    `Hire ${s.coach} · ${s.available?"Available":s.n+" "+(s.role||"HC")}${s.fictional?" (fictional)":""} (rec ${q.rec}, dev ${q.dev}, game ${q.game})`,
+                    `Hire ${s.coach} · ${s.available?"Available":s.n+" "+(s.role||"HC")} (rec ${q.rec}, dev ${q.dev}, game ${q.game})`,
                   );
                 })
                 .join('');
@@ -259,7 +259,7 @@
         h += `<div class="sticky-career"><div class="game-strip"><div class="game-week"><b>${G.week > 12 ? playoffRoundName(G.bracket.round) + ' vs ' + nextPlayoffOpp() : 'Week ' + G.week + (scheduledGame(school().n)?.[1]===school().n?' at ':' vs ') + G.sched[G.week - 1]}</b></div><span>AP <b>${G.ap}/20</b></span><span>NIL <b>${money(G.nil)}</b></span>${tab==='Overview'?'<span>Goal '+goal()+' wins</span>':''}${btn('watchStart()', 'Watch game', G.event, 'main')}${btn('play()', 'Sim game', G.event)}</div>`;
         h+=navigation()+'</div>';
         if (G.event)
-          h += `<div class="c decision-panel"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o, i) => btn(`choose(${i})`, o[0], (o[1].nil < 0 && G.nil < -o[1].nil) || (o[1].ap < 0 && G.ap < -o[1].ap))).join('')}</div>`;
+          h += `<div class="c decision-panel"><h3>Decision needed</h3><p>${G.event.t}</p>${G.event.o.map((o, i) => btn(`choose(${i})`, eventChoiceLabel(o), !eventAffordable(o[1]))).join('')}</div>`;
         if(tab==='Overview')h+=gamePreview()+simulationControls();
         if (tab === 'Recruiting') h += recruiting();
         if (tab === 'Relationships') {
